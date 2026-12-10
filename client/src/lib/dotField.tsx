@@ -1,0 +1,252 @@
+// Decorative dotted background that reacts to the mouse (or a finger on touch screens).
+// Dots near the pointer grow, drift away from it and take on an accent colour, then ease back.
+// Purely visual: aria-hidden, pointer-events none, paused when off screen, static for reduced motion.
+import { useEffect, useRef } from "react";
+
+export type DotVariant = "hero" | "panel" | "steps" | "intro" | "strip";
+
+type Config = {
+  gap: number;          // distance between dots (px)
+  size: number;         // base dot radius (px)
+  grow: number;         // extra radius at the pointer (px)
+  push: number;         // how far dots move away from the pointer (px)
+  radius: number;       // reach of the pointer effect (px)
+  base: [number, number, number, number];   // rgba of resting dots
+  accent: [number, number, number, number]; // rgba at the pointer
+  offset: boolean;      // stagger every other row (honeycomb-like)
+  fade?: "center" | "edges"; // optional fade of resting dots
+};
+
+const CONFIGS: Record<DotVariant, Config> = {
+  // Home hero: wide blue grid that turns orange around the pointer
+  hero:  { gap: 26, size: 1.3, grow: 3.2, push: 10, radius: 170, base: [13, 71, 121, .22], accent: [232, 119, 46, .9], offset: false, fade: "edges" },
+  // Grey "why" panel: fine, dense navy dots turning blue
+  panel: { gap: 16, size: 1, grow: 2.2, push: 6, radius: 140, base: [10, 42, 71, .16], accent: [13, 71, 121, .85], offset: false },
+  // Steps: staggered orange dots turning deep blue
+  steps: { gap: 24, size: 1.4, grow: 3, push: 12, radius: 180, base: [13, 71, 121, .16], accent: [232, 119, 46, .8], offset: true, fade: "edges" },
+  // Page banners on inner pages: staggered blue dots turning orange
+  intro: { gap: 20, size: 1.2, grow: 2.6, push: 8, radius: 150, base: [13, 71, 121, .20], accent: [232, 119, 46, .85], offset: true },
+  // Rating / quote strips: sparse large dots
+  strip: { gap: 30, size: 1.8, grow: 3, push: 8, radius: 150, base: [13, 71, 121, .14], accent: [232, 119, 46, .75], offset: false },
+};
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export function DotField({ variant }: { variant: DotVariant }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const host = canvas?.parentElement;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !host || !ctx) return;
+    const cfg = CONFIGS[variant];
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let w = 0, h = 0, dpr = 1;
+    let target = { x: -9999, y: -9999 };   // where the pointer is
+    let pos = { x: -9999, y: -9999 };      // eased pointer position
+    let strength = 0, strengthTarget = 0;  // 0 = resting, 1 = full effect
+    let frame = 0, visible = false;
+
+    const resize = () => {
+      const box = host.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = box.width; h = box.height;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      draw();
+    };
+
+    const draw = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const { gap, size, grow, push, radius, base, accent, offset, fade } = cfg;
+      const cols = Math.ceil(w / gap) + 1, rows = Math.ceil(h / gap) + 1;
+      const r2 = radius * radius;
+      for (let row = 0; row < rows; row++) {
+        const y0 = row * gap + gap / 2;
+        const shift = offset && row % 2 ? gap / 2 : 0;
+        for (let col = 0; col < cols; col++) {
+          const x0 = col * gap + gap / 2 + shift - (offset ? gap / 4 : 0);
+          let x = x0, y = y0, r = size, t = 0;
+          if (strength > 0.001) {
+            const dx = x0 - pos.x, dy = y0 - pos.y, d2 = dx * dx + dy * dy;
+            if (d2 < r2) {
+              const d = Math.sqrt(d2) || 1;
+              t = (1 - d / radius); t = t * t * (3 - 2 * t) * strength; // smoothstep
+              x += (dx / d) * push * t; y += (dy / d) * push * t;
+              r += grow * t;
+            }
+          }
+          let alpha = mix(base[3], accent[3], t);
+          if (fade === "edges") {
+            const ex = Math.min(x0, w - x0) / (w * 0.18), ey = Math.min(y0, h - y0) / (h * 0.25);
+            alpha *= Math.max(0.15, Math.min(1, ex, ey));
+          }
+          ctx.fillStyle = `rgba(${Math.round(mix(base[0], accent[0], t))},${Math.round(mix(base[1], accent[1], t))},${Math.round(mix(base[2], accent[2], t))},${alpha.toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    };
+
+    const tick = () => {
+      frame = 0;
+      pos.x = pos.x < -9000 ? target.x : mix(pos.x, target.x, 0.18);
+      pos.y = pos.y < -9000 ? target.y : mix(pos.y, target.y, 0.18);
+      strength = mix(strength, strengthTarget, 0.12);
+      draw();
+      const settling = Math.abs(strength - strengthTarget) > 0.005 || Math.abs(pos.x - target.x) > 0.5 || Math.abs(pos.y - target.y) > 0.5;
+      if (settling && visible) frame = requestAnimationFrame(tick);
+    };
+    const kick = () => { if (!frame && visible) frame = requestAnimationFrame(tick); };
+
+    const onMove = (e: PointerEvent) => {
+      if (!visible) return;
+      const box = host.getBoundingClientRect();
+      const x = e.clientX - box.left, y = e.clientY - box.top;
+      const inside = x >= -40 && y >= -40 && x <= box.width + 40 && y <= box.height + 40;
+      target = { x, y };
+      strengthTarget = inside ? 1 : 0;
+      kick();
+    };
+    const onLeave = () => { strengthTarget = 0; kick(); };
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(host);
+    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (!visible) { strengthTarget = 0; strength = 0; draw(); } });
+    io.observe(host);
+    resize();
+    if (!still) {
+      window.addEventListener("pointermove", onMove, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onLeave);
+      window.addEventListener("blur", onLeave);
+    }
+    return () => {
+      ro.disconnect(); io.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+    };
+  }, [variant]);
+
+  return <canvas ref={ref} className={`dot-field dot-${variant}`} aria-hidden="true" />;
+}
+
+// Molecule network: drifting nodes joined by thin bonds. Near the pointer, nodes turn orange,
+// drift gently towards it and draw bonds to it. Calmer in the middle so the heading stays readable.
+export function MoleculeField() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const host = canvas?.parentElement;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !host || !ctx) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const BLUE = [13, 71, 121], ORANGE = [232, 119, 46];
+    const LINK = 130, REACH = 180;
+
+    type Node = { x: number; y: number; vx: number; vy: number; r: number; heat: number };
+    let nodes: Node[] = [];
+    let w = 0, h = 0, dpr = 1, frame = 0, visible = false;
+    const mouse = { x: -9999, y: -9999, on: false };
+
+    const seed = () => {
+      const count = Math.max(28, Math.min(110, Math.round((w * h) / 13000)));
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
+        r: 1.6 + Math.random() * 1.8, heat: 0,
+      }));
+    };
+
+    const resize = () => {
+      const box = host.getBoundingClientRect();
+      const changed = Math.abs(box.width - w) > 40 || Math.abs(box.height - h) > 40;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = box.width; h = box.height;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      if (changed || !nodes.length) seed();
+      draw();
+    };
+
+    // softer in the centre (where the heading and search sit), full strength towards the edges
+    const calm = (x: number, y: number) => {
+      const dx = (x - w / 2) / (w * 0.36), dy = (y - h / 2) / (h * 0.42);
+      return Math.min(1, 0.35 + 0.65 * Math.min(1, Math.sqrt(dx * dx + dy * dy)));
+    };
+    const rgba = (c: number[], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+    const mixC = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+    const step = () => {
+      for (const n of nodes) {
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < -20) n.x = w + 20; else if (n.x > w + 20) n.x = -20;
+        if (n.y < -20) n.y = h + 20; else if (n.y > h + 20) n.y = -20;
+        let target = 0;
+        if (mouse.on) {
+          const dx = mouse.x - n.x, dy = mouse.y - n.y, d = Math.hypot(dx, dy);
+          if (d < REACH) { target = 1 - d / REACH; n.x += dx * 0.006 * target; n.y += dy * 0.006 * target; }
+        }
+        n.heat += (target - n.heat) * 0.12;
+      }
+    };
+
+    const draw = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineWidth = 1;
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+          if (d2 > LINK * LINK) continue;
+          const t = 1 - Math.sqrt(d2) / LINK, heat = Math.max(a.heat, b.heat);
+          ctx.strokeStyle = rgba(mixC(BLUE, ORANGE, heat), (0.20 + 0.35 * heat) * t * calm((a.x + b.x) / 2, (a.y + b.y) / 2));
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+      for (const n of nodes) {
+        if (n.heat > 0.05 && mouse.on) {
+          ctx.strokeStyle = rgba(ORANGE, 0.45 * n.heat);
+          ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+        }
+        ctx.fillStyle = rgba(mixC(BLUE, ORANGE, n.heat), (0.45 + 0.5 * n.heat) * calm(n.x, n.y));
+        ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 1.6 * n.heat, 0, Math.PI * 2); ctx.fill();
+      }
+    };
+
+    const loop = () => { step(); draw(); frame = visible && !document.hidden ? requestAnimationFrame(loop) : 0; };
+    const start = () => { if (!still && !frame && visible && !document.hidden) frame = requestAnimationFrame(loop); };
+
+    const onMove = (e: PointerEvent) => {
+      const box = host.getBoundingClientRect();
+      mouse.x = e.clientX - box.left; mouse.y = e.clientY - box.top;
+      mouse.on = mouse.x >= 0 && mouse.y >= 0 && mouse.x <= box.width && mouse.y <= box.height;
+    };
+    const onLeave = () => { mouse.on = false; };
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(host);
+    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; start(); });
+    io.observe(host);
+    resize();
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    window.addEventListener("blur", onLeave);
+    document.addEventListener("visibilitychange", start);
+    return () => {
+      ro.disconnect(); io.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+      document.removeEventListener("visibilitychange", start);
+    };
+  }, []);
+
+  return <canvas ref={ref} className="dot-field molecule-field" aria-hidden="true" />;
+}

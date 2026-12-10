@@ -1,0 +1,52 @@
+// Small UI behaviours for the modern layer: scroll-reveal, header shrink, back-to-top visibility.
+import { useEffect, useState } from "react";
+
+const REVEAL_SELECTOR = [
+  ".section-head", ".fact", ".category-tile", ".showcase-grid figure", ".video-card", ".why-grid > div",
+  ".why-list > div", ".step", ".review-callout", ".cta-content", ".product-card", ".category-links a",
+  ".page-intro", ".detail-main", ".related", ".about-lead > *", ".profile-grid > div", ".gst-certificate",
+  ".about-grid > *", ".photo-grid img", ".rating-overview", ".review-row", ".contact-info", ".contact-form-panel",
+  ".job-card", ".job-form-panel", ".legal-copy", ".sitemap a",
+].join(",");
+
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Fade/slide elements in as they enter the viewport. Runs once per page view. */
+export function useReveal(pageKey: string) {
+  useEffect(() => {
+    if (reducedMotion() || !("IntersectionObserver" in window)) return;
+    const els = Array.from(document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR));
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) { entry.target.classList.add("in"); observer.unobserve(entry.target); }
+      }
+    }, { rootMargin: "0px 0px 12% 0px", threshold: 0 });
+    const viewH = window.innerHeight;
+    els.forEach(el => {
+      const box = el.getBoundingClientRect();
+      // Anything already on screen (or above it, e.g. after Back) stays visible without animating.
+      if (box.top < viewH && box.bottom > 0) return;
+      if (box.bottom <= 0) return;
+      const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
+      el.style.setProperty("--reveal-delay", `${Math.min(siblings.indexOf(el) % 4, 3) * 0.07}s`);
+      el.classList.add("reveal");
+      observer.observe(el);
+    });
+    return () => {
+      observer.disconnect();
+      els.forEach(el => { el.classList.remove("reveal", "in"); el.style.removeProperty("--reveal-delay"); });
+    };
+  }, [pageKey]);
+}
+
+/** True once the page has scrolled past `offset` pixels. */
+export function useScrolledPast(offset: number) {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setPast(window.scrollY > offset);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [offset]);
+  return past;
+}

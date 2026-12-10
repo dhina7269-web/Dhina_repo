@@ -1,0 +1,9 @@
+[
+  {"name":"Mouse Interferon Gamma IFN G ELISA Kit","category":"Elisa Kit","fields":["Target Analyte","Species Reactivity"]},
+  {"name":"Mouse Interleukin 17 A IL 17A ELISA Kit","category":"Elisa Kit","fields":["Target Analyte"]},
+  {"name":"Mouse Tumor Necrosis Factor Alpha ELISA Kit","category":"Elisa Kit","fields":["Target Analyte"]},
+  {"name":"Human Interleukin 4 IL 4 ELISA Kit","category":"Elisa Kit","fields":["Target Analyte"]},
+  {"name":"Pro CheMol -Normal Saline (10X)","category":"Laboratory Reagents","fields":["Strength"]},
+  {"name":"0.5M Pro CheMol EDTA","category":"Laboratory Reagents","fields":["Minimum Order Quantity"]},
+  {"name":"G-Run Vertical Mini Dual With Protein Blotting Modules","category":"Electrophoresis System","fields":["Orientation Type","Automation Level","Automation"]}
+]
