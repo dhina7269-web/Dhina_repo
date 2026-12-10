@@ -1484,3 +1484,21 @@ a.button[href*="product="]:hover, .cta-content .button:hover, .hero-search .butt
 .category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { position: relative; inset: auto; transform: none; flex: 0 0 auto; }
 @media (max-width: 640px) { .category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { top: auto !important; bottom: auto !important; left: auto !important; right: auto !important; } }
 @media (max-width: 640px) { .category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { padding: 16px 16px 18px !important; } }
+
+/* =========================================================================
+   Browse by category: soft card like the reference
+   (rounded card, photo in its own rounded inset panel, count as a pill)
+   ========================================================================= */
+.category-mosaic { gap: 22px 18px; }
+.category-mosaic .mosaic-tile, .category-mosaic .mosaic-tile:nth-child(n) { padding: 10px; background: #fff; border: 1px solid rgba(13, 71, 121, .07); border-radius: 26px; box-shadow: 0 1px 2px rgba(13, 71, 121, .04), 0 14px 34px -18px rgba(13, 71, 121, .22); }
+.category-mosaic .mosaic-tile .mosaic-image, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image { height: 190px; overflow: hidden; background: linear-gradient(180deg, #f6f8fb 0%, #eef2f7 100%); border: 0; border-radius: 18px; }
+.category-mosaic .mosaic-tile .mosaic-image img, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image img { padding: 18px 20px; mix-blend-mode: multiply; }
+.category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { height: 108px; padding: 16px 8px 4px; gap: 10px; }
+.category-mosaic .mosaic-tile .mosaic-copy b { font-size: 16px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+.category-mosaic .mosaic-tile .mosaic-copy small { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; color: var(--accent-text, #b85a12); font-size: 13px; font-weight: 700; background: #f3f5f9; border-radius: 999px; box-shadow: 0 1px 2px rgba(13, 71, 121, .06); transition: background-color .3s ease, color .3s ease; }
+.category-mosaic .mosaic-tile:nth-child(n):hover { border-color: rgba(13, 71, 121, .14); }
+.category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-copy small { color: #fff; background: var(--logo, #0D4779); }
+@media (max-width: 640px) {
+  .category-mosaic .mosaic-tile .mosaic-image, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image { height: 190px; }
+  .category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { height: 104px; padding: 14px 8px 4px !important; }
+}
