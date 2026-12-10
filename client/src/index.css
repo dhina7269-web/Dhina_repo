@@ -1440,3 +1440,47 @@ a.button[href*="product="]:hover, .cta-content .button:hover, .hero-search .butt
 .why-panel .why-list > div:not(.hero-image) { transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease, background-color .3s ease, color .3s ease; }
 .why-panel .why-list > div:not(.hero-image):hover { transform: translateY(-6px); box-shadow: 0 20px 40px -12px rgba(13, 71, 121, .30), 0 6px 14px rgba(13, 71, 121, .10); }
 .why-panel .why-list > div:not(.hero-image) > span, .why-panel .why-list > div:not(.hero-image) b, .why-panel .why-list > div:not(.hero-image) p { transition: color .3s ease, background .3s ease; }
+
+/* =========================================================================
+   Header: frosted glass (page shows softly through as it scrolls under)
+   ========================================================================= */
+.header { background: rgba(255, 255, 255, .62); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); border-bottom: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 1px 0 rgba(13, 71, 121, .08); transition: background-color .3s ease, box-shadow .3s ease; }
+.header.scrolled { background: rgba(255, 255, 255, .55); box-shadow: 0 1px 0 rgba(13, 71, 121, .08), 0 10px 30px -12px rgba(13, 71, 121, .22); }
+.header .nav-search { background: rgba(255, 255, 255, .55); border-color: rgba(13, 71, 121, .14); }
+.header .nav-search:focus-within { background: rgba(255, 255, 255, .85); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .header, .header.scrolled { background: rgba(255, 255, 255, .96); } }
+@media (max-width: 900px) {
+  .header .nav-links { background: rgba(255, 255, 255, .96); border-bottom: 1px solid rgba(13, 71, 121, .10); box-shadow: 0 18px 30px -18px rgba(13, 71, 121, .25); }
+}
+/* glass sits on a layer behind the header contents, so the phone menu can frost on its own */
+.header, .header.scrolled { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, .62); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); transition: background-color .3s ease; pointer-events: none; }
+.header.scrolled::before { background: rgba(255, 255, 255, .58); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .header::before { background: rgba(255, 255, 255, .96); } }
+@media (max-width: 900px) {
+  .header .nav-links { background: rgba(255, 255, 255, .84); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+}
+
+/* logo file has a white background: show it as a neat rounded tile on the glass */
+.header .brand-lock img { padding: 3px; background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(13, 71, 121, .12); }
+
+/* =========================================================================
+   Browse by category: same card look as Featured products
+   (no tinted frame; white cards, thin border, divider under the photo)
+   ========================================================================= */
+.category-mosaic { padding: 0; background: none; border: 0; box-shadow: none; gap: 24px 16px; }
+.category-mosaic .mosaic-tile, .category-mosaic .mosaic-tile:nth-child(n) { overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.category-mosaic .mosaic-tile .mosaic-image, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image { background: #fff; border-bottom: 1px solid var(--line); }
+.category-mosaic .mosaic-tile .mosaic-image img, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image img { padding: 16px 22px; }
+.category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { height: auto; min-height: 96px; margin: 0; padding: 16px 16px 18px; background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-radius: 0; box-shadow: none; }
+.category-mosaic .mosaic-tile:nth-child(n):hover { border-color: var(--blue-line); }
+.category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-copy { box-shadow: none; }
+@media (max-width: 640px) {
+  .category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { min-height: 88px; }
+}
+.category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; height: 104px; min-height: 0; }
+@media (max-width: 640px) { .category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { height: 96px; } }
+.category-mosaic .mosaic-tile .mosaic-image, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image { flex: 0 0 auto; }
+.category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { position: relative; inset: auto; transform: none; flex: 0 0 auto; }
+@media (max-width: 640px) { .category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { top: auto !important; bottom: auto !important; left: auto !important; right: auto !important; } }
+@media (max-width: 640px) { .category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy { padding: 16px 16px 18px !important; } }
