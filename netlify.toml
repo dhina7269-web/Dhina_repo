@@ -1,0 +1,13 @@
+# Netlify: build the static website (Vite + pre-rendered pages)
+[build]
+  command = "pnpm run build:static"
+  publish = "dist/public"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Pages that are not pre-rendered fall back to the app, which shows its own page or 404
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
