@@ -1,0 +1,154 @@
+import fs from "node:fs/promises";
+import { Router, type Request, type Response, type NextFunction } from "express";
+import multer from "multer";
+import { z } from "zod";
+import { createLimiter } from "../auth/rateLimit";
+import { clientIp, userFromRequest } from "../auth/session";
+import { enquiriesCsv } from "./csv";
+import { allowedExtension, cleanFileName, filePath, MAX_FILE_BYTES, newFileKey } from "./files";
+import { sendEnquiryAlert } from "./notify";
+import { exportEnquiries, getEnquiry, insertEnquiry } from "./store";
+
+/** 8 form submissions per IP per hour. */
+const submitLimit = createLimiter(8, 60 * 60_000);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_FILE_BYTES, files: 1, fields: 20, fieldSize: 20_000 },
+});
+
+const text = (max: number) => z.string().trim().max(max);
+const formSchema = z.object({
+  form: z.enum(["enquiry", "job"]),
+  name: text(160).min(1),
+  phone: text(40).min(5).regex(/^[0-9+()\-.\s]+$/),
+  email: text(320).toLowerCase().email(),
+  message: text(5000).min(1),
+  product: text(300).optional(),
+  position: text(200).optional(),
+  pageUrl: text(500).optional(),
+  website: z.string().optional(), // honeypot: real visitors never fill this
+});
+
+const FAIL = { ok: false, message: "Your message could not be sent. Please check the form and try again." };
+
+export const enquiryRoutes = Router();
+
+enquiryRoutes.post(
+  "/api/enquiries",
+  (req: Request, res: Response, next: NextFunction) => {
+    const ip = clientIp(req);
+    if (submitLimit.blockedFor(ip) > 0) {
+      res.status(429).json({ ok: false, message: "Too many messages from this connection. Please try again later or call us." });
+      return;
+    }
+    upload.single("resume")(req, res, err => {
+      if (err) {
+        const tooBig = err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE";
+        res.status(400).json({ ok: false, message: tooBig ? "The attached file is too large (maximum 5 MB)." : FAIL.message });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: Request, res: Response) => {
+    const parsed = formSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json(FAIL);
+      return;
+    }
+    const f = parsed.data;
+    const ip = clientIp(req);
+    submitLimit.fail(ip);
+    // Bots that fill the hidden field get a normal-looking reply and nothing is stored.
+    if (f.website) {
+      res.json({ ok: true });
+      return;
+    }
+
+    let fileKey: string | undefined;
+    const file = req.file;
+    if (f.form === "job") {
+      if (!file) {
+        res.status(400).json({ ok: false, message: "Please attach your resume." });
+        return;
+      }
+      const ext = allowedExtension(file.originalname);
+      if (!ext || file.size === 0) {
+        res.status(400).json({ ok: false, message: "This file type is not allowed." });
+        return;
+      }
+      fileKey = newFileKey(ext);
+      await fs.writeFile(filePath(fileKey)!, file.buffer, { flag: "wx" });
+    }
+
+    try {
+      const saved = await insertEnquiry({
+        kind: f.form === "job" ? "job" : f.product ? "quote" : "contact",
+        name: f.name,
+        email: f.email,
+        phone: f.phone,
+        product: f.form === "enquiry" ? f.product || null : null,
+        position: f.form === "job" ? f.position || null : null,
+        message: f.message,
+        fileKey: fileKey ?? null,
+        fileName: file && fileKey ? cleanFileName(file.originalname) : null,
+        fileType: file && fileKey ? file.mimetype.slice(0, 120) : null,
+        fileSize: file && fileKey ? file.size : null,
+        pageUrl: f.pageUrl || null,
+        ip,
+        userAgent: (req.headers["user-agent"] || "").slice(0, 255),
+      });
+      res.json({ ok: true });
+      void sendEnquiryAlert(saved);
+    } catch (error) {
+      console.error("[Enquiries] Could not save:", (error as Error).message);
+      if (fileKey) await fs.rm(filePath(fileKey)!, { force: true });
+      res.status(500).json({ ok: false, message: "Your message could not be sent right now. Please try again or call us." });
+    }
+  }
+);
+
+/** Staff-only routes that return files rather than JSON. */
+async function requireStaff(req: Request, res: Response, next: NextFunction) {
+  const user = await userFromRequest(req).catch(() => null);
+  if (!user) {
+    res.status(401).send("Please sign in.");
+    return;
+  }
+  res.setHeader("Cache-Control", "no-store");
+  next();
+}
+
+enquiryRoutes.get("/api/admin/enquiries/:id/file", requireStaff, async (req: Request, res: Response) => {
+  const e = await getEnquiry(Number(req.params.id));
+  const p = e?.fileKey ? filePath(e.fileKey) : null;
+  if (!e || !p) {
+    res.status(404).send("Not found.");
+    return;
+  }
+  // Always a download, never shown inline, so an uploaded file cannot run in the admin's browser.
+  res.download(p, e.fileName || "file", { headers: { "Content-Type": "application/octet-stream", "X-Content-Type-Options": "nosniff" } }, err => {
+    if (err && !res.headersSent) res.status(404).send("Not found.");
+  });
+});
+
+const exportQuery = z.object({
+  kind: z.enum(["quote", "contact", "job"]).optional(),
+  status: z.enum(["new", "contacted", "closed", "spam"]).optional(),
+  q: z.string().max(200).optional(),
+});
+
+enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request, res: Response) => {
+  const q = exportQuery.safeParse(req.query);
+  if (!q.success) {
+    res.status(400).send("Bad filter.");
+    return;
+  }
+  const rows = await exportEnquiries(q.data);
+  const day = new Date().toISOString().slice(0, 10);
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="enquiries-${day}.csv"`);
+  res.send(enquiriesCsv(rows));
+});
+

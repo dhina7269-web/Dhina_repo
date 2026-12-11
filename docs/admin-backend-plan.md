@@ -92,3 +92,19 @@ Needs Docker Desktop running.
 
 `.env` holds the local database password and is not committed;
 `.env.example` lists the settings.
+
+## Enquiries (phase 1b)
+
+- The Contact form and the Careers form send to `POST /api/enquiries`.
+  A Contact form opened from a product ("Get best quote") is saved as a
+  quote request with the product name.
+- CVs: only the file types the form lists, up to 5 MB, saved with a random
+  name in `UPLOAD_DIR` and downloadable only by signed-in staff.
+- Spam: the hidden form field, plus at most 8 messages per hour from one
+  connection.
+- Admin panel → Enquiries: filter by status and type, search, open an
+  enquiry, set New / Contacted / Closed / Spam, add notes, download the CV,
+  and Export to Excel (CSV).
+- Email alerts: fill in the SMTP settings in `.env` (see `.env.example`).
+  Each alert contains the details, the CV as an attachment, and a link to
+  the enquiry; replying to it answers the visitor.

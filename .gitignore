@@ -116,3 +116,6 @@ client/public/__manus__/version.json
 .manus-logs/
 .playwright-mcp/
 *.bak
+
+# Uploaded CVs (stored on the server only)
+/uploads/
