@@ -1737,3 +1737,75 @@ body { background: var(--bg); }
 .footer .footer-grid p.small, footer.footer p.small { color: #8fc0ea; }
 .footer .response-rate, .footer .footer-grid p.small:last-child { color: #8fc0ea !important; }
 .footer .footer-grid a:not(.footer-brand):hover { color: #8fc0ea; }
+
+/* =========================================================================
+   Varied soft tints: each card gets its own gentle colour
+   (same lightness so nothing shouts; logo blue stays for text/actions)
+   ========================================================================= */
+:root {
+  --t1a: #edf5fd; --t1b: #dce9f7;  /* sky */
+  --t2a: #ecf7f1; --t2b: #d9eee2;  /* mint */
+  --t3a: #f2effc; --t3b: #e3ddf6;  /* lavender */
+  --t4a: #fdf2ea; --t4b: #f7e2d3;  /* peach */
+  --t5a: #f8f4e6; --t5b: #eee6cc;  /* sand */
+  --t6a: #fcedf1; --t6b: #f4dce3;  /* rose */
+  --t7a: #e9f6f7; --t7b: #d4ecee;  /* teal */
+  --t8a: #f1f4fa; --t8b: #e0e6f0;  /* slate */
+}
+/* category photo panels + count pills */
+.category-mosaic .mosaic-tile:nth-child(8n+1) { --ta: var(--t1a); --tb: var(--t1b); }
+.category-mosaic .mosaic-tile:nth-child(8n+2) { --ta: var(--t4a); --tb: var(--t4b); }
+.category-mosaic .mosaic-tile:nth-child(8n+3) { --ta: var(--t2a); --tb: var(--t2b); }
+.category-mosaic .mosaic-tile:nth-child(8n+4) { --ta: var(--t3a); --tb: var(--t3b); }
+.category-mosaic .mosaic-tile:nth-child(8n+5) { --ta: var(--t7a); --tb: var(--t7b); }
+.category-mosaic .mosaic-tile:nth-child(8n+6) { --ta: var(--t6a); --tb: var(--t6b); }
+.category-mosaic .mosaic-tile:nth-child(8n+7) { --ta: var(--t5a); --tb: var(--t5b); }
+.category-mosaic .mosaic-tile:nth-child(8n+8) { --ta: var(--t8a); --tb: var(--t8b); }
+.category-mosaic .mosaic-tile:nth-child(n) .mosaic-image { background: linear-gradient(180deg, var(--ta) 0%, var(--tb) 100%); }
+.category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy small { background: var(--ta); box-shadow: inset 0 0 0 1px var(--tb); }
+
+/* featured cards */
+.card-strip .featured-card:nth-child(8n+1) { --ta: var(--t1a); --tb: var(--t1b); }
+.card-strip .featured-card:nth-child(8n+2) { --ta: var(--t2a); --tb: var(--t2b); }
+.card-strip .featured-card:nth-child(8n+3) { --ta: var(--t4a); --tb: var(--t4b); }
+.card-strip .featured-card:nth-child(8n+4) { --ta: var(--t3a); --tb: var(--t3b); }
+.card-strip .featured-card:nth-child(8n+5) { --ta: var(--t7a); --tb: var(--t7b); }
+.card-strip .featured-card:nth-child(8n+6) { --ta: var(--t5a); --tb: var(--t5b); }
+.card-strip .featured-card:nth-child(8n+7) { --ta: var(--t6a); --tb: var(--t6b); }
+.card-strip .featured-card:nth-child(8n+8) { --ta: var(--t8a); --tb: var(--t8b); }
+.card-strip .featured-card .featured-image { background: linear-gradient(180deg, var(--ta) 0%, var(--tb) 100%); }
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card:nth-child(n) { background: linear-gradient(170deg, #fff 0%, var(--ta) 100%); border-color: var(--tb); }
+  .card-strip .featured-card .featured-image { background: #fff; }
+}
+
+/* product listing cards */
+.product-card:nth-child(6n+1) { --ta: var(--t1a); --tb: var(--t1b); }
+.product-card:nth-child(6n+2) { --ta: var(--t2a); --tb: var(--t2b); }
+.product-card:nth-child(6n+3) { --ta: var(--t3a); --tb: var(--t3b); }
+.product-card:nth-child(6n+4) { --ta: var(--t4a); --tb: var(--t4b); }
+.product-card:nth-child(6n+5) { --ta: var(--t7a); --tb: var(--t7b); }
+.product-card:nth-child(6n+6) { --ta: var(--t5a); --tb: var(--t5b); }
+.product-card .product-visual { background: linear-gradient(180deg, var(--ta, #f4f6f9) 0%, var(--tb, #e8edf3) 100%); }
+.photo-card:nth-child(6n+1) .photo-card-image { background: linear-gradient(180deg, var(--t1a), var(--t1b)); }
+.photo-card:nth-child(6n+2) .photo-card-image { background: linear-gradient(180deg, var(--t2a), var(--t2b)); }
+.photo-card:nth-child(6n+3) .photo-card-image { background: linear-gradient(180deg, var(--t3a), var(--t3b)); }
+.photo-card:nth-child(6n+4) .photo-card-image { background: linear-gradient(180deg, var(--t4a), var(--t4b)); }
+.photo-card:nth-child(6n+5) .photo-card-image { background: linear-gradient(180deg, var(--t7a), var(--t7b)); }
+.photo-card:nth-child(6n+6) .photo-card-image { background: linear-gradient(180deg, var(--t5a), var(--t5b)); }
+
+/* small info cards: tinted number badges */
+.fact:nth-child(1) span { background: #2f6fb0; }
+.fact:nth-child(2) span { background: #2f8f6b; }
+.fact:nth-child(3) span { background: #6a58b8; }
+.fact:nth-child(4) span { background: #c06a2b; }
+.why-panel .why-list > div:nth-child(1) > span { color: #1f5f9e; background: var(--t1b); }
+.why-panel .why-list > div:nth-child(2) > span { color: #23704f; background: var(--t2b); }
+.why-panel .why-list > div:nth-child(3) > span { color: #5a48a8; background: var(--t3b); }
+.review-card:nth-child(3n+1) .review-avatar { color: #1f5f9e; background: var(--t1b); }
+.review-card:nth-child(3n+2) .review-avatar { color: #23704f; background: var(--t2b); }
+.review-card:nth-child(3n+3) .review-avatar { color: #5a48a8; background: var(--t3b); }
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card:nth-child(n) { background: linear-gradient(175deg, var(--ta) 0%, var(--tb) 100%); }
+}
+.fact:nth-child(4) span { background: #23838c; }
