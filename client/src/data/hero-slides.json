@@ -2,8 +2,9 @@
   { "image": "/images/hero-molecules.webp", "tone": "dark", "position": "30% center" },
   { "image": "/images/hero-leaf-blue.webp", "tone": "light", "position": "70% center" },
   { "image": "/images/hero-leaf-red.webp", "tone": "light", "position": "70% center" },
-  { "image": null, "tone": "dark" },
-  { "image": null, "tone": "light" },
-  { "image": null, "tone": "dark" },
-  { "image": null, "tone": "light" }
+  { "image": "/images/hero-cyborg.webp", "tone": "dark", "position": "center 25%" },
+  { "image": "/images/hero-anatomy.webp", "tone": "light", "position": "center center" },
+  { "image": "/images/hero-eye-screen.webp", "tone": "dark", "position": "center center" },
+  { "image": "/images/hero-dna-hands.webp", "tone": "dark", "position": "center center" },
+  { "image": "/images/hero-microscope.webp", "tone": "dark", "position": "60% 35%" }
 ]
