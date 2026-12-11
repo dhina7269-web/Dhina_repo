@@ -13,6 +13,7 @@ import "./hero-carousel.css";
 import "./header-over-hero.css";
 import "./nav-fixes.css";
 import "./mobile-home.css";
+import "./glass.css";
 
 const queryClient = new QueryClient();
 

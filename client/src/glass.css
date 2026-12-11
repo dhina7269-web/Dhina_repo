@@ -1,0 +1,114 @@
+/* =====================================================================
+   Site-wide glass look: frosted, see-through panels over a soft
+   brand-colour backdrop (blues, teal, a touch of violet).
+   Big panels get a real background blur; the many repeated cards get
+   the same look without the blur so long pages stay smooth.
+   ===================================================================== */
+:root {
+  --glass-bg: rgba(255, 255, 255, .52);
+  --glass-bg-strong: rgba(255, 255, 255, .68);
+  --glass-bg-soft: rgba(255, 255, 255, .38);
+  --glass-line: rgba(255, 255, 255, .78);
+  --glass-blur: blur(22px) saturate(1.6);
+  --glass-shadow: 0 10px 34px rgba(13, 71, 121, .10), inset 0 1px 0 rgba(255, 255, 255, .85);
+  --glass-shadow-hover: 0 18px 42px rgba(13, 71, 121, .16), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+
+/* ---------- Backdrop behind every page ---------- */
+html { background: #eaf1f9 !important; }
+body { background: transparent !important; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(44vw 44vw at 6% 10%, rgba(47, 127, 193, .48), transparent 70%),
+    radial-gradient(40vw 40vw at 94% 26%, rgba(31, 138, 138, .34), transparent 70%),
+    radial-gradient(48vw 48vw at 68% 94%, rgba(13, 71, 121, .32), transparent 70%),
+    radial-gradient(36vw 36vw at 16% 80%, rgba(124, 111, 214, .24), transparent 70%),
+    linear-gradient(160deg, #e9f1fa 0%, #dde9f6 55%, #e6eef8 100%);
+}
+#root, main { background: transparent; }
+
+/* ---------- Large panels: frosted glass with blur ---------- */
+.why-panel.why-panel,
+.section.section-card.section-card,
+.section.steps-section.steps-section,
+.welcome-facts.welcome-facts,
+.fs-spotlight.fs-spotlight,
+.filters.filters,
+.contact-info.contact-info,
+.contact-form-panel.contact-form-panel,
+.rating-overview.rating-overview,
+.job-card.job-card,
+.job-form-panel.job-form-panel,
+.home-facts .fact.fact {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line) !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+.home-facts .fact.fact { background: var(--glass-bg-strong) !important; }
+
+/* ---------- Repeated cards: same look, no blur ---------- */
+.fs-card.fs-card,
+.mosaic-tile.mosaic-tile,
+.video-card.video-card,
+.review-card.review-card,
+.product-card.product-card,
+.review-row.review-row,
+.photo-card.photo-card,
+.why-panel .why-list > div,
+.filter-note.filter-note {
+  background: var(--glass-bg) !important;
+  border: 1px solid var(--glass-line) !important;
+  box-shadow: var(--glass-shadow) !important;
+  transition: box-shadow .25s ease, transform .25s ease, background-color .25s ease;
+}
+.fs-card.fs-card:hover,
+.mosaic-tile.mosaic-tile:hover,
+.video-card.video-card:hover,
+.review-card.review-card:hover,
+.product-card.product-card:hover,
+.photo-card.photo-card:hover {
+  background: var(--glass-bg-strong) !important;
+  box-shadow: var(--glass-shadow-hover) !important;
+}
+
+/* Small parts inside glass: a lighter layer of glass. */
+.step-circle.step-circle,
+.fs-spec-chip.fs-spec-chip,
+.mosaic-copy.mosaic-copy,
+.contact-form-panel textarea, .contact-form-panel input, .contact-form-panel select,
+.job-form-panel textarea, .job-form-panel input, .job-form-panel select {
+  background: var(--glass-bg-soft) !important;
+  border-color: var(--glass-line) !important;
+}
+.contact-form-panel :is(textarea, input, select):focus,
+.job-form-panel :is(textarea, input, select):focus { background: rgba(255, 255, 255, .8) !important; }
+
+/* Product and category photos keep a white well (their photos are shot
+   on white), framed inside the glass card. */
+.mosaic-image.mosaic-image,
+.product-visual.product-visual,
+.photo-card-image.photo-card-image { background: #fff !important; }
+
+/* Cards that sit inside another glass panel: lighter, so the two layers
+   of white don't add up to solid white. */
+:is(.section-card, .why-panel, .steps-section) :is(.fs-card, .fs-spotlight, .mosaic-tile, .video-card),
+.contact-info.contact-info .map-box, .contact-info.contact-info .other-contacts > div,
+.why-panel.why-panel .why-list > div:not(.x) {
+  background: rgba(255, 255, 255, .34) !important;
+}
+:is(.section-card) :is(.fs-card, .mosaic-tile, .video-card):hover { background: rgba(255, 255, 255, .55) !important; }
+:is(.section-card, .why-panel) .fs-spotlight { -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (max-width: 640px) {
+  /* On phones the Why OPRL points sit in one card (mobile-home.css). */
+  .why-panel.why-panel .why-list { background: rgba(255, 255, 255, .34) !important; border: 1px solid var(--glass-line); }
+  .why-panel.why-panel .why-list > div:not(.x) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .why-panel.why-panel .why-list > div:not(.x) + div { border-top: 1px solid rgba(15, 30, 45, .08) !important; }
+}
+
+/* Visitors who ask their device for less transparency get solid panels. */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-bg: #fff; --glass-bg-strong: #fff; --glass-bg-soft: #f6f8fb; --glass-blur: none; }
+}
