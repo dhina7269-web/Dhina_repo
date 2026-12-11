@@ -1,0 +1,38 @@
+{
+  "whyOprlShowcase": {
+    "id": "why-oprl-showcase",
+    "section": "Why OPRL",
+    "badge": "Slot 01 · Why OPRL",
+    "title": "Laboratory & Research Product Showcase",
+    "description": "Upload a wide photo of your biotech kits, electrophoresis units, or institutional laboratory setup.",
+    "recommendedSize": "1200 × 750 px (16:10)",
+    "aspectRatio": "16 / 10",
+    "targetPath": "/images/home-why-oprl.webp",
+    "src": "",
+    "alt": "Oprl Biosciences laboratory equipment, biotech kits, and research reagents"
+  },
+  "welcomeFacilityMain": {
+    "id": "welcome-facility-main",
+    "section": "Welcome",
+    "badge": "Slot 02 · Facility",
+    "title": "Manufacturing & Assembly Facility",
+    "description": "Upload a photo of your Chennai production unit, equipment assembly floor, or infrastructure setup.",
+    "recommendedSize": "1280 × 720 px (16:9)",
+    "aspectRatio": "16 / 9",
+    "targetPath": "/images/home-facility.webp",
+    "src": "",
+    "alt": "Oprl Biosciences manufacturing and equipment assembly facility in Chennai"
+  },
+  "welcomeQualityLab": {
+    "id": "welcome-quality-lab",
+    "section": "Welcome",
+    "badge": "Slot 03 · Quality & Dispatch",
+    "title": "Quality Control & Laboratory Setup",
+    "description": "Upload a photo of in-house quality testing, stocked teaching kits, or institutional order dispatch.",
+    "recommendedSize": "1280 × 720 px (16:9)",
+    "aspectRatio": "16 / 9",
+    "targetPath": "/images/home-quality-lab.webp",
+    "src": "",
+    "alt": "Quality control testing and kit packaging operations at Oprl Biosciences"
+  }
+}
