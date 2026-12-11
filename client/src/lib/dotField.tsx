@@ -3,7 +3,7 @@
 // Purely visual: aria-hidden, pointer-events none, paused when off screen, static for reduced motion.
 import { useEffect, useRef } from "react";
 
-export type DotVariant = "hero" | "panel" | "steps" | "intro" | "strip";
+export type DotVariant = "hero" | "panel" | "steps" | "intro" | "strip" | "grid";
 
 type Config = {
   gap: number;          // distance between dots (px)
@@ -28,11 +28,15 @@ const CONFIGS: Record<DotVariant, Config> = {
   intro: { gap: 20, size: 1.2, grow: 2.6, push: 8, radius: 150, base: [13, 71, 121, .20], accent: [232, 119, 46, .85], offset: true },
   // Rating / quote strips: sparse large dots
   strip: { gap: 30, size: 1.8, grow: 3, push: 8, radius: 150, base: [13, 71, 121, .14], accent: [232, 119, 46, .75], offset: false },
+  // Section cards: even blue grid, faint, with an orange glow that drifts
+  grid:  { gap: 22, size: 1.2, grow: 2.6, push: 8, radius: 170, base: [13, 71, 121, .15], accent: [232, 119, 46, .7], offset: false, fade: "edges" },
 };
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function DotField({ variant }: { variant: DotVariant }) {
+// ambient: when the pointer is not over the card, a soft glow drifts slowly across the dots
+// (runs only while the card is on screen and the tab is visible; off for reduced motion).
+export function DotField({ variant, ambient = false }: { variant: DotVariant; ambient?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -47,11 +51,13 @@ export function DotField({ variant }: { variant: DotVariant }) {
     let target = { x: -9999, y: -9999 };   // where the pointer is
     let pos = { x: -9999, y: -9999 };      // eased pointer position
     let strength = 0, strengthTarget = 0;  // 0 = resting, 1 = full effect
-    let frame = 0, visible = false;
+    let frame = 0, visible = false, inside = false, last = 0, clock = Math.random() * 50;
+    const small = () => window.innerWidth < 720;
+    const live = ambient && !still;
 
     const resize = () => {
       const box = host.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = live && small() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       w = box.width; h = box.height;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
@@ -90,32 +96,48 @@ export function DotField({ variant }: { variant: DotVariant }) {
       }
     };
 
-    const tick = () => {
+    const wander = () => ({
+      x: w * (0.5 + 0.42 * Math.sin(clock * 0.11)),
+      y: h * (0.5 + 0.38 * Math.sin(clock * 0.17 + 1.3)),
+    });
+    const tick = (now?: number) => {
       frame = 0;
+      if (live) {
+        if (!visible || document.hidden) return;
+        if (now && last && now - last < (small() ? 50 : 33)) { frame = requestAnimationFrame(tick); return; }
+        const dt = now && last ? Math.min(0.1, (now - last) / 1000) : 0;
+        last = now || 0; clock += dt;
+        if (!inside) { target = wander(); strengthTarget = 0.6; }
+      }
       pos.x = pos.x < -9000 ? target.x : mix(pos.x, target.x, 0.18);
       pos.y = pos.y < -9000 ? target.y : mix(pos.y, target.y, 0.18);
       strength = mix(strength, strengthTarget, 0.12);
       draw();
       const settling = Math.abs(strength - strengthTarget) > 0.005 || Math.abs(pos.x - target.x) > 0.5 || Math.abs(pos.y - target.y) > 0.5;
-      if (settling && visible) frame = requestAnimationFrame(tick);
+      if ((settling || live) && visible) frame = requestAnimationFrame(tick);
     };
-    const kick = () => { if (!frame && visible) frame = requestAnimationFrame(tick); };
+    const kick = () => { if (!frame && visible) { last = 0; frame = requestAnimationFrame(tick); } };
 
     const onMove = (e: PointerEvent) => {
       if (!visible) return;
       const box = host.getBoundingClientRect();
       const x = e.clientX - box.left, y = e.clientY - box.top;
-      const inside = x >= -40 && y >= -40 && x <= box.width + 40 && y <= box.height + 40;
-      target = { x, y };
-      strengthTarget = inside ? 1 : 0;
+      inside = x >= -40 && y >= -40 && x <= box.width + 40 && y <= box.height + 40;
+      if (inside || !live) { target = { x, y }; strengthTarget = inside ? 1 : 0; }
       kick();
     };
-    const onLeave = () => { strengthTarget = 0; kick(); };
+    const onLeave = () => { inside = false; if (!live) strengthTarget = 0; kick(); };
 
     const ro = new ResizeObserver(resize);
     ro.observe(host);
-    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (!visible) { strengthTarget = 0; strength = 0; draw(); } });
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible) { if (!live) { strengthTarget = 0; strength = 0; draw(); } }
+      else if (live) kick();
+    });
     io.observe(host);
+    const onVis = () => { if (live) kick(); };
+    document.addEventListener("visibilitychange", onVis);
     resize();
     if (!still) {
       window.addEventListener("pointermove", onMove, { passive: true });
@@ -128,8 +150,9 @@ export function DotField({ variant }: { variant: DotVariant }) {
       window.removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
+      document.removeEventListener("visibilitychange", onVis);
     };
-  }, [variant]);
+  }, [variant, ambient]);
 
   return <canvas ref={ref} className={`dot-field dot-${variant}`} aria-hidden="true" />;
 }

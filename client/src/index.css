@@ -1948,3 +1948,61 @@ main > section.section:has(.category-mosaic)::before, main > section.section:has
 .why-panel .why-list > div:nth-child(1):hover > span { color: #1f5f9e; background: var(--t1b); }
 .why-panel .why-list > div:nth-child(2):hover > span { color: #23704f; background: var(--t2b); }
 .why-panel .why-list > div:nth-child(3):hover > span { color: #5a48a8; background: var(--t3b); }
+
+/* =========================================================================
+   Section cards with animated backgrounds + per-page heading animations
+   Page stays one continuous #EEF4FA; each main home section sits in its
+   own soft glass card with a slow drifting dot background inside.
+   ========================================================================= */
+.why-panel, .section-card, .steps-section {
+  position: relative; isolation: isolate;
+  background: rgba(255, 255, 255, .42) !important;
+  border: 1px solid rgba(255, 255, 255, .9) !important;
+  border-radius: 32px;
+  box-shadow: 0 1px 2px rgba(12, 71, 122, .04), 0 22px 50px -30px rgba(12, 71, 122, .30) !important;
+}
+.section-card { padding: 40px 40px 44px; margin-block: 28px; }
+.steps-section { width: min(1360px, calc(100% - 64px)); margin: 28px auto; padding-block: 52px; }
+.section:has(> .why-panel) { padding-bottom: 28px; }
+/* dot backgrounds back on, clipped to the card corners, behind the content */
+.dot-field.dot-panel, .dot-field.dot-steps, .dot-field.dot-grid { display: block !important; border-radius: inherit; }
+.section-card > :not(.dot-field) { position: relative; z-index: 1; }
+
+/* heading animations: behind the text, faded where the text sits */
+.page-intro > canvas.heading-fx, .home-hero > canvas.heading-fx {
+  position: absolute; inset: 0; z-index: 0; display: block; pointer-events: none;
+}
+.page-intro { overflow: hidden; }
+.page-intro > canvas.heading-fx {
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,.32) 38%, #000 72%);
+          mask-image: linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,.32) 38%, #000 72%);
+}
+.home-hero > canvas.heading-fx {
+  -webkit-mask-image: radial-gradient(ellipse 46% 42% at 50% 44%, rgba(0,0,0,.18) 0%, rgba(0,0,0,.45) 60%, #000 100%);
+          mask-image: radial-gradient(ellipse 46% 42% at 50% 44%, rgba(0,0,0,.18) 0%, rgba(0,0,0,.45) 60%, #000 100%);
+}
+.home-hero .molecule-field { display: none; }
+
+@media (max-width: 720px) {
+  .section-card { padding: 26px 16px 30px; border-radius: 24px; margin-block: 18px; }
+  .why-panel, .steps-section { border-radius: 24px; }
+  .steps-section { width: calc(100% - 28px); margin: 18px auto; padding-block: 36px; }
+  /* text spans the full width on phones: keep the animation faint everywhere */
+  .page-intro > canvas.heading-fx { -webkit-mask-image: none; mask-image: none; opacity: .45; }
+  .home-hero > canvas.heading-fx { opacity: .6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  canvas.heading-fx { display: none !important; }
+}
+/* steps card follows the same width as the other section cards */
+@media (max-width: 1080px) { .steps-section { width: min(100% - 48px, 940px); } }
+@media (max-width: 640px) { .steps-section { width: calc(100% - 28px); } }
+.home-hero > canvas.heading-fx {
+  -webkit-mask-image: radial-gradient(ellipse 52% 48% at 50% 46%, rgba(0,0,0,.08) 0%, rgba(0,0,0,.3) 62%, #000 100%);
+          mask-image: radial-gradient(ellipse 52% 48% at 50% 46%, rgba(0,0,0,.08) 0%, rgba(0,0,0,.3) 62%, #000 100%);
+}
+.page-intro > canvas.heading-fx {
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.16) 0%, rgba(0,0,0,.24) 42%, #000 74%);
+          mask-image: linear-gradient(90deg, rgba(0,0,0,.16) 0%, rgba(0,0,0,.24) 42%, #000 74%);
+}
+@media (max-width: 720px) { .page-intro > canvas.heading-fx { -webkit-mask-image: none; mask-image: none; opacity: .4; } }
