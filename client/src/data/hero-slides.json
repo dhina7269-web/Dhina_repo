@@ -1,6 +1,6 @@
 [
   { "image": "/images/hero-molecules.webp", "tone": "dark", "position": "30% center" },
-  { "image": "/images/hero-leaf-blue.webp", "tone": "light", "position": "70% center" },
+  { "image": "/images/hero-giant-hand.webp", "tone": "dark", "position": "center 40%" },
   { "image": "/images/hero-spine-glow.webp", "tone": "dark", "position": "65% center" },
   { "image": "/images/hero-cyborg.webp", "tone": "dark", "position": "center 25%" },
   { "image": "/images/hero-astronaut-brain.webp", "tone": "dark", "position": "center 30%" },

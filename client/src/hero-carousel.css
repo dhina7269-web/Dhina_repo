@@ -15,8 +15,8 @@
 .hc-slide::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
 .hc-dark::after {
   background:
-    radial-gradient(ellipse 62% 70% at 50% 52%, rgba(7, 26, 46, .58) 0%, rgba(7, 26, 46, .30) 70%, rgba(7, 26, 46, .18) 100%),
-    linear-gradient(180deg, rgba(7, 26, 46, .30) 0%, rgba(7, 26, 46, .10) 45%, rgba(7, 26, 46, .40) 100%);
+    radial-gradient(ellipse 62% 70% at 50% 52%, rgba(7, 26, 46, .44) 0%, rgba(7, 26, 46, .22) 70%, rgba(7, 26, 46, .12) 100%),
+    linear-gradient(180deg, rgba(7, 26, 46, .24) 0%, rgba(7, 26, 46, .06) 45%, rgba(7, 26, 46, .32) 100%);
 }
 .hc-light::after {
   background:
@@ -93,4 +93,10 @@
    height) so the 16:9 photos are not cropped into close-ups. */
 @media (min-width: 1025px) {
   .home-hero.home-hero { min-height: min(46vw, 92vh); }
+}
+
+/* Lighter tints show more of each photo; a soft shadow keeps the white
+   hero text readable on top. */
+.home-hero.home-hero[data-tone="dark"] :is(h1, .hero-center > p, .eyebrow, .hero-note) {
+  text-shadow: 0 1px 2px rgba(4, 18, 34, .35), 0 2px 18px rgba(4, 18, 34, .45);
 }
