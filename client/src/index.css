@@ -2334,3 +2334,10 @@ main:has(.detail-layout) .detail-gallery { background: #fff !important; }
   .cascade-track { height: 500px; }
   .cascade-image img { padding: 5% 7% 34%; }
 }
+
+/* ===== Featured slider: olive variant (from the brief) ===== */
+.cascade { background: #2c302a; }
+.cascade:focus-visible { box-shadow: 0 0 0 3px rgba(207, 216, 191, .55); }
+.cascade-caption { background: linear-gradient(to top, rgba(28, 31, 26, .92) 0%, rgba(28, 31, 26, .7) 55%, rgba(28, 31, 26, 0) 100%); }
+.cascade .cascade-btn { background: #cfd8bf; color: #2c302a; }
+.cascade .cascade-btn:hover { background: #e1e8d4; }
