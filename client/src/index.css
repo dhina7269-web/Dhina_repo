@@ -1633,3 +1633,19 @@ a.button[href*="product="]:hover, .cta-content .button:hover, .hero-search .butt
 @media (min-width: 1081px) and (hover: hover) and (prefers-reduced-motion: reduce) {
   .card-strip .featured-card, .card-strip .featured-card::before, .card-strip .featured-price, .card-strip .featured-copy .button { transition: none !important; }
 }
+
+/* =========================================================================
+   Site background: soft warm beige (cards and panels stay white)
+   ========================================================================= */
+:root { --bg: #f7f2ea; --bg-soft: #f0e9dd; --beige-line: #e6dccb; }
+body { background: var(--bg); }
+.hero, .page-intro { background: linear-gradient(180deg, #fbf8f3 0%, var(--bg) 100%); }
+.steps-section { background: transparent; }
+/* warm the light panels so they sit well on beige */
+.category-mosaic .mosaic-tile .mosaic-image, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image { background: linear-gradient(180deg, #fbf8f3 0%, #f3ede3 100%); }
+.featured-image { background: linear-gradient(180deg, #fbf8f3 0%, #f3ede3 100%); }
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card, .card-strip .featured-card:nth-child(n) { background: linear-gradient(165deg, #fffdf9 0%, #f4ede2 100%); border-color: var(--beige-line); }
+  .card-strip .featured-image { background: #fff; }
+}
+.category-mosaic .mosaic-tile .mosaic-copy small { background: #f4eee4; }
