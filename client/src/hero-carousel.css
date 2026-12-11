@@ -88,3 +88,9 @@
   .hc-slide { transition: opacity .01s; transform: none; }
   .hc-slide.is-active { transform: none; }
 }
+
+/* Wide screens: the hero grows with the width (up to most of the screen
+   height) so the 16:9 photos are not cropped into close-ups. */
+@media (min-width: 1025px) {
+  .home-hero.home-hero { min-height: min(46vw, 92vh); }
+}

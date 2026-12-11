@@ -6,5 +6,5 @@
   { "image": "/images/hero-astronaut-brain.webp", "tone": "dark", "position": "center 30%" },
   { "image": "/images/hero-eye-screen.webp", "tone": "dark", "position": "center center" },
   { "image": "/images/hero-dna-hands.webp", "tone": "dark", "position": "center center" },
-  { "image": "/images/hero-microscope.webp", "tone": "dark", "position": "60% 35%" }
+  { "image": "/images/hero-microscope.webp", "tone": "dark", "position": "60% 15%" }
 ]
