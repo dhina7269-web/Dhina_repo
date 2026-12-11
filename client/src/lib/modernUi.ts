@@ -6,7 +6,7 @@ const REVEAL_SELECTOR = [
   ".why-list > div", ".step", ".review-callout", ".cta-content", ".product-card", ".category-links a",
   ".page-intro", ".detail-main", ".related", ".about-lead > *", ".profile-grid > div", ".gst-certificate",
   ".about-grid > *", ".photo-grid img", ".rating-overview", ".review-row", ".contact-info", ".contact-form-panel",
-  ".job-card", ".job-form-panel", ".legal-copy", ".sitemap a",
+  ".job-card", ".job-form-panel", ".legal-copy", ".sitemap a", ".scroll-words",
 ].join(",");
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

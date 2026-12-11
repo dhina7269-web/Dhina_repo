@@ -2116,3 +2116,16 @@ main:has(.catalog-layout) .product-card .pc2 a.pc2-view { color: var(--pz-link) 
 main:has(.catalog-layout) .product-card .pc2 .button::after { display: none; }
 .pc2-actions .button { padding: 8px 6px; font-size: 12px; min-width: 0; white-space: nowrap; }
 @media (max-width: 640px) { .pc2-price { font-size: 13.5px; } .pc2-actions .button { min-height: 36px; } }
+
+/* ===== forhers idea 4: headlines rise in word by word ===== */
+.scroll-words.reveal, .scroll-words.reveal.in { opacity: 1; transform: none; transition: none; }
+.scroll-words .word {
+  animation: none; opacity: 1; filter: none; transform: none;
+  transition: opacity .6s ease, filter .6s ease, transform .75s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: calc(var(--i) * 75ms + 60ms);
+}
+.scroll-words.reveal:not(.in) .word { opacity: 0; filter: blur(6px); transform: translateY(16px); }
+.intro-words .word { animation-duration: .65s; animation-delay: calc(var(--i) * 70ms + 60ms); filter: blur(6px); transform: translateY(14px); }
+@media (prefers-reduced-motion: reduce) {
+  .scroll-words .word, .intro-words .word { opacity: 1 !important; filter: none !important; transform: none !important; animation: none !important; transition: none !important; }
+}
