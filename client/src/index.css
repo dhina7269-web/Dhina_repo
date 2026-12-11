@@ -2223,7 +2223,3 @@ main:has(.catalog-layout) .product-card .product-visual {
 main:has(.catalog-layout) .product-card .product-visual { background: radial-gradient(90% 75% at 50% 42%, #ffffff 0%, #f5f6f8 62%, #eceef1 100%) !important; }
 @media (max-width: 1080px) { .catalog-results::before { inset: 40px 0 0 0; } }
 @media (min-width: 1081px) { .catalog-results::before { inset: 40px -24px 0 -24px; } }
-
-/* ===== Page background #D3D3D3 ===== */
-:root { --page-bg: #D3D3D3; }
-html, body { background: #D3D3D3 !important; }
