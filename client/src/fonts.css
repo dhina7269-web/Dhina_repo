@@ -1,0 +1,57 @@
+/* ===== Type: Inter for text, TT Norms for headings =====
+   Inter is loaded in client/index.html (Google Fonts).
+   TT Norms Medium is self-hosted from /fonts (only this weight was supplied).
+   Kept in its own file so it can be reverted on its own. */
+@font-face {
+  font-family: "TT Norms";
+  src: url("/fonts/tt-norms-medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "TT Norms", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Golden ratio, used to size captions and the hero sub heading from their titles. */
+  --phi: 1.618;
+}
+
+body { font-family: var(--font); }
+
+/* Headings in TT Norms. Only Medium exists, so headings use weight 500 and the
+   browser is told not to fake a bold version. */
+h1, h2, h3,
+.fs-spot-title, .fs-card-name {
+  font-family: var(--font-display) !important;
+  font-weight: 500 !important;
+  font-synthesis: none;
+  letter-spacing: -.01em;
+}
+h1 .word, h2 .word, h3 .word, h1 em, h2 em { font-weight: 500 !important; }
+
+/* ----- Golden-ratio sizes ----- */
+
+/* Hero: sub heading = heading / phi. */
+.home-hero { --hero-h1: clamp(38px, 5vw, 72px); }
+.home-hero.home-hero h1 { font-size: var(--hero-h1); letter-spacing: -.02em; }
+.home-hero.home-hero .hero-center > p {
+  max-width: 24em;
+  margin-left: auto; margin-right: auto;
+  font-size: calc(var(--hero-h1) / var(--phi));
+  line-height: 1.35;
+}
+@media (max-width: 640px) {
+  .home-hero { --hero-h1: clamp(28px, 7.6vw, 36px); }
+}
+
+/* Featured spotlight: caption lines = product title / phi. */
+.fs-spotlight { --cap-title: 20px; }
+.fs-spotlight .fs-spot-title { font-size: var(--cap-title); }
+.fs-spotlight .fs-spot-sub,
+.fs-spotlight .fs-spec-chip small { font-size: calc(var(--cap-title) / var(--phi)); }
+
+/* Product cards: category caption = card title / phi. */
+.fs-card { --cap-title: 17px; }
+.fs-card .fs-card-name { font-size: var(--cap-title); line-height: 1.3; }
+.fs-card.fs-card .fs-cat-tag.fs-cat-tag { font-size: calc(var(--cap-title) / var(--phi)); }

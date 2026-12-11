@@ -8,6 +8,7 @@ import App from "./App";
 import { startLogin } from "./const";
 import "./index.css";
 import "./hero-photo.css";
+import "./fonts.css";
 
 const queryClient = new QueryClient();
 
