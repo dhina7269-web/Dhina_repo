@@ -1,0 +1,34 @@
+/* ===== Home hero: molecule photo background =====
+   Kept in its own file so it can be removed on its own. */
+.home-hero.home-hero {
+  background-color: #0b2a4a !important;
+  background-image:
+    radial-gradient(ellipse 62% 70% at 50% 52%, rgba(7, 26, 46, .58) 0%, rgba(7, 26, 46, .30) 70%, rgba(7, 26, 46, .18) 100%),
+    linear-gradient(180deg, rgba(7, 26, 46, .30) 0%, rgba(7, 26, 46, .10) 45%, rgba(7, 26, 46, .40) 100%),
+    url("/images/hero-molecules.webp") !important;
+  background-size: cover, cover, cover !important;
+  background-position: center, center, 30% center !important;
+  background-repeat: no-repeat !important;
+  border-bottom: 0;
+}
+/* The photo replaces the animated dots. */
+.home-hero.home-hero > canvas.molecule-field,
+.home-hero.home-hero > canvas.heading-fx { display: none; }
+
+.home-hero.home-hero h1,
+.home-hero.home-hero h1 .word,
+.home-hero.home-hero h1 em,
+.home-hero.home-hero h1 em .word { color: #fff; text-shadow: 0 2px 24px rgba(4, 18, 34, .45); }
+.home-hero.home-hero .eyebrow { color: #d6e7f7; }
+.home-hero.home-hero .eyebrow span { background: #8fc4ee; }
+.home-hero.home-hero .hero-center > p { color: #e6f0fa; text-shadow: 0 1px 12px rgba(4, 18, 34, .5); }
+.home-hero.home-hero .hero-note { color: #d6e7f7; }
+.home-hero.home-hero .hero-note svg { color: #8fc4ee; }
+.home-hero.home-hero .hero-search { border-color: rgba(255, 255, 255, .6); box-shadow: 0 12px 40px rgba(4, 18, 34, .35); }
+
+@media (max-width: 640px) {
+  .home-hero.home-hero { background-position: center, center, 22% center !important; }
+}
+
+/* The fact cards overlap the photo's bottom edge: make them solid. */
+.home-facts .fact.fact { background: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
