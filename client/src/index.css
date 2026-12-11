@@ -2286,3 +2286,51 @@ main:has(.detail-layout) .detail-gallery { background: #fff !important; }
 @media (max-width: 640px) {
   .category-mosaic .mosaic-copy b { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
 }
+
+/* ===== Featured products: cascading accordion slider ===== */
+.cascade { position: relative; padding: clamp(12px, 1.6vw, 22px); border-radius: 22px; background: #0b2138; outline: none; }
+.cascade:focus-visible { box-shadow: 0 0 0 3px rgba(12, 71, 122, .45); }
+.cascade-track { position: relative; width: 100%; height: min(58vh, 46vw); min-height: 340px; overflow: hidden; border-radius: 6px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.cascade-track.is-dragging { cursor: grabbing; }
+.cascade-panel { position: absolute; top: 0; left: 0; height: 100%; overflow: hidden; border-radius: 6px; background: #fff; will-change: transform, width; }
+.cascade-media { position: absolute; inset: 0; display: block; }
+.cascade-image { position: absolute; top: 0; left: 0; will-change: transform; }
+.cascade-image img { width: 100%; height: 100%; object-fit: contain; padding: 6% 9% 26%; mix-blend-mode: multiply; pointer-events: none; }
+.cascade-caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 56px clamp(16px, 2vw, 26px) clamp(16px, 1.8vw, 22px); color: #fff; background: linear-gradient(to top, rgba(8, 22, 38, .92) 0%, rgba(8, 22, 38, .72) 55%, rgba(8, 22, 38, 0) 100%); pointer-events: auto; }
+.cascade-caption small { display: block; margin-bottom: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cascade .cascade-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #fff; font-weight: 600; font-size: clamp(17px, 1.55vw, 22px); line-height: 1.25; text-decoration: none; }
+.cascade .cascade-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cascade-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.cascade-meta b { color: #fff; font-size: 15px; font-weight: 700; }
+.cascade .cascade-action { flex-shrink: 0; }
+.cascade-controls { display: flex; align-items: center; gap: 8px; margin-top: clamp(12px, 1.4vw, 18px); }
+.cascade .cascade-btn { display: inline-grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 8px; background: #e8eef5; color: #0b2138; cursor: pointer; transition: background .2s, transform .2s; }
+.cascade .cascade-btn:hover { background: #fff; transform: translateY(-1px); }
+.cascade .cascade-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cascade-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 640px) {
+  .cascade { border-radius: 18px; }
+  .cascade-track { height: 440px; min-height: 0; }
+  .cascade-image img { padding: 6% 6% 40%; }
+  .cascade-caption { padding-top: 40px; }
+  .cascade-meta { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cascade .cascade-btn { transition: none; }
+}
+@media (max-width: 640px) {
+  .cascade { padding: 10px; margin: 0 -6px; }
+  .cascade-track { height: 470px; }
+  .cascade-image img { padding: 5% 5% 44%; }
+  .cascade .cascade-title { font-size: 18px; }
+  .cascade-controls { margin-top: 10px; }
+}
+@media (max-width: 640px) {
+  .cascade-track { height: 430px; }
+  .cascade-image img { padding: 4% 5% 47%; }
+}
+@media (max-width: 640px) { .cascade .cascade-title { -webkit-line-clamp: 3; } }
+@media (min-width: 641px) and (max-width: 1080px) {
+  .cascade-track { height: 500px; }
+  .cascade-image img { padding: 5% 7% 34%; }
+}
