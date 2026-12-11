@@ -1,0 +1,86 @@
+/* ===== Home page on phones (<= 640px): compact single-card sections ===== */
+@media (max-width: 640px) {
+  /* 1. Hero: no big search box (the header search stays). */
+  .home-hero .hero-rise-2 { display: none; }
+  .home-hero.home-hero .hero-center > p { margin-bottom: 0; }
+  .home-hero.home-hero .hero-note { margin-top: 14px; }
+
+  /* 2. Fact cards: one white card, four items in a row. */
+  .home-facts.home-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+    padding: 12px 4px; background: #fff !important; border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(12, 40, 70, .10);
+  }
+  .home-facts .fact.fact {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
+    min-height: 0; padding: 2px 4px; text-align: center;
+    background: transparent !important; border: 0 !important; border-radius: 0; box-shadow: none !important;
+  }
+  .home-facts .fact.fact + .fact { border-left: 1px solid rgba(15, 30, 45, .08) !important; }
+  .home-facts .fact span { width: 28px; height: 28px; font-size: 11px; }
+  .home-facts .fact b { font-size: 11.5px; line-height: 1.25; font-weight: 600; }
+
+  /* 3. Why OPRL: one compact card. */
+  .why-panel .why-top { gap: 16px; }
+  .why-panel .home-image-slot { min-height: 0; aspect-ratio: 16 / 10; }
+  .why-panel.why-panel .why-list {
+    display: block; margin-top: 18px; padding: 4px 14px;
+    background: #fff !important; border-radius: 16px; box-shadow: 0 6px 22px rgba(12, 40, 70, .07);
+  }
+  .why-panel.why-panel .why-list > div:not(.hero-image) {
+    display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; row-gap: 2px; align-items: start;
+    min-height: 0; padding: 12px 0; text-align: left;
+    background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .why-panel.why-panel .why-list > div:not(.hero-image) + div:not(.hero-image) { border-top: 1px solid rgba(15, 30, 45, .08) !important; }
+  .why-panel.why-panel .why-list > div:not(.hero-image) > span { grid-row: span 2; width: 34px; height: 34px; margin: 0; font-size: 12px; }
+  .why-panel.why-panel .why-list > div:not(.hero-image) > b { margin: 0; font-size: 15px; }
+  .why-panel.why-panel .why-list > div:not(.hero-image) > p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+
+  /* 4. "A clearer way to source": the four steps in one card. */
+  .steps-section .steps-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0;
+    overflow: visible; margin: 0 14px; padding: 6px; background: #fff !important; border-radius: 18px;
+    box-shadow: 0 8px 26px rgba(12, 40, 70, .08);
+  }
+  .steps-section .step { min-width: 0; width: auto; padding: 14px 10px; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .steps-section .step:nth-child(2n) { border-left: 1px solid rgba(15, 30, 45, .08) !important; }
+  .steps-section .step:nth-child(n + 3) { border-top: 1px solid rgba(15, 30, 45, .08) !important; }
+  .steps-section .step-circle {
+    width: auto; height: auto; aspect-ratio: auto; min-height: 0; padding: 0;
+    background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  }
+  .steps-section .step-circle p { font-size: 12.5px; line-height: 1.4; }
+
+  /* 5. Featured products: one product at a time. */
+  .fs-wrap .fs-grid, .fs-wrap .fs-hint, .fs-wrap .fs-dots { display: none; }
+  .fs-wrap .fs-count { display: inline; }
+  .fs-wrap .fs-bar { justify-content: center; }
+  .fs-wrap .fs-nav { width: 100%; justify-content: space-between; }
+
+  /* 6. Welcome: no intro text or photo placeholders; company facts as a compact card. */
+  .welcome-panel .welcome-copy, .welcome-panel .welcome-media { display: none; }
+  .welcome-panel { display: block; padding-top: 8px; padding-bottom: 8px; }
+  .welcome-panel .welcome-facts { margin: 0; padding: 14px; }
+  .welcome-panel .welcome-facts dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0; }
+  .welcome-panel .welcome-facts dl > div { min-width: 0; padding: 8px 6px; border: 0; }
+  .welcome-panel .welcome-facts dl > div:nth-child(n + 3) { border-top: 1px solid rgba(15, 30, 45, .07); }
+  .welcome-panel .welcome-facts dt { font-size: 11px; line-height: 1.3; }
+  .welcome-panel .welcome-facts dd { margin: 2px 0 0; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+  .welcome-panel .welcome-badges { margin-top: 10px; gap: 6px; }
+
+  /* 7. Videos and reviews: centred cards that snap to the middle. */
+  .video-grid {
+    display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 4px 7.5% 10px; margin-inline: -16px; scrollbar-width: none;
+  }
+  .video-grid::-webkit-scrollbar { display: none; }
+  .video-grid .video-card { flex: 0 0 85%; scroll-snap-align: center; }
+  .review-callout .review-strip { scroll-snap-type: x mandatory; padding-inline: 7.5%; scroll-padding-inline: 7.5%; }
+  .review-callout .review-card { flex: 0 0 85%; scroll-snap-align: center; }
+  section:has(.video-grid) .section-head, section:has(.video-grid) .section-head > div, .review-callout .callout-head, .review-callout .callout-head > div { width: 100%; text-align: center; justify-content: center; }
+  section:has(.video-grid) .section-head .eyebrow, .review-callout .callout-head .eyebrow { justify-content: center; }
+  .review-callout .callout-head { align-items: center; }
+  .review-callout .callout-head .button { align-self: center; }
+}
+.fs-count { display: none; color: var(--muted); font-size: 13px; font-weight: 600; }

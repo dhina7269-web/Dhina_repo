@@ -51,6 +51,19 @@ export function FeaturedSpotlight({
     setActiveIdx(0);
   };
 
+  // On phones only the spotlight is shown, so the arrows step through every
+  // product one at a time instead of jumping a whole set.
+  const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches;
+  const step = (dir: 1 | -1) => {
+    if (!isPhone()) return goSet(setIdx + dir);
+    const next = activeIdx + dir;
+    if (next >= 0 && next < currentSet.length) return setActiveIdx(next);
+    const ns = (((setIdx + dir) % totalSets) + totalSets) % totalSets;
+    setSetIdx(ns);
+    setActiveIdx(dir > 0 ? 0 : sets[ns].length - 1);
+  };
+  const position = setIdx * SET_SIZE + Math.min(activeIdx, currentSet.length - 1) + 1;
+
   return (
     <div className="fs-wrap" role="region" aria-label={label}>
       <div className="fs-layout">
@@ -171,6 +184,9 @@ export function FeaturedSpotlight({
             Click “Preview” on any card to inspect its specs · Set {setIdx + 1} of {totalSets}
           </span>
           <div className="fs-nav">
+            <span className="fs-count" aria-live="polite">
+              {position} / {items.length}
+            </span>
             <div className="fs-dots" role="tablist" aria-label="Featured product sets">
               {sets.map((_, i) => (
                 <button
@@ -188,7 +204,7 @@ export function FeaturedSpotlight({
               type="button"
               className="fs-nav-btn"
               aria-label="Previous featured products"
-              onClick={() => goSet(setIdx - 1)}
+              onClick={() => step(-1)}
             >
               <ArrowLeft size={16} />
             </button>
@@ -196,7 +212,7 @@ export function FeaturedSpotlight({
               type="button"
               className="fs-nav-btn"
               aria-label="Next featured products"
-              onClick={() => goSet(setIdx + 1)}
+              onClick={() => step(1)}
             >
               <ArrowRight size={16} />
             </button>
