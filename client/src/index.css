@@ -2065,3 +2065,16 @@ main:has(.detail-layout) .detail-main-image img { filter: none; mix-blend-mode: 
 main:has(.detail-layout) .thumb img { mix-blend-mode: multiply; }
 main:has(.detail-layout) .detail-info h1 { font-size: clamp(26px, 2.4vw, 36px); line-height: 1.15; }
 @media (min-width: 1081px) { main:has(.detail-layout) .detail-gallery { position: sticky; top: 96px; } }
+
+/* ===== forhers idea 2: header tints to match the section beneath ===== */
+[data-tint="sky"]      { --tint: rgba(222, 236, 250, .86); --tint-card: rgba(214, 231, 249, .62); }
+[data-tint="mint"]     { --tint: rgba(222, 242, 236, .86); --tint-card: rgba(212, 238, 229, .60); }
+[data-tint="lavender"] { --tint: rgba(234, 231, 249, .86); --tint-card: rgba(228, 224, 248, .60); }
+[data-tint="peach"]    { --tint: rgba(252, 236, 226, .86); --tint-card: rgba(251, 228, 213, .58); }
+[data-tint="aqua"]     { --tint: rgba(221, 241, 245, .86); --tint-card: rgba(210, 236, 242, .60); }
+.why-panel[data-tint], .section-card[data-tint], .steps-section[data-tint] {
+  background: linear-gradient(165deg, var(--tint-card) 0%, rgba(255, 255, 255, .46) 58%, rgba(255, 255, 255, .40) 100%) !important;
+}
+.header::before { background-color: var(--header-tint, rgba(255, 255, 255, .62)); transition: background-color .6s ease; }
+.header.scrolled::before { background-color: var(--header-tint, rgba(255, 255, 255, .58)); }
+@media (prefers-reduced-motion: reduce) { .header::before { transition: none; } }

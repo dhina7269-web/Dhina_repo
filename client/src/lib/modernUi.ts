@@ -50,3 +50,36 @@ export function useScrolledPast(offset: number) {
   }, [offset]);
   return past;
 }
+
+/**
+ * Tint the header to match the section scrolled beneath it. Sections opt in with
+ * data-tint="name"; the colour comes from that element's CSS --tint value.
+ */
+export function useHeaderTint(pageKey: string) {
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>(".header");
+    if (!header) return;
+    const zones = Array.from(document.querySelectorAll<HTMLElement>("[data-tint]"));
+    if (!zones.length) { header.style.removeProperty("--header-tint"); return; }
+    let frame = 0, current = "";
+    const update = () => {
+      frame = 0;
+      const probe = header.getBoundingClientRect().bottom + 6;
+      const hit = zones.find(z => { const r = z.getBoundingClientRect(); return r.top <= probe && r.bottom >= probe; });
+      const tint = hit ? getComputedStyle(hit).getPropertyValue("--tint").trim() : "";
+      if (tint === current) return;
+      current = tint;
+      if (tint) header.style.setProperty("--header-tint", tint); else header.style.removeProperty("--header-tint");
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      header.style.removeProperty("--header-tint");
+    };
+  }, [pageKey]);
+}
