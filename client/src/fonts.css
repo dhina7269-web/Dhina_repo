@@ -32,13 +32,13 @@ h1 .word, h2 .word, h3 .word, h1 em, h2 em { font-weight: 500 !important; }
 
 /* ----- Golden-ratio sizes ----- */
 
-/* Hero: sub heading = heading / phi squared (one golden step was too large). */
+/* Hero: sub heading = heading / phi squared, then 15% smaller. */
 .home-hero { --hero-h1: clamp(38px, 5vw, 72px); }
 .home-hero.home-hero h1 { font-size: var(--hero-h1); letter-spacing: -.02em; }
 .home-hero.home-hero .hero-center > p {
   max-width: 32em;
   margin-left: auto; margin-right: auto;
-  font-size: max(16px, calc(var(--hero-h1) / (var(--phi) * var(--phi))));
+  font-size: max(16px, calc(var(--hero-h1) / (var(--phi) * var(--phi)) * .85));
   line-height: 1.5;
 }
 @media (max-width: 640px) {
