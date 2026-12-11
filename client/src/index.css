@@ -1649,3 +1649,88 @@ body { background: var(--bg); }
   .card-strip .featured-image { background: #fff; }
 }
 .category-mosaic .mosaic-tile .mosaic-copy small { background: #f4eee4; }
+
+/* =========================================================================
+   Premium pass: one card system, even photo framing, orange = quote only
+   ========================================================================= */
+:root {
+  --card-r: 24px;
+  --panel-r: 32px;
+  --photo-r: 16px;
+  --card-line: rgba(13, 71, 121, .07);
+  --card-shadow: 0 1px 2px rgba(13, 71, 121, .04), 0 14px 34px -18px rgba(13, 71, 121, .22);
+  --photo-bg: linear-gradient(180deg, #fbf8f3 0%, #f3ede3 100%);
+  --quote: #c4520f;
+  --quote-dark: #a8440c;
+  --star: #c99a3a;
+}
+
+/* 1. one card look */
+.fact, .why-panel .why-list > div:not(.hero-image), .category-mosaic .mosaic-tile,
+.video-card, .review-card, .product-card, .photo-card, .job-card,
+.filter-panel, .detail-card, .spec-card, .related-card, .welcome-facts > div {
+  border-radius: var(--card-r);
+  border: 1px solid var(--card-line);
+  box-shadow: var(--card-shadow);
+}
+.why-panel, .cta-content, .reviews-band { border-radius: var(--panel-r); }
+.video-card { overflow: hidden; }
+
+/* 2. even photo framing: same warm panel, same inset, soft floor shadow */
+.category-mosaic .mosaic-tile .mosaic-image, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image,
+.featured-image, .product-visual, .photo-card-image {
+  position: relative;
+  border-radius: var(--photo-r);
+  background: var(--photo-bg);
+  overflow: hidden;
+  isolation: isolate;
+}
+.category-mosaic .mosaic-tile .mosaic-image::after, .featured-image::after,
+.product-visual::after, .photo-card-image::after {
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 9%; height: 14px; z-index: -1;
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(60, 40, 20, .16), transparent);
+  pointer-events: none;
+}
+.category-mosaic .mosaic-tile .mosaic-image img, .featured-image img, .product-visual img, .photo-card-image img {
+  object-fit: contain; object-position: center 55%; mix-blend-mode: multiply;
+  padding: 7% 9% 10%; box-sizing: border-box;
+}
+.product-card .product-visual { margin: 8px 8px 0; }
+.product-card .product-visual .tag { z-index: 1; }
+
+/* 3. orange only for quote actions */
+.eyebrow span { background: #2f7fc1; }
+.nav-links a::after { background: var(--blue); }
+.home-hero h1 em, .hero h1 em, .home-hero h1 .word, .home-hero h1 em .word { color: var(--blue); }
+.hero-note svg { color: #2f7fc1; }
+.home-hero .hero-search .button, .hero-search .button { color: #fff; background: var(--blue); border-color: var(--blue); }
+.home-hero .hero-search .button:hover, .hero-search .button:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+.category-mosaic .mosaic-tile .mosaic-copy small, .category-mosaic .mosaic-tile .mosaic-copy small svg { color: var(--blue); }
+.review-stars span, .review-card .review-stars span, .rating-big span { color: var(--star); }
+.review-more-icon { background: var(--blue); }
+.footer .mark, .footer-brand .mark { background: #2f7fc1; }
+
+/* the quote actions: one warm orange */
+.header .nav .button, .header > .wrap > .button, .header a.button[href*="contact"],
+.cta-content .button-light, .detail-actions .button:not(.button-outline) {
+  color: #fff; background: var(--quote); border-color: var(--quote);
+  box-shadow: 0 10px 22px -12px rgba(217, 105, 31, .7);
+}
+.header .nav .button:hover, .header > .wrap > .button:hover, .header a.button[href*="contact"]:hover,
+.cta-content .button-light:hover, .detail-actions .button:not(.button-outline):hover {
+  background: var(--quote-dark); border-color: var(--quote-dark);
+}
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card .button:hover { color: #fff; background: var(--quote); border-color: var(--quote); }
+}
+.category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy small, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy small svg { color: var(--blue); }
+.category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-copy small, .category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-copy small svg { color: #fff; }
+.eyebrow.light span, .cta-content .eyebrow span { background: #8fc0ea; }
+.footer p.small { color: #8fc0ea; }
+/* featured photos already carry white space: less inset, same warm panel */
+.featured-image img { padding: 2% 4% 6%; }
+@media (min-width: 1081px) and (hover: hover) { .card-strip .featured-image { background: var(--photo-bg); } }
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-image img { width: 100%; padding: 8px 10px 20px; mix-blend-mode: multiply; }
+}
+.tag::before { background: #2f7fc1; }
