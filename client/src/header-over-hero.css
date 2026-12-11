@@ -1,0 +1,33 @@
+/* ===== Home page: hero images run up behind the header =====
+   Only while the page is at the top (header without .scrolled).
+   Once scrolled, the header goes back to its frosted white. */
+body:has(main > .home-hero:first-child) { --hdr-h: 72px; }
+main > .home-hero.home-hero:first-child {
+  margin-top: calc(-1 * var(--hdr-h));
+  padding-top: calc(var(--hdr-h) + var(--hero-pad-top, 72px));
+}
+
+body:has(main > .home-hero:first-child) .header::before { transition: background-color .35s ease, -webkit-backdrop-filter .35s ease, backdrop-filter .35s ease, box-shadow .35s ease; }
+body:has(main > .home-hero:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
+  background-color: transparent;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-bottom-color: transparent; box-shadow: none;
+}
+
+/* Nav colour follows the slide: white on dark slides, navy on light ones. */
+.header .nav-links a, .header .brand-text, .header .brand-center, .header .icon-toggle { transition: color .6s ease; }
+body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a,
+body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-text,
+body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-text *,
+body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-center,
+body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .icon-toggle { color: #fff; }
+body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a[aria-current="page"]::after,
+body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a[aria-current="page"]::before { background: #fff; }
+body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { border-color: rgba(255, 255, 255, .5); }
+body:has(main > .home-hero:first-child) .header { transition: border-color .35s ease, box-shadow .35s ease; }
+body:has(main > .home-hero:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) { border-bottom-color: transparent; box-shadow: none; }
+body:has(main > .home-hero:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { background: rgba(255, 255, 255, .92); }
+@media (max-width: 640px) {
+  body:has(main > .home-hero:first-child) { --hdr-h: 64px; }
+  main > .home-hero.home-hero:first-child { --hero-pad-top: 26px; }
+}

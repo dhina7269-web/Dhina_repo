@@ -10,6 +10,7 @@ import "./index.css";
 import "./hero-photo.css";
 import "./fonts.css";
 import "./hero-carousel.css";
+import "./header-over-hero.css";
 
 const queryClient = new QueryClient();
 
