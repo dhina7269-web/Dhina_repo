@@ -1,10 +1,19 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
+import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
+
+// The admin panel is a separate chunk: public visitors never download it.
+const AdminApp = lazy(() => import("./admin/AdminApp"));
+const Admin = () => (
+  <Suspense fallback={null}>
+    <AdminApp />
+  </Suspense>
+);
 
 // NOTE: About pages
 // - When the app has many pages, lazy-load them instead of importing each one above:
@@ -17,6 +26,8 @@ function Router() {
   return (
     <Switch>
       <Route path={"/404"} component={NotFound} />
+      <Route path={"/admin"} component={Admin} />
+      <Route path={"/admin/*"} component={Admin} />
       <Route path={"/"} component={Home} />
       {/* Let the site's data-driven router resolve product, category, and company routes. */}
       <Route component={Home} />

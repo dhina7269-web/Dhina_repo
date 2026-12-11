@@ -1,0 +1,48 @@
+/* Admin panel. Everything is scoped under .adm so the public site is untouched. */
+.adm { min-height: 100vh; background: #eef0f3; color: #1d2733; font-family: var(--font); font-size: 14.5px; line-height: 1.5; }
+.adm * { box-sizing: border-box; }
+.adm h1, .adm h2 { color: #0b2138; margin: 0; letter-spacing: -0.01em; }
+.adm a { color: #0c477a; }
+
+/* Sign-in */
+.adm-login { display: grid; place-items: center; padding: 48px 16px; }
+.adm-login-card { width: 100%; max-width: 400px; background: #fff; border: 1px solid rgba(15, 30, 45, .08); border-radius: 18px; padding: 32px 28px 28px; box-shadow: 0 12px 32px -20px rgba(15, 30, 45, .3); }
+.adm-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+.adm-brand img { width: 36px; height: 36px; border-radius: 9px; background: #fff; border: 1px solid rgba(15, 30, 45, .08); object-fit: contain; padding: 3px; }
+.adm-brand b { display: block; font-size: 15px; color: #0b2138; line-height: 1.1; }
+.adm-brand small { display: block; font-size: 11px; color: #6b7684; letter-spacing: .08em; text-transform: uppercase; }
+.adm-login h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.adm-muted { color: #6b7684; margin: 0 0 20px; }
+.adm-field { display: grid; gap: 6px; margin-bottom: 14px; }
+.adm-field span { font-size: 13px; font-weight: 600; color: #34404d; }
+.adm input.adm-input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #cfd5dc; border-radius: 10px; background: #fff; color: #1d2733; font: inherit; outline: none; transition: border-color .15s, box-shadow .15s; }
+.adm input.adm-input:focus { border-color: #0c477a; box-shadow: 0 0 0 3px rgba(12, 71, 122, .14); }
+.adm .adm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #0c477a; color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: background .15s, opacity .15s; }
+.adm .adm-btn:hover { background: #0a3a64; }
+.adm .adm-btn:disabled { opacity: .6; cursor: default; }
+.adm .adm-btn-block { width: 100%; margin-top: 6px; }
+.adm .adm-btn-ghost { background: transparent; color: #0c477a; border: 1px solid #cfd5dc; }
+.adm .adm-btn-ghost:hover { background: #f4f6f8; }
+.adm-error { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: #fdecec; color: #a12121; font-size: 13.5px; }
+.adm-ok { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: #e8f5ec; color: #1d6b3a; font-size: 13.5px; }
+
+/* Shell */
+.adm-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; background: #fff; border-bottom: 1px solid rgba(15, 30, 45, .08); }
+.adm-top .adm-brand { margin: 0; }
+.adm-user { display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: #4b5663; }
+.adm-user .adm-btn { height: 36px; padding: 0 14px; }
+.adm-main { max-width: 1100px; margin: 0 auto; padding: 28px 24px 64px; }
+.adm-main h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 20px 0 28px; }
+.adm-card { background: #fff; border: 1px solid rgba(15, 30, 45, .08); border-radius: 14px; padding: 18px; }
+.adm-card h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.adm-card p { margin: 0; color: #6b7684; font-size: 13.5px; }
+.adm-tag { display: inline-block; margin-top: 10px; padding: 2px 9px; border-radius: 999px; background: #eef0f3; color: #4b5663; font-size: 12px; font-weight: 600; }
+.adm-panel { max-width: 420px; }
+
+@media (max-width: 640px) {
+  .adm-top { padding: 10px 14px; }
+  .adm-user span { display: none; }
+  .adm-main { padding: 20px 14px 48px; }
+  .adm-login-card { padding: 26px 20px 22px; }
+}
