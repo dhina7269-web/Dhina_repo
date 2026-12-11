@@ -2227,3 +2227,25 @@ main:has(.catalog-layout) .product-card .product-visual { background: radial-gra
 /* ===== Page background bright grey #E8E9EB ===== */
 :root { --page-bg: #E8E9EB; }
 html, body { background: #E8E9EB !important; }
+
+/* ===== Flat cards: no gradients ===== */
+/* home section cards */
+.why-panel, .why-panel[data-tint], .section-card, .section-card[data-tint], .steps-section, .steps-section[data-tint] {
+  background: rgba(255, 255, 255, .55) !important; background-image: none !important;
+}
+/* product cards (catalogue + featured) */
+main:has(.catalog-layout) .product-card, .card-strip .featured-card, .card-strip .featured-card:nth-child(n) {
+  background: rgba(255, 255, 255, .62) !important; background-image: none !important;
+}
+@media (min-width: 1081px) and (hover: hover) { .card-strip .featured-card:nth-child(n) { background: rgba(255, 255, 255, .62) !important; } }
+main:has(.catalog-layout) .product-card::before { display: none; }
+main:has(.catalog-layout) .product-card::after { display: none; }
+.card-strip .featured-card::before { background: #0d4779 !important; }
+.catalog-results::before { display: none; }
+/* photo panels */
+main:has(.catalog-layout) .product-card .product-visual { background: #f6f7f9 !important; }
+.card-strip .featured-card .featured-image, .card-strip .featured-image { background: #fff !important; }
+main:has(.detail-layout) .detail-gallery { background: #f6f7f9 !important; }
+/* cards are flat now, so the header no longer tints */
+[data-tint] { --tint: ; }
+main:has(.detail-layout) .detail-gallery { background: #fff !important; }
