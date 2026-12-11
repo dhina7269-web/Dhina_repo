@@ -2006,3 +2006,62 @@ main > section.section:has(.category-mosaic)::before, main > section.section:has
           mask-image: linear-gradient(90deg, rgba(0,0,0,.16) 0%, rgba(0,0,0,.24) 42%, #000 74%);
 }
 @media (max-width: 720px) { .page-intro > canvas.heading-fx { -webkit-mask-image: none; mask-image: none; opacity: .4; } }
+
+/* ===== forhers idea 1: product page split top ===== */
+main:has(.detail-layout) .detail-layout { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
+main:has(.detail-layout) .detail-gallery {
+  position: relative; padding: 18px 18px 22px; border-radius: 28px;
+  background: radial-gradient(120% 80% at 50% 38%, #ffffff 0%, #f3f7fb 55%, #e7eef6 100%);
+  box-shadow: inset 0 0 0 1px rgba(12, 71, 122, .07);
+}
+main:has(.detail-layout) .detail-main-image { height: 500px; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+main:has(.detail-layout) .detail-main-image img { filter: drop-shadow(0 22px 22px rgba(12, 41, 70, .16)); transition: opacity .25s ease; }
+main:has(.detail-layout) .thumb-row { justify-content: center; gap: 10px; margin-top: 6px; padding: 4px; }
+main:has(.detail-layout) .thumb { width: 58px; height: 58px; padding: 6px; border-radius: 50%; border: 2px solid transparent; background: #fff !important; box-shadow: 0 2px 10px rgba(12, 71, 122, .10); }
+main:has(.detail-layout) .thumb:hover { border-color: rgba(12, 71, 122, .25); }
+main:has(.detail-layout) .thumb.active { border-color: var(--pz-link); }
+main:has(.detail-layout) .thumb img { border-radius: 50%; }
+
+main:has(.detail-layout) .detail-info { padding-top: 14px; }
+main:has(.detail-layout) .detail-info > .eyebrow {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+  background: #dcebf8; color: var(--pz-link); font-size: 11px; letter-spacing: .08em;
+}
+main:has(.detail-layout) .detail-info > .eyebrow span { width: 6px; height: 6px; }
+main:has(.detail-layout) .detail-info h1 { margin: 16px 0 10px; font-size: clamp(28px, 2.9vw, 42px); line-height: 1.12; }
+main:has(.detail-layout) .detail-price { margin: 14px 0 4px; padding: 0; background: transparent; font-size: 24px; }
+main:has(.detail-layout) .detail-info > p { max-width: 46ch; }
+main:has(.detail-layout) .detail-actions { flex-direction: column; gap: 10px; margin-top: 6px; }
+main:has(.detail-layout) .detail-actions .button { width: 100%; justify-content: center; min-height: 52px; border-radius: 999px; font-size: 15px; }
+main:has(.detail-layout) .brochure { display: inline-flex; margin-top: 14px; }
+
+.detail-accordions { margin-top: 22px; border-top: 1px solid rgba(12, 71, 122, .14); }
+.detail-acc { border-bottom: 1px solid rgba(12, 71, 122, .14); }
+.detail-acc summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 2px;
+  cursor: pointer; list-style: none; color: var(--pz-heading); font-weight: 700; font-size: 15.5px;
+}
+.detail-acc summary::-webkit-details-marker { display: none; }
+.detail-acc summary svg { flex: none; color: var(--pz-link); transition: transform .25s ease; }
+.detail-acc[open] summary svg { transform: rotate(180deg); }
+.detail-acc summary:focus-visible { outline: 2px solid var(--pz-link); outline-offset: 2px; border-radius: 6px; }
+.detail-acc-body { padding: 0 2px 18px; }
+.detail-acc-body p { margin: 0 0 8px; color: var(--pz-text); font-size: 14.5px; line-height: 1.7; }
+.detail-acc[open] .detail-acc-body { animation: accIn .28s ease both; }
+@keyframes accIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .detail-acc[open] .detail-acc-body { animation: none; } }
+
+@media (max-width: 1080px) {
+  main:has(.detail-layout) .detail-layout { grid-template-columns: 1fr; }
+  main:has(.detail-layout) .detail-main-image { height: 420px; }
+}
+@media (max-width: 640px) {
+  main:has(.detail-layout) .detail-gallery { padding: 10px 10px 16px; border-radius: 22px; }
+  main:has(.detail-layout) .detail-main-image { height: min(78vw, 320px); }
+  main:has(.detail-layout) .thumb { width: 48px; height: 48px; }
+  main:has(.detail-layout) .detail-info { padding-top: 2px; }
+}
+main:has(.detail-layout) .detail-main-image img { filter: none; mix-blend-mode: multiply; }
+main:has(.detail-layout) .thumb img { mix-blend-mode: multiply; }
+main:has(.detail-layout) .detail-info h1 { font-size: clamp(26px, 2.4vw, 36px); line-height: 1.15; }
+@media (min-width: 1081px) { main:has(.detail-layout) .detail-gallery { position: sticky; top: 96px; } }
