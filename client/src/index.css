@@ -1941,3 +1941,10 @@ main > section.section:has(.category-mosaic)::before, main > section.section:has
   border: 1px solid var(--glass-line) !important;
   box-shadow: var(--glass-shadow);
 }
+/* Why OPRL: glass cards keep dark readable text on hover (just lift) */
+.why-panel .why-list > div:not(.hero-image):hover { color: var(--pz-text, #3b4552); border-color: var(--glass-line) !important; }
+.why-panel .why-list > div:not(.hero-image):hover b, .why-panel .why-list > div:not(.hero-image):hover h3 { color: var(--pz-heading, #0B2138); }
+.why-panel .why-list > div:not(.hero-image):hover p { color: var(--pz-text, #3b4552); }
+.why-panel .why-list > div:nth-child(1):hover > span { color: #1f5f9e; background: var(--t1b); }
+.why-panel .why-list > div:nth-child(2):hover > span { color: #23704f; background: var(--t2b); }
+.why-panel .why-list > div:nth-child(3):hover > span { color: #5a48a8; background: var(--t3b); }
