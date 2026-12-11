@@ -1635,20 +1635,20 @@ a.button[href*="product="]:hover, .cta-content .button:hover, .hero-search .butt
 }
 
 /* =========================================================================
-   Site background: soft warm beige (cards and panels stay white)
+   Site background: soft cool grey-blue (cards and panels stay white)
    ========================================================================= */
-:root { --bg: #f7f2ea; --bg-soft: #f0e9dd; --beige-line: #e6dccb; }
+:root { --bg: #f4f6f9; --bg-soft: #eaeff5; --beige-line: #dbe3ec; }
 body { background: var(--bg); }
-.hero, .page-intro { background: linear-gradient(180deg, #fbf8f3 0%, var(--bg) 100%); }
+.hero, .page-intro { background: linear-gradient(180deg, #fafbfd 0%, var(--bg) 100%); }
 .steps-section { background: transparent; }
-/* warm the light panels so they sit well on beige */
-.category-mosaic .mosaic-tile .mosaic-image, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image { background: linear-gradient(180deg, #fbf8f3 0%, #f3ede3 100%); }
-.featured-image { background: linear-gradient(180deg, #fbf8f3 0%, #f3ede3 100%); }
+/* light panels tuned to the page background */
+.category-mosaic .mosaic-tile .mosaic-image, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image { background: linear-gradient(180deg, #fafbfd 0%, #eef2f7 100%); }
+.featured-image { background: linear-gradient(180deg, #fafbfd 0%, #eef2f7 100%); }
 @media (min-width: 1081px) and (hover: hover) {
-  .card-strip .featured-card, .card-strip .featured-card:nth-child(n) { background: linear-gradient(165deg, #fffdf9 0%, #f4ede2 100%); border-color: var(--beige-line); }
+  .card-strip .featured-card, .card-strip .featured-card:nth-child(n) { background: linear-gradient(165deg, #ffffff 0%, #edf2f8 100%); border-color: var(--beige-line); }
   .card-strip .featured-image { background: #fff; }
 }
-.category-mosaic .mosaic-tile .mosaic-copy small { background: #f4eee4; }
+.category-mosaic .mosaic-tile .mosaic-copy small { background: #eef2f8; }
 
 /* =========================================================================
    Premium pass: one card system, even photo framing, orange = quote only
@@ -1659,7 +1659,7 @@ body { background: var(--bg); }
   --photo-r: 16px;
   --card-line: rgba(13, 71, 121, .07);
   --card-shadow: 0 1px 2px rgba(13, 71, 121, .04), 0 14px 34px -18px rgba(13, 71, 121, .22);
-  --photo-bg: linear-gradient(180deg, #fbf8f3 0%, #f3ede3 100%);
+  --photo-bg: linear-gradient(180deg, #fafbfd 0%, #eef2f7 100%);
   --quote: #c4520f;
   --quote-dark: #a8440c;
   --star: #c99a3a;
@@ -1688,7 +1688,7 @@ body { background: var(--bg); }
 .category-mosaic .mosaic-tile .mosaic-image::after, .featured-image::after,
 .product-visual::after, .photo-card-image::after {
   content: ""; position: absolute; left: 22%; right: 22%; bottom: 9%; height: 14px; z-index: -1;
-  border-radius: 50%; background: radial-gradient(closest-side, rgba(60, 40, 20, .16), transparent);
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(13, 40, 70, .16), transparent);
   pointer-events: none;
 }
 .category-mosaic .mosaic-tile .mosaic-image img, .featured-image img, .product-visual img, .photo-card-image img {
@@ -1734,3 +1734,6 @@ body { background: var(--bg); }
   .card-strip .featured-image img { width: 100%; padding: 8px 10px 20px; mix-blend-mode: multiply; }
 }
 .tag::before { background: #2f7fc1; }
+.footer .footer-grid p.small, footer.footer p.small { color: #8fc0ea; }
+.footer .response-rate, .footer .footer-grid p.small:last-child { color: #8fc0ea !important; }
+.footer .footer-grid a:not(.footer-brand):hover { color: #8fc0ea; }
