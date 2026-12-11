@@ -1,0 +1,27 @@
+/* About page banner: full-width photo behind the intro (page code unchanged;
+   this intro is the only one followed by .about-lead). */
+.page-intro:has(+ .about-lead) {
+  position: relative; isolation: isolate;
+  display: flex; flex-direction: column; justify-content: center;
+  min-height: clamp(300px, 34vw, 460px);
+  padding-top: 56px; padding-bottom: 56px;
+}
+.page-intro:has(+ .about-lead)::before {
+  content: "" !important; display: block !important; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; height: auto; transform: translateX(-50%); opacity: 1 !important;
+  background:
+    linear-gradient(90deg, rgba(246, 249, 253, .90) 0%, rgba(246, 249, 253, .72) 34%, rgba(246, 249, 253, .18) 62%, rgba(246, 249, 253, 0) 80%),
+    linear-gradient(180deg, rgba(246, 249, 253, 0) 70%, rgba(234, 241, 249, .9) 100%),
+    url("/images/about-hero.webp") 62% 40% / cover no-repeat !important;
+}
+.page-intro:has(+ .about-lead) .heading-fx { display: none; }
+.page-intro:has(+ .about-lead) > p { max-width: 34em; }
+
+@media (max-width: 900px) {
+  /* Narrow screens: the text spans the width, so a fuller wash on top. */
+  .page-intro:has(+ .about-lead) { min-height: clamp(400px, 70vw, 520px); justify-content: flex-end; padding-bottom: 36px; }
+  .page-intro:has(+ .about-lead)::before {
+    background:
+      linear-gradient(180deg, rgba(246, 249, 253, 0) 0%, rgba(246, 249, 253, .15) 30%, rgba(246, 249, 253, .82) 52%, rgba(246, 249, 253, .96) 68%, rgba(234, 241, 249, 1) 100%),
+      url("/images/about-hero.webp") 50% 0% / 100% auto no-repeat, #f6f9fd !important;
+  }
+}

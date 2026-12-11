@@ -14,6 +14,7 @@ import "./header-over-hero.css";
 import "./nav-fixes.css";
 import "./mobile-home.css";
 import "./glass.css";
+import "./about-hero.css";
 import "./nav-pill";
 
 const queryClient = new QueryClient();
