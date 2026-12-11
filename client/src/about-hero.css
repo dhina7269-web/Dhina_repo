@@ -10,8 +10,10 @@
   content: "" !important; display: block !important; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; height: auto; transform: translateX(-50%); opacity: 1 !important;
   background:
     linear-gradient(90deg, rgba(246, 249, 253, .90) 0%, rgba(246, 249, 253, .72) 34%, rgba(246, 249, 253, .18) 62%, rgba(246, 249, 253, 0) 80%),
-    linear-gradient(180deg, rgba(246, 249, 253, 0) 70%, rgba(234, 241, 249, .9) 100%),
     url("/images/about-hero.webp") 62% 40% / cover no-repeat !important;
+  /* Bottom edge melts into the page background, the same one the next section sits on. */
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, rgba(0, 0, 0, .55) 80%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 0, #000 58%, rgba(0, 0, 0, .55) 80%, transparent 100%);
 }
 .page-intro:has(+ .about-lead) .heading-fx { display: none; }
 .page-intro:has(+ .about-lead) > p { max-width: 34em; }
@@ -20,9 +22,9 @@
   /* Narrow screens: the photo fills the top, the text sits below it on a fade. */
   .page-intro:has(+ .about-lead) { --ph: calc(var(--hdr-h, 0px) + min(66vw, 460px)); min-height: calc(var(--ph) + 180px); justify-content: flex-end; padding-bottom: 36px; }
   .page-intro:has(+ .about-lead)::before {
-    background:
-      linear-gradient(180deg, rgba(246, 249, 253, 0) 0, rgba(246, 249, 253, 0) calc(var(--ph) - 120px), rgba(246, 249, 253, .9) calc(var(--ph) - 10px), rgba(234, 241, 249, 1) 100%),
-      url("/images/about-hero.webp") 50% 0 / auto var(--ph) no-repeat, #f6f9fd !important;
+    background: url("/images/about-hero.webp") 50% 0 / auto var(--ph) no-repeat !important;
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(var(--ph) - 150px), rgba(0, 0, 0, .5) calc(var(--ph) - 60px), transparent var(--ph));
+            mask-image: linear-gradient(180deg, #000 0, #000 calc(var(--ph) - 150px), rgba(0, 0, 0, .5) calc(var(--ph) - 60px), transparent var(--ph));
   }
 }
 
