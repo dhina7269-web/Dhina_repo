@@ -1,0 +1,9 @@
+[
+  { "image": "/images/hero-molecules.webp", "tone": "dark", "position": "30% center" },
+  { "image": "/images/hero-leaf-blue.webp", "tone": "light", "position": "70% center" },
+  { "image": "/images/hero-leaf-red.webp", "tone": "light", "position": "70% center" },
+  { "image": null, "tone": "dark" },
+  { "image": null, "tone": "light" },
+  { "image": null, "tone": "dark" },
+  { "image": null, "tone": "light" }
+]
