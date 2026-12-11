@@ -1981,7 +1981,6 @@ main > section.section:has(.category-mosaic)::before, main > section.section:has
   -webkit-mask-image: radial-gradient(ellipse 46% 42% at 50% 44%, rgba(0,0,0,.18) 0%, rgba(0,0,0,.45) 60%, #000 100%);
           mask-image: radial-gradient(ellipse 46% 42% at 50% 44%, rgba(0,0,0,.18) 0%, rgba(0,0,0,.45) 60%, #000 100%);
 }
-.home-hero .molecule-field { display: none; }
 
 @media (max-width: 720px) {
   .section-card { padding: 26px 16px 30px; border-radius: 24px; margin-block: 18px; }
