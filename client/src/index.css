@@ -1891,3 +1891,53 @@ main:has(.detail-layout) .breadcrumbs a, main:has(.catalog-layout) .product-card
 main:has(.detail-layout) .spec-table, main:has(.detail-layout) .spec-table td, main:has(.detail-layout) .spec-table th { background: #fff; }
 main:has(.detail-layout) .spec-table th, main:has(.detail-layout) .spec-table tr > :first-child { background: #f5f8fc; color: var(--pz-heading); }
 main:has(.detail-layout) .spec-table { border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(12, 71, 122, .10); }
+
+/* =========================================================================
+   ONE continuous background: #EEF4FA on the body, nothing behind sections
+   ========================================================================= */
+:root { --bg: #EEF4FA; --bg-soft: #EEF4FA; --page-bg: #EEF4FA; }
+html, body { background: #EEF4FA !important; }
+
+/* section wrappers: no fills, gradients, glows, dot patterns or borders */
+main, main:has(.catalog-layout), main:has(.detail-layout),
+main > section, .hero, .home-hero, .page-intro, .section, .section-soft, .steps-section,
+.why-panel, .review-callout, .welcome-panel, .home-facts {
+  background: transparent !important;
+  background-image: none !important;
+  border-top: 0 !important; border-bottom: 0 !important;
+  box-shadow: none;
+}
+.why-panel, .review-callout { border: 0 !important; box-shadow: none !important; }
+.hero::before, .hero::after, .home-hero::before, .home-hero::after, .hero-glow,
+.page-intro::before, .page-intro::after,
+.why-panel::before, .why-panel::after, .steps-section::before, .steps-section::after,
+.review-callout::before, .review-callout::after, .section-soft::before, .section-soft::after,
+main > section.section:has(.category-mosaic)::before, main > section.section:has(.card-strip)::before {
+  content: none !important; display: none !important; background: none !important;
+}
+
+/* every card: glass, thin white border, soft shadow */
+.fact, .why-panel .why-list > div:not(.hero-image), .video-card, .review-card, .job-card,
+.welcome-facts, .rating-overview, .contact-form-panel, .job-form-panel, .contact-card, .map-box,
+.photo-card, .steps-section .step-circle, .review-more {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--glass-line) !important;
+  box-shadow: var(--glass-shadow);
+}
+.welcome-facts, .rating-overview, .contact-form-panel, .job-form-panel { border-radius: var(--card-r); }
+.fact, .why-panel .why-list > div:not(.hero-image), .video-card, .review-card, .photo-card {
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.why-panel .why-list > div:not(.hero-image):hover, .video-card:hover, .review-card:hover, .photo-card:hover {
+  transform: translateY(-6px); box-shadow: var(--glass-shadow-hover);
+}
+.steps-section .step:hover .step-circle { box-shadow: var(--glass-shadow-hover); }
+.dot-field.dot-panel, .dot-field.dot-steps { display: none !important; }
+.dot-field.dot-intro { display: none !important; }
+.profile-grid > div, .review-row, .contact-info, .sitemap a {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--glass-line) !important;
+  box-shadow: var(--glass-shadow);
+}
