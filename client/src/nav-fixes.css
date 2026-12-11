@@ -1,0 +1,4 @@
+/* Phone menu: the "Request quote" button sits inside .nav-extra, whose link
+   rule makes text dark grey. Keep the button's own white text. */
+.nav-links.shown .nav-extra a.nav-drawer-cta,
+.nav-links.shown .nav-extra a.nav-drawer-cta:hover { color: #fff; }

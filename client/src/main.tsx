@@ -11,6 +11,7 @@ import "./hero-photo.css";
 import "./fonts.css";
 import "./hero-carousel.css";
 import "./header-over-hero.css";
+import "./nav-fixes.css";
 
 const queryClient = new QueryClient();
 
