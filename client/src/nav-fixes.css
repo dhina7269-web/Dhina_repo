@@ -2,3 +2,14 @@
    rule makes text dark grey. Keep the button's own white text. */
 .nav-links.shown .nav-extra a.nav-drawer-cta,
 .nav-links.shown .nav-extra a.nav-drawer-cta:hover { color: #fff; }
+
+/* Header menu centred: in the space between logo and search on mid-size
+   screens, and at the exact centre of the screen on wide ones. */
+@media (min-width: 901px) {
+  .header .nav { position: relative; }
+  .header .nav .nav-links { margin-left: auto; margin-right: auto; }
+}
+@media (min-width: 1280px) {
+  .header .nav .nav-links.nav-links.has-pill, .header .nav .nav-links:not(.has-pill) { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
+  .header .nav .nav-search { margin-left: auto; }
+}
