@@ -25,7 +25,8 @@ export type CascadeItem = {
 const SHARES_WIDE = [0.52, 0.15, 0.055, 0.028, 0];
 const SHARES_NARROW = [0.84, 0.065, 0.02, 0, 0];
 const GAP = 8;
-const PARALLAX = 0.08;
+const PARALLAX = 0.04;
+const RADIUS = 10;
 const DURATION = 1.1;
 const AUTOPLAY_MS = 2600;
 const DRAG_SLIDE = 0.3; // one slide per 30% of the track width
@@ -56,18 +57,25 @@ export function CascadeSlider({ items, label }: { items: CascadeItem[]; label: s
   const images = useRef<(HTMLDivElement | null)[]>([]);
   const captions = useRef<(HTMLDivElement | null)[]>([]);
   const controls = useRef<HTMLDivElement>(null);
-  const state = useRef({ pos: 0, width: 0, height: 0 });
+  const state = useRef({ pos: 0, width: 0, height: 0, heroW: 0 });
   const tween = useRef<gsap.core.Tween | null>(null);
   const hovering = useRef(false);
   const dragging = useRef(false);
   const visible = useRef(false);
   const [active, setActive] = useState(0);
 
-  const layout = useCallback(() => {
+  /** Read the track size. Only on mount and resize: reading it every frame would force a re-layout. */
+  const measure = useCallback(() => {
     const t = track.current;
-    if (!t || !n) return;
-    const W = (state.current.width = t.clientWidth);
-    const H = (state.current.height = t.clientHeight);
+    if (!t) return;
+    state.current.width = t.clientWidth;
+    state.current.height = t.clientHeight;
+  }, []);
+
+  const layout = useCallback(() => {
+    if (!track.current || !n) return;
+    if (!state.current.width) measure();
+    const W = state.current.width;
     const table = W < 640 ? SHARES_NARROW : SHARES_WIDE;
     const pos = state.current.pos;
 
@@ -86,6 +94,16 @@ export function CascadeSlider({ items, label }: { items: CascadeItem[]; label: s
     const usable = Math.max(0, W - gapTotal);
     const heroW = usable * (table[0] / shareTotal);
 
+    // Each panel is a full-width layer cropped to its window with clip-path,
+    // so a frame only moves and crops layers: no element is resized and the
+    // page never re-lays out while the slider moves.
+    if (heroW > 0 && Math.abs(heroW - state.current.heroW) > 0.5) {
+      state.current.heroW = heroW;
+      for (const img of images.current) if (img) img.style.width = `${heroW}px`;
+      // Captions keep the hero width; the panel's crop hides any overflow while moving.
+      for (const cap of captions.current) if (cap) cap.style.width = `${heroW}px`;
+    }
+    const hw = state.current.heroW || heroW;
     let x = 0;
     let first = true;
     for (const r of rows) {
@@ -94,31 +112,28 @@ export function CascadeSlider({ items, label }: { items: CascadeItem[]; label: s
       const cap = captions.current[r.i];
       if (!p || !img) continue;
       if (r.s <= 0) {
-        p.style.visibility = "hidden";
-        p.style.width = "0px";
+        if (p.style.visibility !== "hidden") p.style.visibility = "hidden";
         continue;
       }
       if (!first) x += GAP * Math.min(r.g, 1);
       first = false;
       const w = usable * (r.s / shareTotal);
-      p.style.visibility = "visible";
-      p.style.transform = `translate3d(${x}px,0,0)`;
-      p.style.width = `${w}px`;
-      p.style.zIndex = String(10 - Math.round(Math.abs(r.d)));
-      // The image keeps hero size, centred on its panel, offset for parallax.
-      img.style.width = `${heroW}px`;
-      img.style.height = `${H}px`;
-      img.style.transform = `translate3d(${(w - heroW) / 2 + r.d * PARALLAX * heroW}px,0,0)`;
+      if (p.style.visibility !== "visible") p.style.visibility = "visible";
+      p.style.clipPath = `inset(0 ${Math.max(0, W - x - w).toFixed(2)}px 0 ${x.toFixed(2)}px round ${RADIUS}px)`;
+      // The image keeps hero size, centred on its window, offset for parallax.
+      img.style.transform = `translate3d(${(x + (w - hw) / 2 + r.d * PARALLAX * hw).toFixed(2)}px,0,0)`;
       if (cap) {
         // The caption appears once the move is ~45% done and slides up.
         const c = Math.max(0, Math.min(1, (0.55 - Math.abs(r.d)) / 0.55));
         cap.style.opacity = String(c);
-        cap.style.transform = `translate3d(0,${(1 - c) * 26}px,0)`;
         cap.style.visibility = c > 0.01 ? "visible" : "hidden";
+        if (c > 0.01) {
+          cap.style.transform = `translate3d(${x.toFixed(2)}px,${((1 - c) * 26).toFixed(2)}px,0)`;
+        }
       }
       x += w;
     }
-  }, [items, n]);
+  }, [items, n, measure]);
 
   const settleIndex = () => ((Math.round(state.current.pos) % n) + n) % n;
 
@@ -153,13 +168,17 @@ export function CascadeSlider({ items, label }: { items: CascadeItem[]; label: s
 
   // Layout on mount and whenever the track resizes.
   useEffect(() => {
+    measure();
     layout();
     const t = track.current;
     if (!t) return;
-    const ro = new ResizeObserver(() => layout());
+    const ro = new ResizeObserver(() => {
+      measure();
+      layout();
+    });
     ro.observe(t);
     return () => ro.disconnect();
-  }, [layout]);
+  }, [layout, measure]);
 
   // Intro when the slider first scrolls into view; also tracks visibility for autoplay.
   useEffect(() => {
@@ -325,7 +344,7 @@ export function CascadeSlider({ items, label }: { items: CascadeItem[]; label: s
                 }}
               >
                 <div ref={el => void (images.current[i] = el)} className="cascade-image">
-                  <img src={it.image} alt={it.alt} loading={i < 4 || i > n - 4 ? "eager" : "lazy"} draggable={false} />
+                  <img src={it.image} alt={it.alt} loading="eager" decoding="async" draggable={false} />
                 </div>
               </Link>
               <div ref={el => void (captions.current[i] = el)} className="cascade-caption">
