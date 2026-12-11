@@ -2262,3 +2262,27 @@ main:has(.detail-layout) .detail-gallery { background: #fff !important; }
 .photo-card .photo-card-image::before, .photo-card .photo-card-image::after { display: none !important; }
 .photo-card .photo-card-image img { filter: none !important; mix-blend-mode: multiply; }
 .photo-card:hover, .photo-card:nth-child(n):hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(15, 30, 45, .05), 0 14px 30px -18px rgba(15, 30, 45, .24) !important; }
+
+/* ===== Browse by category: compact two-column grid on phones ===== */
+@media (max-width: 640px) {
+  .category-mosaic { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+  .category-mosaic .mosaic-tile, .category-mosaic .mosaic-tile:nth-child(n) {
+    grid-column: auto !important; grid-row: auto !important; min-height: 0 !important; height: auto !important;
+    padding: 6px !important; border-radius: 16px !important; display: flex !important; flex-direction: column;
+  }
+  .category-mosaic .mosaic-tile .mosaic-image, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image {
+    position: relative !important; inset: auto !important; height: 104px !important; min-height: 0 !important; aspect-ratio: auto !important;
+    border-radius: 12px !important;
+  }
+  .category-mosaic .mosaic-tile .mosaic-image img { padding: 8px !important; }
+  .category-mosaic .mosaic-tile .mosaic-copy, .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy {
+    min-height: 0 !important; padding: 9px 6px 6px !important; gap: 6px; background: transparent !important; border: 0 !important; box-shadow: none !important;
+    flex: 1; justify-content: space-between !important;
+  }
+  .category-mosaic .mosaic-copy b { font-size: 13px !important; line-height: 1.25 !important; }
+  .category-mosaic .mosaic-copy small { align-self: flex-start; padding: 4px 9px !important; font-size: 11px !important; margin: 0 !important; }
+  .category-mosaic .mosaic-copy small svg { width: 12px; height: 12px; }
+}
+@media (max-width: 640px) {
+  .category-mosaic .mosaic-copy b { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
+}
