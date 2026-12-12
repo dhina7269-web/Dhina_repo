@@ -2,9 +2,10 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { lazy, Suspense } from "react";
-import { Route, Switch } from "wouter";
+import { Route, Router, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { useMotionLocation, useMotionSearch } from "./lib/motion/usePageTransition";
 import Home from "./routes/SiteRoutes";
 
 // The admin panel is a separate chunk: public visitors never download it.
@@ -21,17 +22,19 @@ const Admin = () => (
 // - A page imported above is fetched on every load, and Preview requests each source file
 //   separately, so the number of requests grows with the number of pages
 
-function Router() {
+function AppRouter() {
   // make sure to consider if you need authentication for certain routes
   return (
-    <Switch>
-      <Route path={"/404"} component={NotFound} />
-      <Route path={"/admin"} component={Admin} />
-      <Route path={"/admin/*"} component={Admin} />
-      <Route path={"/"} component={Home} />
-      {/* Let the site's data-driven router resolve product, category, and company routes. */}
-      <Route component={Home} />
-    </Switch>
+    <Router hook={useMotionLocation} searchHook={useMotionSearch}>
+      <Switch>
+        <Route path={"/404"} component={NotFound} />
+        <Route path={"/admin"} component={Admin} />
+        <Route path={"/admin/*"} component={Admin} />
+        <Route path={"/"} component={Home} />
+        {/* Let the site's data-driven router resolve product, category, and company routes. */}
+        <Route component={Home} />
+      </Switch>
+    </Router>
   );
 }
 
@@ -49,7 +52,7 @@ function App() {
       >
         <TooltipProvider>
           <Toaster />
-          <Router />
+          <AppRouter />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

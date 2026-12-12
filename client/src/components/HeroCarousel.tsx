@@ -86,8 +86,20 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
           <div
             key={k}
             className={`hc-slide hc-${s.tone}${s.image ? "" : " hc-placeholder"}${k === index ? " is-active" : ""}`}
-            style={s.image && loaded.has(k) ? { backgroundImage: `url(${s.image})`, backgroundPosition: s.position } : undefined}
           >
+            {s.image && loaded.has(k) && (
+              <img
+                className="hc-slide-img"
+                src={s.image}
+                alt=""
+                decoding="async"
+                loading={k <= 1 ? "eager" : "lazy"}
+                style={{
+                  objectPosition: s.position || "50% 50%",
+                  transformOrigin: s.position || "50% 50%",
+                }}
+              />
+            )}
             {!s.image && (
               <span className="hc-slot">
                 Upload-ready · Hero image {k + 1} of {n}

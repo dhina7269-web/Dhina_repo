@@ -1,16 +1,14 @@
-import {
-  ArrowRight,
-  ArrowUpRight,
-  FlaskConical,
-  Play,
-} from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowRight, ArrowUpRight, FlaskConical, Play } from "lucide-react";
 import { Link } from "wouter";
-import { useState } from "react";
 import { HeroCarousel, heroSlides } from "@/components/HeroCarousel";
 import { ImagePlaceholderSlot } from "@/components/ImagePlaceholderSlot";
 import { Words } from "@/components/Words";
 import { DotField, MoleculeField } from "@/lib/dotField";
 import { meta } from "@/lib/meta";
+import { CountUpValue } from "@/lib/motion/CountUpValue";
+import { MOTION } from "@/lib/motion/tokens";
+import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { facts } from "@/lib/site";
 import { homeImageSlots } from "@/pages/Home/homeData";
 import { FeaturedGallery } from "@/pages/Home/sections/FeaturedGallery";
@@ -20,26 +18,104 @@ import { ReviewSlider } from "@/pages/Home/sections/ReviewSlider";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
 import "./HomePage.css";
 
+// The facts stay still: a year or a count ticking up looked wrong ("1870").
+function FactValue({ label }: { label: string }) {
+  return <b>{label}</b>;
+}
+
 export function HomePage() {
   meta(
     "Biotech kits, ELISA kits & lab equipment",
     "Browse biotech kits, ELISA kits, reagents and electrophoresis equipment from Oprl Biosciences, Chennai."
   );
+  const reduced = usePrefersReducedMotion();
   const [slide, setSlide] = useState(0);
+  const [sweepOnce, setSweepOnce] = useState(true);
+  const didLeaveFirstSlide = useRef(false);
+  const [starsReady, setStarsReady] = useState(reduced);
+  const [stepsIn, setStepsIn] = useState(reduced);
+  const stepsRef = useRef<HTMLElement>(null);
+  const stepsGridRef = useRef<HTMLDivElement>(null);
+  const [lineStyle, setLineStyle] = useState<CSSProperties>({});
+
+  useEffect(() => {
+    if (reduced) {
+      setStarsReady(true);
+      setStepsIn(true);
+    }
+  }, [reduced]);
+
+  useEffect(() => {
+    if (reduced || stepsIn) return;
+    // Watch the row of circles (not the whole section), and start only once
+    // they are fully inside the middle part of the screen, so the line draws
+    // while the visitor is actually looking at it.
+    const el = stepsGridRef.current ?? stepsRef.current;
+    if (!el || typeof window === "undefined" || !("IntersectionObserver" in window)) {
+      setStepsIn(true);
+      return;
+    }
+    if (el.getBoundingClientRect().bottom <= 0) {
+      setStepsIn(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      entries => {
+        if (entries.some(e => e.isIntersecting)) {
+          setStepsIn(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.6, rootMargin: "0px 0px -22% 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reduced, stepsIn]);
+
+  useLayoutEffect(() => {
+    const grid = stepsGridRef.current;
+    if (!grid) return;
+    const measure = () => {
+      const circles = grid.querySelectorAll<HTMLElement>(".step-circle");
+      if (circles.length < 2) return;
+      const gr = grid.getBoundingClientRect();
+      const first = circles[0].getBoundingClientRect();
+      const last = circles[circles.length - 1].getBoundingClientRect();
+      const left = first.left - gr.left + first.width / 2;
+      const width = Math.max(0, last.left - gr.left + last.width / 2 - left);
+      const top = first.top - gr.top + first.height / 2;
+      setLineStyle({ left: `${left}px`, width: `${width}px`, top: `${top}px` });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(grid);
+    return () => ro.disconnect();
+  }, []);
+
+  const handleSlideChange = (next: number) => {
+    if (next !== 0) {
+      didLeaveFirstSlide.current = true;
+      setSweepOnce(false);
+    } else if (didLeaveFirstSlide.current) {
+      setSweepOnce(false);
+    }
+    setSlide(next);
+  };
+
   const copy = heroSlides[slide];
   const titleWords = copy.title.split(" ").length;
   return (
     <>
       <main>
         <section className="hero home-hero">
-          <HeroCarousel onChange={setSlide} />
+          <HeroCarousel onChange={handleSlideChange} />
           <MoleculeField />
           <div className="wrap hero-center">
             <div className="eyebrow">
               <span />
               CHENNAI · INDIA · EST. 2012
             </div>
-            <h1 key={`h-${slide}`}>
+            <h1 key={`h-${slide}`} className={sweepOnce && !reduced ? "is-sweeping" : undefined}>
               <Words text={copy.title} />{" "}
               <em>
                 <Words text={copy.em} start={titleWords} />
@@ -61,7 +137,7 @@ export function HomePage() {
           {facts.map((f, i) => (
             <div className="fact" key={f}>
               <span>0{i + 1}</span>
-              <b>{f}</b>
+              <FactValue label={f} />
             </div>
           ))}
         </section>
@@ -134,7 +210,11 @@ export function HomePage() {
             />
           </div>
         </section>
-        <section className="section steps-section" data-tint="lavender">
+        <section
+          ref={stepsRef}
+          className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
+          data-tint="lavender"
+        >
           <div className="wrap">
             <div className="panel-head">
               <div className="eyebrow">
@@ -144,7 +224,7 @@ export function HomePage() {
                 <Words text="Search. Compare. Connect. Quote." />
               </h2>
             </div>
-            <div className="steps-grid">
+            <div ref={stepsGridRef} className="steps-grid">
               {[
                 [
                   "01",
@@ -171,6 +251,7 @@ export function HomePage() {
                   </div>
                 </div>
               ))}
+              <div className="steps-line" aria-hidden="true" style={lineStyle} />
             </div>
           </div>
         </section>
@@ -251,8 +332,15 @@ export function HomePage() {
         <section className="section wrap open-section review-callout review-open">
           <div className="callout-head">
             <div>
-              <div className="rating-big" aria-hidden="true">
-                4.9<small>/5</small>
+              <div className="rating-big" aria-label="4.9 out of 5">
+                <CountUpValue
+                  target={4.9}
+                  decimals={1}
+                  duration={MOTION.reviewCountDuration}
+                  ariaLabel="4.9"
+                  onComplete={() => setStarsReady(true)}
+                />
+                <small aria-hidden="true">/5</small>
               </div>
               <div className="eyebrow">
                 <span />
@@ -265,7 +353,7 @@ export function HomePage() {
               Read the reviews <ArrowRight size={16} />
             </Link>
           </div>
-          <ReviewSlider />
+          <ReviewSlider starsReady={starsReady} />
         </section>
         <section className="cta-band">
           <div className="wrap cta-content">

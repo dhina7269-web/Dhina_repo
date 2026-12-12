@@ -13,7 +13,8 @@
 .hc-slide.is-active { opacity: 1; }
 .hc-slide.hc-light { background-color: #f4f8fc; }
 /* Tints that keep the text readable. */
-.hc-slide::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.hc-slide::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.hc-slide-img { position: absolute; inset: 0; z-index: 0; }
 .hc-slot {
   position: absolute; z-index: 1; top: 18px; right: 22px;
   padding: 6px 12px; border: 1px dashed currentColor; border-radius: 999px;

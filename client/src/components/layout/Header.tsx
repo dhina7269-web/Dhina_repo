@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Menu, Search, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { useScrolledPast } from "@/lib/modernUi";
+import { useHeaderScroll } from "@/lib/motion/useHeaderScroll";
 import { navItems, extraNavItems } from "@/lib/site";
 import "./Header.css";
 
@@ -9,9 +9,10 @@ export function Header() {
   const [open, setOpen] = useState(false),
     [searchOpen, setSearchOpen] = useState(false),
     [q, setQ] = useState("");
+  const headerRef = useRef<HTMLElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
   const [location, go] = useLocation();
-  const scrolled = useScrolledPast(10);
+  const { scrolled, compact, hidden } = useHeaderScroll(headerRef, open || searchOpen);
   const current = (href: string) =>
     (
       href === "/"
@@ -41,9 +42,18 @@ export function Header() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+  const headerClass = [
+    "header",
+    scrolled && "scrolled",
+    compact && "is-compact",
+    hidden && "is-hidden",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <>
-      <header className={scrolled ? "header scrolled" : "header"}>
+      <header ref={headerRef} className={headerClass}>
         <div className="nav wrap">
           <Link
             href="/"

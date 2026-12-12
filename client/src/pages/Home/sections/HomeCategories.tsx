@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, ChevronDown, FlaskConical } from "lucide-react";
 import { Link } from "wouter";
 import { Words } from "@/components/Words";
 import { cats, imgSrc, catPath } from "@/lib/catalog";
+import { useTilt } from "@/lib/motion/useTilt";
 import { categoryPhoto, homeCategoryNames } from "@/pages/Home/homeData";
 
 export function HomeCategories() {
   const [showAll, setShowAll] = useState(false);
+  const mosaicRef = useRef<HTMLDivElement>(null);
+  useTilt(mosaicRef, true);
   return (
     <section className="section wrap open-section">
       <div className="section-head">
@@ -24,6 +27,7 @@ export function HomeCategories() {
         </Link>
       </div>
       <div
+        ref={mosaicRef}
         className={showAll ? "category-mosaic is-expanded" : "category-mosaic"}
       >
         {homeCategoryNames

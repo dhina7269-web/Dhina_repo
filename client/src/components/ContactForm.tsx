@@ -69,16 +69,16 @@ export function ContactForm({ job = false }: { job?: boolean }) {
       </label>
       <div className="form-row">
         <label>
-          Full name
+          <span className="field-label">Full name</span>
           <input name="name" required placeholder="Your name" />
         </label>
         <label>
-          Mobile number
+          <span className="field-label">Mobile number</span>
           <input name="phone" required type="tel" placeholder="+91" />
         </label>
       </div>
       <label>
-        Email address
+        <span className="field-label">Email address</span>
         <input
           name="email"
           required
@@ -89,7 +89,7 @@ export function ContactForm({ job = false }: { job?: boolean }) {
       {job ? (
         <>
           <label>
-            Covering letter
+            <span className="field-label">Covering letter</span>
             <textarea
               name="cover"
               rows={4}
@@ -98,7 +98,7 @@ export function ContactForm({ job = false }: { job?: boolean }) {
             />
           </label>
           <label>
-            Attach your resume
+            <span className="field-label">Attach your resume</span>
             <input
               type="file"
               name="resume"
@@ -110,7 +110,7 @@ export function ContactForm({ job = false }: { job?: boolean }) {
       ) : (
         <>
           <label>
-            Describe your requirements
+            <span className="field-label">Describe your requirements</span>
             <textarea
               name="description"
               rows={5}

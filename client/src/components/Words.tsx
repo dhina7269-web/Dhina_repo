@@ -9,6 +9,7 @@ export function Words({ text, start = 0 }: { text: string; start?: number }) {
           <span
             className="word"
             style={{ "--i": start + i } as React.CSSProperties}
+            onAnimationEnd={e => e.currentTarget.classList.add("is-word-done")}
           >
             {w}
           </span>

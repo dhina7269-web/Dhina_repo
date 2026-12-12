@@ -3,7 +3,7 @@ import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 import { reviewRows } from "@/lib/reviews";
 
-export function ReviewSlider() {
+export function ReviewSlider({ starsReady = true }: { starsReady?: boolean } = {}) {
   const track = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   const cards = () =>
@@ -77,7 +77,7 @@ export function ReviewSlider() {
     setEdges(target);
   };
   return (
-    <div className="review-slider">
+    <div className={starsReady ? "review-slider is-stars-ready" : "review-slider"}>
       <div className="slider-arrows">
         <button
           type="button"
@@ -119,9 +119,24 @@ export function ReviewSlider() {
           .map(([name, loc, date, stars, prod, comment], i) => (
             <article key={i} className="review-card">
               <div className="review-stars">
-                <span>
-                  {"★".repeat(stars)}
-                  {"☆".repeat(5 - stars)}
+                <span aria-label={`${stars} out of 5 stars`}>
+                  {i < 3 ? (
+                    Array.from({ length: 5 }, (_, si) => (
+                      <span
+                        key={si}
+                        aria-hidden="true"
+                        className={si < stars ? "rv-star" : "rv-star rv-star-empty"}
+                        style={{ "--si": si } as React.CSSProperties}
+                      >
+                        {si < stars ? "★" : "☆"}
+                      </span>
+                    ))
+                  ) : (
+                    <>
+                      {"★".repeat(stars)}
+                      {"☆".repeat(5 - stars)}
+                    </>
+                  )}
                 </span>
                 <small>{stars} / 5</small>
               </div>

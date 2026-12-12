@@ -1,6 +1,8 @@
 import { ThumbsUp } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
+import { CountUpValue } from "@/lib/motion/CountUpValue";
+import { MOTION } from "@/lib/motion/tokens";
 import { reviewRows } from "@/lib/reviews";
 import "./ReviewsPage.css";
 
@@ -19,10 +21,17 @@ export function ReviewsPage() {
         banner={{ file: "/images/reviews-hero.webp" }}
       />
       <section className="wrap rating-overview">
-        <div className="rating-big">
-          <b>4.9</b>
-          <span>★★★★★</span>
-          <small>out of 5 · 40 users</small>
+        <div className="rating-big" aria-label="4.9 out of 5 from 40 users">
+          <b>
+            <CountUpValue
+              target={4.9}
+              decimals={1}
+              duration={MOTION.reviewCountDuration}
+              ariaLabel="4.9"
+            />
+          </b>
+          <span aria-hidden="true">★★★★★</span>
+          <small aria-hidden="true">out of 5 · 40 users</small>
         </div>
         <div className="rating-bars">
           {[

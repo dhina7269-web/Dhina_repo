@@ -1,0 +1,820 @@
+/* =============================================================================
+   OPRL Biosciences — Motion stylesheet
+   Covers all 12 motion behaviours, respecting reduced motion, mobile caps,
+   layout stability (transform + opacity only) and js-motion no-JS safety.
+   ============================================================================= */
+
+/* ---------- 0. No-JS & Reduced Motion Safety Gates ---------- */
+html:not(.js-motion) :is(.reveal, .m-reveal, .m-stagger, .hero-rise, .home-hero .eyebrow, .word) {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+
+/* Override static global.css .reveal when motion system controls visibility */
+html.js-motion .reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- 1. Section & Child Scroll Reveals [phone ok] ---------- */
+html.js-motion :is(.m-reveal, .m-stagger):not(.is-in) {
+  opacity: 0;
+  transform: translate3d(0, var(--rise), 0);
+}
+
+html.js-motion .m-reveal {
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
+}
+
+html.js-motion .m-stagger {
+  transition:
+    opacity var(--dur-slow) var(--ease-out) calc(var(--i, 0) * var(--stagger)),
+    transform var(--dur-slow) var(--ease-out) calc(var(--i, 0) * var(--stagger));
+}
+
+html.js-motion :is(.m-reveal, .m-stagger).is-in:not(.is-settled) {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Promote only while actively animating; release immediately once settled */
+html.js-motion :is(.m-reveal, .m-stagger).is-animating {
+  will-change: opacity, transform;
+}
+
+html.js-motion :is(.m-reveal, .m-stagger).is-settled {
+  opacity: 1;
+  will-change: auto;
+  transition-delay: 0ms;
+}
+
+/* Words component: blur only on heading words while entering */
+html.js-motion .word.is-word-done {
+  will-change: auto;
+}
+
+/* ---------- 2. Page Transitions (<main> only; header & footer stay solid) [phone ok] ---------- */
+html.js-motion .header { view-transition-name: site-header; }
+html.js-motion .footer { view-transition-name: site-footer; }
+html.js-motion .to-top { view-transition-name: site-top; }
+html.js-motion main { view-transition-name: page-main; }
+
+::view-transition-group(site-header),
+::view-transition-group(site-footer),
+::view-transition-group(site-top),
+::view-transition-old(site-header),
+::view-transition-new(site-header),
+::view-transition-old(site-footer),
+::view-transition-new(site-footer),
+::view-transition-old(site-top),
+::view-transition-new(site-top),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(page-main) {
+  animation: 120ms linear both m-vt-fade-out;
+}
+
+::view-transition-new(page-main) {
+  animation: 240ms var(--ease-out) both m-vt-fade-in;
+}
+
+@keyframes m-vt-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes m-vt-fade-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Fallback for browsers without View Transitions API */
+html.js-motion main.m-page-enter {
+  animation: 240ms var(--ease-out) both m-vt-fade-in;
+}
+
+/* ---------- 3. Header Shrink & Hide-on-Scroll ---------- */
+html.js-motion body .header.header {
+  transition: transform 240ms var(--ease-in-out), border-color .35s ease, box-shadow .35s ease;
+}
+
+html.js-motion body .header.header::before {
+  transform-origin: top center;
+  transition:
+    background-color 240ms var(--ease-in-out),
+    transform 240ms var(--ease-in-out),
+    opacity 240ms var(--ease-in-out);
+}
+
+/* Secondary opaque glass backing fades in after 80px scroll without changing layout height */
+html.js-motion .header.header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(255, 255, 255, .86);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 1px 0 rgba(13, 71, 121, .10), 0 12px 32px -12px rgba(13, 71, 121, .24);
+  opacity: 0;
+  transform: scaleY(1);
+  transform-origin: top center;
+  transition:
+    opacity 240ms var(--ease-in-out),
+    transform 240ms var(--ease-in-out);
+}
+
+html.js-motion .header.header .nav {
+  transform-origin: center center;
+  transition: transform 240ms var(--ease-in-out);
+}
+
+/* After 80px scroll: visually 8px shorter bar (72px -> 64px via scaleY) & slightly more opaque */
+html.js-motion .header.header.is-compact::before,
+html.js-motion .header.header.is-compact::after {
+  transform: scaleY(calc(64 / 72));
+}
+
+html.js-motion .header.header.is-compact::after {
+  opacity: 1;
+}
+
+html.js-motion .header.header.is-compact .nav {
+  transform: translate3d(0, -4px, 0) scale(0.985);
+}
+
+@media (max-width: 640px) {
+  html.js-motion .header.header.is-compact::before,
+  html.js-motion .header.header.is-compact::after {
+    transform: scaleY(calc(56 / 64));
+  }
+  html.js-motion .header.header.is-compact .nav {
+    transform: translate3d(0, -4px, 0) scale(0.98);
+  }
+}
+
+/* Desktop & tablet only: slide out past 160px downward scroll; phones never hide */
+@media (min-width: 641px) {
+  html.js-motion .header.header.is-hidden {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+/* Keep transparent top-of-page headers untouched until compact threshold */
+@media (max-width: 900px) {
+  html.js-motion .header.header:has(.nav-links.shown),
+  html.js-motion .header.header:has(.mobile-search-bar) {
+    transform: none !important;
+  }
+  html.js-motion .header.header:has(.nav-links.shown)::before,
+  html.js-motion .header.header:has(.nav-links.shown)::after,
+  html.js-motion .header.header:has(.mobile-search-bar)::before,
+  html.js-motion .header.header:has(.mobile-search-bar)::after,
+  html.js-motion .header.header:has(.nav-links.shown) .nav,
+  html.js-motion .header.header:has(.mobile-search-bar) .nav {
+    transform: none !important;
+  }
+}
+
+/* ---------- 4. Hero Slow Zoom [phone ok] + One-Shot Headline Sweep + Subtitle Rise ---------- */
+.hc-slide-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transform: scale(1);
+}
+
+html.js-motion .hc-slide.is-active .hc-slide-img {
+  animation: m-hero-zoom var(--dur-hero) linear forwards;
+}
+
+@keyframes m-hero-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+@keyframes m-hero-swap-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+html.js-motion .home-hero .hero-rise.hero-swap {
+  animation: m-hero-swap-in var(--dur-base) var(--ease-out) .12s both;
+}
+
+/* One-shot diagonal light sweep across H1 on first load (desktop & tablet only) */
+@media (min-width: 641px) {
+  html.js-motion .home-hero h1.is-sweeping {
+    position: relative;
+    overflow: hidden;
+  }
+
+  html.js-motion .home-hero h1.is-sweeping::after {
+    content: "";
+    position: absolute;
+    inset: -12% -24%;
+    pointer-events: none;
+    background: linear-gradient(
+      108deg,
+      transparent 34%,
+      rgba(255, 255, 255, .36) 49%,
+      rgba(255, 255, 255, .58) 50%,
+      rgba(255, 255, 255, .36) 51%,
+      transparent 66%
+    );
+    mix-blend-mode: overlay;
+    -webkit-mask-image: radial-gradient(88% 78% at 50% 50%, #000 46%, transparent 100%);
+            mask-image: radial-gradient(88% 78% at 50% 50%, #000 46%, transparent 100%);
+    animation: m-hero-sweep 1100ms var(--ease-in-out) 400ms 1 both;
+  }
+}
+
+@keyframes m-hero-sweep {
+  0% { opacity: 0; transform: translate3d(-85%, 0, 0); }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(85%, 0, 0); }
+}
+
+/* ---------- 5. Count-Up Numbers [phone ok] & Review Star Fill ---------- */
+.m-count-wrap {
+  position: relative;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  font-style: normal;
+}
+
+.m-count-sizer {
+  visibility: hidden;
+  font-style: normal;
+}
+
+.m-count-live {
+  position: absolute;
+  inset: 0;
+  font-style: normal;
+}
+
+html.js-motion .review-slider .rv-star {
+  display: inline-block;
+  opacity: 0.22;
+  transform: scale(0.6);
+  transition:
+    opacity var(--dur-base) var(--ease-spring) calc(var(--si, 0) * 80ms),
+    transform var(--dur-base) var(--ease-spring) calc(var(--si, 0) * 80ms);
+}
+
+html.js-motion .review-slider.is-stars-ready .rv-star {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ---------- 6. Steps Line Draw & Circle Pop ---------- */
+.steps-section .steps-grid {
+  position: relative;
+}
+
+.steps-section .step {
+  position: relative;
+  z-index: 1;
+}
+
+.steps-line {
+  position: absolute;
+  z-index: 0;
+  height: 2px;
+  background: #1d74bd;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1200ms var(--ease-out);
+}
+
+.steps-section.is-steps-in .steps-line {
+  transform: scaleX(1);
+}
+
+/* Keep steps line desktop-only (4-column horizontal layout > 1080px) */
+@media (max-width: 1080px) {
+  .steps-line {
+    display: none;
+  }
+}
+
+html.js-motion .steps-section .step > span {
+  opacity: 0.3 !important;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+html.js-motion .steps-section.is-steps-in .step > span {
+  opacity: 1 !important;
+}
+
+@keyframes m-step-pop {
+  0% { transform: scale(1); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@media (min-width: 1081px) {
+  html.js-motion .steps-section.is-steps-in .step:nth-child(1) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 0ms 1 both; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(2) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 380ms 1 both; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(3) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 760ms 1 both; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(4) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 1140ms 1 both; }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(1) > span { transition-delay: 0ms; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(2) > span { transition-delay: 380ms; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(3) > span { transition-delay: 760ms; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(4) > span { transition-delay: 1140ms; }
+}
+
+/* Tablet 2x2 & Phones (<= 1080px / <= 640px): sequential circle pops 120ms apart, no line */
+@media (max-width: 1080px) {
+  html.js-motion .steps-section.is-steps-in .step:nth-child(1) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 0ms 1 both; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(2) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 120ms 1 both; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(3) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 240ms 1 both; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(4) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 360ms 1 both; }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(1) > span { transition-delay: 0ms; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(2) > span { transition-delay: 120ms; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(3) > span { transition-delay: 240ms; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(4) > span { transition-delay: 360ms; }
+}
+
+/* ---------- 7. Featured Shelf Motion (.shelf) ---------- */
+html.js-motion .shelf-track > .shelf-card.shelf-card {
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.js-motion .shelf-visual img {
+    transition: transform 400ms var(--ease-out);
+  }
+  html.js-motion .shelf-card:hover .shelf-visual img {
+    transform: scale(1.05);
+  }
+}
+
+html.js-motion .shelf-card:active {
+  transform: scale(0.98) !important;
+}
+
+/* Soft orange glow on Get quote via pseudo-element opacity only (no box-shadow animation) */
+html.js-motion .shelf-quote {
+  position: relative;
+  overflow: visible;
+}
+
+html.js-motion .shelf-quote::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  background: radial-gradient(closest-side, rgba(210, 96, 26, .42), rgba(210, 96, 26, 0));
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  html.js-motion .shelf-card:hover .shelf-quote::after,
+  html.js-motion .shelf-quote:hover::after {
+    opacity: 1;
+  }
+}
+
+html.js-motion .shelf-nav .slider-arrow {
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    opacity var(--dur-fast) ease,
+    transform 120ms var(--ease-out);
+}
+
+html.js-motion .shelf-nav .slider-arrow:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+html.js-motion .shelf-nav .slider-arrow:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* ---------- 8. Watch Band Ambient Glow & Video Hover ---------- */
+html.js-motion main > section.watch-band.watch-band {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+html.js-motion main > section.watch-band.watch-band > .wrap {
+  position: relative;
+  z-index: 2;
+}
+
+html.js-motion main > section.watch-band.watch-band::before,
+html.js-motion main > section.watch-band.watch-band::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: min(680px, 72vw);
+  height: min(680px, 72vw);
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(68px);
+}
+
+html.js-motion main > section.watch-band.watch-band::before {
+  top: -22%;
+  left: -10%;
+  background: radial-gradient(circle, rgba(29, 116, 189, .18) 0%, rgba(29, 116, 189, 0) 70%);
+  animation: m-watch-drift-a 24s ease-in-out infinite alternate;
+}
+
+html.js-motion main > section.watch-band.watch-band::after {
+  bottom: -24%;
+  right: -8%;
+  background: radial-gradient(circle, rgba(31, 138, 138, .12) 0%, rgba(31, 138, 138, 0) 70%);
+  animation: m-watch-drift-b 24s ease-in-out infinite alternate;
+}
+
+@keyframes m-watch-drift-a {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(8%, 10%, 0); }
+}
+
+@keyframes m-watch-drift-b {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-8%, -9%, 0); }
+}
+
+/* Phones (<= 640px): glow stays static without drifting */
+@media (max-width: 640px) {
+  html.js-motion main > section.watch-band.watch-band::before,
+  html.js-motion main > section.watch-band.watch-band::after {
+    animation: none;
+  }
+}
+
+@media (hover: hover) {
+  html.js-motion .video-thumb img,
+  html.js-motion .live-player-poster img {
+    transition: transform 400ms var(--ease-out);
+  }
+  html.js-motion .video-card:hover .video-thumb img,
+  html.js-motion .live-player-poster:hover img {
+    transform: scale(1.04);
+  }
+  html.js-motion .video-card:hover .video-play,
+  html.js-motion .live-player-poster:hover .video-play {
+    transform: translate(-50%, -50%) scale(1.08);
+    background-color: #d2601a;
+  }
+}
+
+/* ---------- 9. Buttons, CTA Shine & Arrow Nudge ---------- */
+html.js-motion .button {
+  transition:
+    background var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  html.js-motion .button:hover:not(:active) {
+    transform: translateY(-1px);
+  }
+}
+
+html.js-motion .button:active {
+  transform: scale(0.98);
+  transition-duration: 100ms;
+}
+
+/* Thin diagonal shine every 8s on Header "Request quote" & CTA "Request a quote" (desktop/tablet) */
+@media (min-width: 641px) {
+  html.js-motion .header .nav > a.button[href*="contact"],
+  html.js-motion .cta-band .cta-content a.button-light {
+    position: relative;
+    overflow: hidden;
+  }
+
+  html.js-motion .header .nav > a.button[href*="contact"]::before,
+  html.js-motion .cta-band .cta-content a.button-light::before {
+    content: "";
+    position: absolute;
+    inset: -25% 0;
+    width: 44%;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 0%,
+      rgba(255, 255, 255, .32) 50%,
+      transparent 100%
+    );
+    transform: translate3d(-170%, 0, 0) skewX(-20deg);
+    animation: m-btn-shine 8s var(--ease-in-out) infinite;
+  }
+
+  html.js-motion .header .nav > a.button[href*="contact"]:hover::before,
+  html.js-motion .cta-band .cta-content a.button-light:hover::before {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes m-btn-shine {
+  0% { opacity: 0; transform: translate3d(-170%, 0, 0) skewX(-20deg); }
+  2% { opacity: 1; }
+  10% { opacity: 1; transform: translate3d(330%, 0, 0) skewX(-20deg); }
+  11.5%, 100% { opacity: 0; transform: translate3d(330%, 0, 0) skewX(-20deg); }
+}
+
+/* Forward arrow nudge on hover (excluding ChevronDown toggle icons) */
+@media (hover: hover) {
+  html.js-motion :is(.text-link, .pill-link, .related-link, .map-box a, .mosaic-tile small, a.button:not([aria-controls="all-home-categories"])) svg {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  html.js-motion :is(.text-link, .pill-link, .related-link, .map-box a):hover svg,
+  html.js-motion .mosaic-tile:hover small svg,
+  html.js-motion a.button:not([aria-controls="all-home-categories"]):hover svg {
+    transform: translateX(3px);
+  }
+}
+
+/* ---------- 10. Category Tiles 3D Tilt (desktop fine pointer only) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  html.js-motion .category-mosaic .mosaic-tile.mosaic-tile {
+    transform-style: preserve-3d;
+    transition:
+      transform 400ms var(--ease-out),
+      box-shadow var(--dur-base) ease,
+      border-color var(--dur-fast) ease;
+  }
+
+  html.js-motion .category-mosaic .mosaic-tile.mosaic-tile:hover {
+    overflow: visible;
+    transform: perspective(800px) translateY(-4px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  }
+
+  html.js-motion .category-mosaic .mosaic-tile.mosaic-tile.is-tilting {
+    overflow: visible;
+    transform: perspective(800px) translateY(-4px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition:
+      box-shadow var(--dur-base) ease,
+      border-color var(--dur-fast) ease;
+  }
+
+  html.js-motion .category-mosaic .mosaic-tile.mosaic-tile .mosaic-image {
+    transition: transform 400ms var(--ease-out);
+  }
+
+  html.js-motion .category-mosaic .mosaic-tile.mosaic-tile.is-tilting .mosaic-image {
+    transform: translateZ(6px);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+}
+
+/* ---------- 11. Cursor Glow on Dark Sections & Cards (desktop fine pointer only) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  html.js-motion .has-cursor-glow {
+    position: relative;
+    overflow: hidden;
+  }
+
+  html.js-motion .m-cursor-glow {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(
+      320px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(158, 201, 240, .10) 0%,
+      rgba(158, 201, 240, 0) 70%
+    );
+    opacity: 0;
+    transition: opacity 220ms var(--ease-out);
+  }
+
+  html.js-motion .has-cursor-glow.is-glow-active > .m-cursor-glow {
+    opacity: 1;
+  }
+}
+
+/* ---------- 12. Micro Details [phone ok] ---------- */
+/* Contact / job form field focus & label elevation (safe on both dark & light cards) */
+html.js-motion .enquiry-form .field-label {
+  display: inline-block;
+  opacity: 0.85;
+  transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+html.js-motion .enquiry-form label:focus-within .field-label {
+  transform: translate3d(0, -1px, 0);
+  opacity: 1;
+}
+
+html.js-motion .contact-layout .contact-form-panel label:focus-within .field-label {
+  color: #fff;
+}
+
+html.js-motion .job-form-panel label:focus-within .field-label {
+  color: var(--heading);
+}
+
+html.js-motion .enquiry-form :is(input, select, textarea) {
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+html.js-motion .contact-layout .contact-form-panel :is(input, select, textarea):focus,
+html.js-motion .job-form-panel :is(input, select, textarea):focus {
+  border-color: #1d74bd !important;
+}
+
+/* Back-to-top fade/rise & press pop */
+html.js-motion .to-top.to-top {
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out),
+    background var(--dur-fast) ease;
+}
+
+html.js-motion .to-top.to-top.show:active {
+  transform: scale(0.92);
+  transition-duration: 100ms;
+}
+
+/* Product & category image fade on load without flashing cached images */
+html.js-motion img.m-img-pending {
+  opacity: 0;
+}
+
+html.js-motion img.m-img-ready {
+  opacity: 1;
+  transition: opacity 240ms var(--ease-out);
+}
+
+/* ---------- Reduced Motion Override (complete disarm) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html.js-motion :is(.m-reveal, .m-stagger, .reveal, .word, .hero-rise, .home-hero .eyebrow, .m-img-pending, .m-img-ready, .steps-section .step > span) {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    animation: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  html.js-motion .header.header,
+  html.js-motion .header.header::before,
+  html.js-motion .header.header::after,
+  html.js-motion .header.header .nav {
+    transition: none !important;
+  }
+
+  html.js-motion .header.header.is-hidden {
+    transform: none !important;
+  }
+
+  html.js-motion .hc-slide.is-active .hc-slide-img,
+  html.js-motion .home-hero h1.is-sweeping::after,
+  html.js-motion .header .nav > a.button[href*="contact"]::before,
+  html.js-motion .cta-band .cta-content a.button-light::before,
+  html.js-motion main > section.watch-band.watch-band::before,
+  html.js-motion main > section.watch-band.watch-band::after,
+  html.js-motion .steps-section.is-steps-in .step-circle,
+  html.js-motion main.m-page-enter {
+    animation: none !important;
+  }
+
+  html.js-motion .home-hero h1.is-sweeping::after,
+  html.js-motion .header .nav > a.button[href*="contact"]::before,
+  html.js-motion .cta-band .cta-content a.button-light::before,
+  html.js-motion .m-cursor-glow {
+    display: none !important;
+  }
+
+  html.js-motion .steps-line,
+  html.js-motion .review-slider .rv-star {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  ::view-transition-old(page-main),
+  ::view-transition-new(page-main) {
+    animation: none !important;
+  }
+}
+
+/* Fix: the fact card's badge style (".fact span": coloured square, white
+   text) was also hitting the count-up's inner spans, squashing the label
+   ("Established 2012", "46 product categories"…) into a tiny white box.
+   Reset every count-up span back to plain inline text. */
+html body .fact .m-count-wrap,
+html body .fact .m-count-wrap span {
+  width: auto !important; height: auto !important; min-width: 0; padding: 0; margin: 0;
+  background: none !important; border: 0; border-radius: 0; box-shadow: none;
+  color: inherit !important; font: inherit; line-height: inherit; letter-spacing: inherit;
+  place-items: initial; flex: initial;
+}
+html body .fact .m-count-wrap { display: inline-block; }
+html body .fact .m-count-wrap .m-count-sizer { display: inline; }
+html body .fact .m-count-wrap .m-count-live { display: block; position: absolute; inset: 0; }
+
+/* Fix: header steady while scrolling. No hide/slide, no squashed background
+   (it left an 8px see-through strip), no shrunken menu text (it blurred).
+   Only the frosted backing fades in after 80px. */
+html.js-motion body .header.header,
+html.js-motion body .header.header.is-hidden { transform: none !important; transition: border-color .35s ease, box-shadow .35s ease; }
+html.js-motion body .header.header::before,
+html.js-motion body .header.header::after,
+html.js-motion body .header.header.is-compact::before,
+html.js-motion body .header.header.is-compact::after { transform: none !important; }
+html.js-motion body .header.header .nav,
+html.js-motion body .header.header.is-compact .nav { transform: none !important; transition: none; }
+html.js-motion body .header.header::after { transition: opacity 240ms var(--ease-in-out); }
+
+/* Steps line: a short beat after the circles arrive before drawing. */
+.steps-section.is-steps-in .steps-line { transition-delay: 180ms; }
+
+/* =====================================================================
+   Smoothness pass
+   Blur and frosted glass are the most expensive things a browser can
+   redraw. They are kept only where nothing moves behind or inside them.
+   ===================================================================== */
+
+/* 1. Heading words: rise and fade only (no animated blur). */
+/* Same name as the original, so it replaces it (this file loads later). */
+@keyframes word-in { to { opacity: 1; transform: translate3d(0, 0, 0); } }
+html.js-motion .word { filter: none !important; }
+html.js-motion .scroll-words.reveal:not(.in) .word { filter: none !important; transform: translate3d(0, 16px, 0); }
+html.js-motion .intro-words .word { filter: none !important; }
+
+/* 2. Watch band glows: soft gradients need no blur filter; drift stays,
+   now a cheap GPU move of a pre-drawn layer. */
+html.js-motion main > section.watch-band.watch-band::before,
+html.js-motion main > section.watch-band.watch-band::after {
+  filter: none !important;
+  background-size: 100% 100%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+html.js-motion main > section.watch-band.watch-band::before {
+  background: radial-gradient(circle, rgba(29, 116, 189, .16) 0%, rgba(29, 116, 189, .07) 38%, rgba(29, 116, 189, 0) 70%);
+}
+html.js-motion main > section.watch-band.watch-band::after {
+  background: radial-gradient(circle, rgba(31, 138, 138, .11) 0%, rgba(31, 138, 138, .05) 38%, rgba(31, 138, 138, 0) 70%);
+}
+
+/* 3. Header: one frosted layer, not two stacked. The extra backing is a
+   plain near-opaque fill. */
+html.js-motion body .header.header::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: rgba(255, 255, 255, .9);
+}
+
+/* 4. No live glass on things that move, or that sit over moving content:
+   solid near-white fills look the same here and cost nothing. */
+html.js-motion body .category-mosaic .mosaic-tile.mosaic-tile,
+html.js-motion body :is(.m-reveal, .m-stagger):nth-child(n),
+html.js-motion body .why-panel .why-list > div:nth-child(n) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html.js-motion body .home-facts .fact.fact:nth-child(n) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: rgba(255, 255, 255, .9) !important;
+}
+html.js-motion body .hc-controls.hc-controls {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: rgba(8, 24, 44, .55) !important;
+}
+/* The hero photo zoom is a GPU move; keep it on its own layer. */
+html.js-motion .hc-slide.is-active .hc-slide-img { will-change: transform; backface-visibility: hidden; }
+
+/* 5. Tilt: keep the tile on its own layer only while it tilts. */
+@media (hover: hover) and (pointer: fine) {
+  html.js-motion .category-mosaic .mosaic-tile.mosaic-tile.is-tilting { will-change: transform; }
+}
+
+/* 6. "Why OPRL" points slide in on top of an already-frosted panel: a blur
+   inside a blur, redrawn every frame of the slide. Plain fill instead. */
+html.js-motion body .why-panel.why-panel .why-list > div:not(.hero-image):nth-child(n) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: rgba(255, 255, 255, .82) !important;
+}

@@ -1,0 +1,39 @@
+/* =============================================================================
+   Motion design tokens & js-motion gate
+   Every entrance, hover, scroll and hero timing references only these tokens.
+   When JS is disabled or fails (no `html.js-motion`), nothing starts hidden.
+   ============================================================================= */
+
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+
+  --dur-fast: 160ms;
+  --dur-base: 340ms;
+  --dur-slow: 610ms;
+  --dur-hero: 6000ms;
+
+  --rise: 21px;
+  --stagger: 55ms;
+}
+
+/* Phones (<= 640px): shorter vertical travel & tighter sibling cadence */
+@media (max-width: 640px) {
+  :root {
+    --rise: 13px;
+    --stagger: 34ms;
+  }
+}
+
+/* Reduced motion: collapse durations and remove motion offsets globally */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.01ms;
+    --dur-base: 0.01ms;
+    --dur-slow: 0.01ms;
+    --dur-hero: 0.01ms;
+    --rise: 0px;
+    --stagger: 0ms;
+  }
+}
