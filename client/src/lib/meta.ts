@@ -1,0 +1,55 @@
+import { useEffect } from "react";
+
+export function meta(title: string, description: string) {
+  useEffect(() => {
+    document.title = `${title} | Oprl Biosciences`;
+    let d = document.querySelector('meta[name="description"]');
+    if (!d) {
+      d = document.createElement("meta");
+      d.setAttribute("name", "description");
+      document.head.appendChild(d);
+    }
+    d.setAttribute("content", description);
+    const upsert = (selector: string, attrs: Record<string, string>) => {
+      let el = document.querySelector(selector) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement("meta");
+        document.head.appendChild(el);
+      }
+      Object.entries(attrs).forEach(([k, v]) => el!.setAttribute(k, v));
+    };
+    upsert('meta[property="og:title"]', {
+      property: "og:title",
+      content: `${title} | Oprl Biosciences`,
+    });
+    upsert('meta[property="og:description"]', {
+      property: "og:description",
+      content: description,
+    });
+    upsert('meta[property="og:url"]', {
+      property: "og:url",
+      content: `https://www.orangeindia.co.in${window.location.pathname}`,
+    });
+    upsert('meta[name="twitter:card"]', {
+      name: "twitter:card",
+      content: "summary_large_image",
+    });
+    upsert('meta[name="twitter:title"]', {
+      name: "twitter:title",
+      content: `${title} | Oprl Biosciences`,
+    });
+    upsert('meta[name="twitter:description"]', {
+      name: "twitter:description",
+      content: description,
+    });
+    let c = document.querySelector(
+      'link[rel="canonical"]'
+    ) as HTMLLinkElement | null;
+    if (!c) {
+      c = document.createElement("link");
+      c.rel = "canonical";
+      document.head.appendChild(c);
+    }
+    c.href = `https://www.orangeindia.co.in${window.location.pathname}`;
+  }, [title, description]);
+}

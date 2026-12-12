@@ -1,0 +1,101 @@
+import { useState } from "react";
+import { ArrowRight, ChevronDown, FlaskConical } from "lucide-react";
+import { Link } from "wouter";
+import { Words } from "@/components/Words";
+import { cats, imgSrc, catPath } from "@/lib/catalog";
+import { categoryPhoto, homeCategoryNames } from "@/pages/Home/homeData";
+
+export function HomeCategories() {
+  const [showAll, setShowAll] = useState(false);
+  return (
+    <section className="section wrap section-card" data-tint="mint">
+      <div className="section-head">
+        <div>
+          <div className="eyebrow">
+            <span />
+            FIND YOUR FIELD
+          </div>
+          <h2 className="scroll-words">
+            <Words text="Browse by category" />
+          </h2>
+        </div>
+        <Link className="text-link pill-link" href="/products">
+          All {cats.length} categories <ArrowRight size={16} />
+        </Link>
+      </div>
+      <div
+        className={showAll ? "category-mosaic is-expanded" : "category-mosaic"}
+      >
+        {homeCategoryNames
+          .map(n => cats.find(c => c.name === n))
+          .filter((c): c is (typeof cats)[number] => !!c)
+          .map(c => {
+            const pick = categoryPhoto[c.name];
+            const img =
+              (pick &&
+              c.items.some(
+                p => p.mainImage === pick || (p.images || []).includes(pick)
+              )
+                ? pick
+                : undefined) || c.items.find(p => p.mainImage)?.mainImage;
+            return (
+              <Link className="mosaic-tile" href={catPath(c.name)} key={c.name}>
+                <span className="mosaic-image">
+                  {img ? (
+                    <img src={imgSrc(img)} alt="" loading="lazy" />
+                  ) : (
+                    <FlaskConical />
+                  )}
+                </span>
+                <span className="mosaic-copy">
+                  <b>{c.name}</b>
+                  <small>
+                    {c.items.length}{" "}
+                    {c.items.length === 1 ? "product" : "products"}{" "}
+                    <ArrowRight size={14} />
+                  </small>
+                </span>
+              </Link>
+            );
+          })}
+      </div>
+      {showAll && (
+        <div className="home-all-categories" id="all-home-categories">
+          <div className="home-all-cat-head">
+            <b>All {cats.length} product categories</b>
+            <span>Select a field to browse products</span>
+          </div>
+          <div className="home-all-cat-grid">
+            {cats.map(c => (
+              <Link
+                href={catPath(c.name)}
+                key={c.slug}
+                className="home-cat-chip"
+              >
+                <span>{c.name}</span>
+                <small>{c.items.length}</small>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="center home-cat-actions">
+        <button
+          type="button"
+          className="button button-outline"
+          aria-expanded={showAll}
+          aria-controls="all-home-categories"
+          onClick={() => setShowAll(!showAll)}
+        >
+          {showAll
+            ? "Show fewer categories"
+            : `Show all ${cats.length} categories`}
+          <ChevronDown size={16} className={showAll ? "rot-180" : ""} />
+        </button>
+        <Link className="button" href="/products">
+          Explore full catalogue <ArrowRight size={16} />
+        </Link>
+      </div>
+    </section>
+  );
+}

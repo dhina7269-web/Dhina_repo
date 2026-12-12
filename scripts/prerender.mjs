@@ -7,7 +7,6 @@ const out = path.join(root, 'dist/public');
 const products = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/products.json'), 'utf8'));
 const photoTiles = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/photos.json'), 'utf8'));
 const featuredImages = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/home-featured.json'), 'utf8'));
-const homeSource = fs.readFileSync(path.join(root, 'client/src/pages/Home.tsx'), 'utf8');
 const slug = (value) => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const origin = 'https://www.orangeindia.co.in';
@@ -36,9 +35,7 @@ const routeRecords = [
   ...products.map((product, index) => ({ path: productPath(product, index), title: `${product.name} | Oprl Biosciences`, description: `${product.name} from Oprl Biosciences. View supplied product information and request a quotation.`, kind: 'product', product, index })),
 ];
 
-const reviewMatch = homeSource.match(/const reviewRows:[^=]+=(\[[\s\S]*?\]);\s*function ReviewsPage/);
-if (!reviewMatch) throw new Error('Could not read the supplied review rows from Home.tsx');
-const reviews = JSON.parse(reviewMatch[1]);
+const reviews = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/reviews.json'), 'utf8'));
 
 const cardImages = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/card-images.json'), 'utf8'));
 const ownImages = (product) => product.images?.length ? product.images : (product.mainImage ? [product.mainImage] : []);

@@ -5,7 +5,7 @@ import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
+import Home from "./routes/SiteRoutes";
 
 // The admin panel is a separate chunk: public visitors never download it.
 const AdminApp = lazy(() => import("./admin/AdminApp"));
