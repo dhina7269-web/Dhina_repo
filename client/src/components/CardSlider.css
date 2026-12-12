@@ -1,0 +1,181 @@
+/* Styles for components/CardSlider.tsx (only rules for this component). */
+
+/* ---------- Home: Featured products → priced card slider ---------- */
+.card-slider { position: relative; }
+.card-strip { display: flex; gap: 16px; margin: -8px -8px 0; padding: 8px 8px 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+.card-strip::-webkit-scrollbar { display: none; }
+.card-strip:focus-visible { box-shadow: 0 0 0 3px rgba(13, 71, 121, .3); border-radius: var(--radius); }
+@media (max-width: 640px) {
+  .card-strip { margin: 0 -18px; padding: 4px 18px 10px; gap: 12px; }
+  .card-slider { display: flex; flex-direction: column-reverse; gap: 10px; }
+}
+.card-strip { scroll-snap-type: x proximity; }
+.card-strip { scroll-padding-inline: 8px; }
+@media (max-width: 640px) { .card-strip { scroll-padding-inline: 18px; } }
+/* room inside the scrolling strip so the hover lift and shadow are not cut off */
+.card-strip { margin: -14px -14px -30px; padding: 22px 14px 44px; scroll-padding-inline: 14px; }
+@media (min-width: 1081px) and (hover: hover) {
+
+/* =========================================================================
+   Featured products: expanding colour panels (desktop with a mouse only)
+   Narrow panels show photo + name; the one you point at (or tab into)
+   widens and shows price and quote button. Tablet/phone keep the cards.
+   ========================================================================= */
+  .card-strip:has(.featured-card) { gap: 14px; align-items: stretch; scroll-snap-type: none; }
+  .card-strip .featured-card {
+    --panel: linear-gradient(165deg, #1a5c96 0%, #0d4779 55%, #0a3459 100%);
+    position: relative; flex: 0 0 210px; height: 452px; padding: 10px; color: #fff;
+    background: var(--panel); border: 0; border-radius: 26px;
+    box-shadow: 0 18px 40px -20px rgba(13, 71, 121, .55);
+    transition: flex-basis .55s cubic-bezier(.22, .9, .3, 1), transform .3s ease, box-shadow .3s ease;
+  }
+  .card-strip .featured-card:nth-child(3n+2) { --panel: linear-gradient(165deg, #e07a35 0%, #c4520f 60%, #a8440b 100%); box-shadow: 0 18px 40px -20px rgba(196, 82, 15, .55); }
+  .card-strip .featured-card:nth-child(3n) { --panel: linear-gradient(165deg, #1d3550 0%, #11243a 60%, #0b1a2b 100%); box-shadow: 0 18px 40px -20px rgba(11, 26, 43, .55); }
+  /* open panel: the one pointed at / focused, otherwise the first one */
+  .card-strip .featured-card:hover, .card-strip .featured-card:focus-within,
+  .card-strip:not(:hover):not(:focus-within) .featured-card:first-child { flex-basis: 420px; }
+  .card-strip .featured-card:hover { transform: translateY(-6px); }
+  .card-strip .featured-card:hover { border: 0; }
+
+  /* photo: white rounded panel so the white product photos sit cleanly */
+  .card-strip .featured-image { flex: 0 0 auto; background: #fff; border-radius: 18px; }
+  .card-strip .featured-image img { height: 230px; padding: 16px; mix-blend-mode: normal; }
+
+  /* text on the colour */
+  .card-strip .featured-copy { gap: 8px; padding: 16px 10px 8px; min-width: 0; }
+  .card-strip .featured-copy small { color: rgba(255, 255, 255, .72); }
+  .card-strip .featured-name, .card-strip .featured-name:hover { color: #fff; }
+  .card-strip .featured-price { color: #fff; }
+  .card-strip .featured-card a.button[href*="product="], .card-strip .featured-copy .button { color: var(--logo); background: #fff; border: 0; border-radius: 999px; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45); }
+  .card-strip .featured-card:nth-child(3n+2) a.button[href*="product="], .card-strip .featured-card:nth-child(3n+2) .featured-copy .button { color: #a8440b; }
+  .card-strip .featured-card a.button[href*="product="]:hover, .card-strip .featured-copy .button:hover { color: #fff; background: rgba(255, 255, 255, .18); box-shadow: inset 0 0 0 1.5px #fff; }
+
+  /* price + button appear only on the open panel */
+  .card-strip .featured-price, .card-strip .featured-copy .button { opacity: 0; transform: translateY(8px); transition: opacity .3s ease, transform .3s ease; }
+  .card-strip .featured-card:hover .featured-price, .card-strip .featured-card:hover .featured-copy .button,
+  .card-strip .featured-card:focus-within .featured-price, .card-strip .featured-card:focus-within .featured-copy .button,
+  .card-strip:not(:hover):not(:focus-within) .featured-card:first-child .featured-price,
+  .card-strip:not(:hover):not(:focus-within) .featured-card:first-child .featured-copy .button { opacity: 1; transform: none; transition-delay: .18s; }
+}
+@media (min-width: 1081px) and (hover: hover) and (prefers-reduced-motion: reduce) {
+  .card-strip .featured-card, .card-strip .featured-price, .card-strip .featured-copy .button { transition: none; }
+}
+@media (min-width: 1081px) and (hover: hover) {
+  /* first panel stays open until another panel is pointed at / focused (no jump in the gaps) */
+  .card-strip:not(:hover):not(:focus-within) .featured-card:first-child { flex-basis: 210px; }
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child { flex-basis: 420px; }
+  .card-strip:not(:hover):not(:focus-within) .featured-card:first-child .featured-price,
+  .card-strip:not(:hover):not(:focus-within) .featured-card:first-child .featured-copy .button { opacity: 0; transform: translateY(8px); }
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child .featured-price,
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child .featured-copy .button { opacity: 1; transform: none; }
+  /* closed panels: small round arrow badge at the bottom (decorative) */
+  .card-strip .featured-card::after { content: ""; position: absolute; left: 20px; bottom: 20px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / 18px no-repeat; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); pointer-events: none; transition: opacity .25s ease; }
+  .card-strip .featured-card:hover::after, .card-strip .featured-card:focus-within::after,
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child::after { opacity: 0; }
+}
+@media (min-width: 1081px) and (hover: hover) {
+
+/* =========================================================================
+   Featured panels v2: calmer colours + smoother motion
+   Closed = soft light-blue panel, dark text. Open = logo-blue panel (faded in), white text.
+   ========================================================================= */
+  .card-strip .featured-card, .card-strip .featured-card:nth-child(n) {
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    isolation: isolate; color: var(--heading);
+    background: linear-gradient(165deg, #f5f9fd 0%, #e6eef8 100%);
+    border: 1px solid rgba(13, 71, 121, .08);
+    box-shadow: 0 12px 30px -20px rgba(13, 71, 121, .35);
+    transition: flex-basis .7s var(--ease), transform .5s var(--ease), box-shadow .5s var(--ease), border-color .5s var(--ease);
+    will-change: flex-basis;
+  }
+  /* logo-blue layer that fades in when the panel opens (gradients themselves can't animate) */
+  .card-strip .featured-card::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: radial-gradient(120% 70% at 100% 0%, rgba(232, 119, 46, .22) 0%, rgba(232, 119, 46, 0) 55%), linear-gradient(165deg, #1b5e98 0%, #0d4779 55%, #0a3459 100%); opacity: 0; transition: opacity .55s var(--ease); pointer-events: none; }
+
+  /* text colours (closed) */
+  .card-strip .featured-copy small { color: var(--muted); transition: color .45s var(--ease); }
+  .card-strip .featured-name, .card-strip .featured-name:hover { color: var(--heading); transition: color .45s var(--ease); }
+  .card-strip .featured-price { color: #fff; }
+  .card-strip .featured-image { box-shadow: 0 1px 2px rgba(13, 71, 121, .06); }
+  .card-strip .featured-image img { transition: transform .7s var(--ease); }
+
+  /* arrow badge (closed): small logo-blue circle */
+  .card-strip .featured-card::after { background-color: var(--logo); box-shadow: 0 6px 14px -6px rgba(13, 71, 121, .6); transition: opacity .3s var(--ease), transform .45s var(--ease); }
+
+  /* ---- open state ---- */
+  .card-strip .featured-card:hover, .card-strip .featured-card:focus-within,
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child {
+    border-color: transparent; box-shadow: 0 26px 50px -22px rgba(13, 71, 121, .6);
+  }
+  .card-strip .featured-card:hover { transform: translateY(-6px); }
+  .card-strip .featured-card:hover::before, .card-strip .featured-card:focus-within::before,
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child::before { opacity: 1; }
+  .card-strip .featured-card:hover .featured-copy small, .card-strip .featured-card:focus-within .featured-copy small,
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child .featured-copy small { color: rgba(255, 255, 255, .7); }
+  .card-strip .featured-card:hover .featured-name, .card-strip .featured-card:focus-within .featured-name,
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child .featured-name { color: #fff; }
+  .card-strip .featured-card:hover::after, .card-strip .featured-card:focus-within::after,
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child::after { opacity: 0; transform: scale(.6); }
+
+  /* button: white pill, logo-blue text; turns orange on hover */
+  .card-strip .featured-card a.button[href*="product="], .card-strip .featured-card .featured-copy .button,
+  .card-strip .featured-card:nth-child(3n+2) a.button[href*="product="], .card-strip .featured-card:nth-child(3n+2) .featured-copy .button { color: var(--logo); background: #fff; box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .5); }
+  .card-strip .featured-card a.button[href*="product="]:hover, .card-strip .featured-copy .button:hover { color: #fff; background: var(--accent, #e8772e); box-shadow: 0 8px 18px -8px rgba(232, 119, 46, .7); }
+
+  /* price + button fade in after the panel has mostly opened; out quickly on close */
+  .card-strip .featured-price, .card-strip .featured-copy .button { transition: opacity .2s ease, transform .2s ease; transition-delay: 0s; }
+  .card-strip .featured-card:hover .featured-price, .card-strip .featured-card:hover .featured-copy .button,
+  .card-strip .featured-card:focus-within .featured-price, .card-strip .featured-card:focus-within .featured-copy .button,
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child .featured-price,
+  .card-strip:not(:has(.featured-card:hover, .featured-card:focus-within)) .featured-card:first-child .featured-copy .button { transition: opacity .45s var(--ease), transform .45s var(--ease); transition-delay: .25s; }
+}
+@media (min-width: 1081px) and (hover: hover) and (prefers-reduced-motion: reduce) {
+  .card-strip .featured-card, .card-strip .featured-card::before, .card-strip .featured-price, .card-strip .featured-copy .button { transition: none !important; }
+}
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card, .card-strip .featured-card:nth-child(n) { background: linear-gradient(165deg, #ffffff 0%, #edf2f8 100%); border-color: var(--beige-line); }
+  .card-strip .featured-image { background: #fff; }
+}
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card .button:hover { color: #fff; background: var(--quote); border-color: var(--quote); }
+}
+@media (min-width: 1081px) and (hover: hover) { .card-strip .featured-image { background: var(--photo-bg); } }
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-image img { width: 100%; padding: 8px 10px 20px; mix-blend-mode: multiply; }
+}
+/* featured cards */
+.card-strip .featured-card:nth-child(8n+1) { --ta: var(--t1a); --tb: var(--t1b); }
+.card-strip .featured-card:nth-child(8n+2) { --ta: var(--t2a); --tb: var(--t2b); }
+.card-strip .featured-card:nth-child(8n+3) { --ta: var(--t4a); --tb: var(--t4b); }
+.card-strip .featured-card:nth-child(8n+4) { --ta: var(--t3a); --tb: var(--t3b); }
+.card-strip .featured-card:nth-child(8n+5) { --ta: var(--t7a); --tb: var(--t7b); }
+.card-strip .featured-card:nth-child(8n+6) { --ta: var(--t5a); --tb: var(--t5b); }
+.card-strip .featured-card:nth-child(8n+7) { --ta: var(--t6a); --tb: var(--t6b); }
+.card-strip .featured-card:nth-child(8n+8) { --ta: var(--t8a); --tb: var(--t8b); }
+.card-strip .featured-card .featured-image { background: linear-gradient(180deg, var(--ta) 0%, var(--tb) 100%); }
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card:nth-child(n) { background: linear-gradient(170deg, #fff 0%, var(--ta) 100%); border-color: var(--tb); }
+  .card-strip .featured-card .featured-image { background: #fff; }
+}
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card:nth-child(n) { background: linear-gradient(175deg, var(--ta) 0%, var(--tb) 100%); }
+}
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card:nth-child(n) { background: var(--glass-bg); border-color: var(--glass-line); }
+}
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card .featured-image, .card-strip .featured-image { background: #fff; }
+  .card-strip .featured-image img { mix-blend-mode: normal; }
+}
+/* home featured cards: same glass surface (their blue expand layer is kept) */
+.card-strip .featured-card, .card-strip .featured-card:nth-child(n) {
+  background: var(--lg-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(185%); backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid var(--lg-edge);
+  box-shadow: var(--lg-shadow);
+}
+@media (min-width: 1081px) and (hover: hover) {
+  .card-strip .featured-card:nth-child(n) { background: var(--lg-bg); border-color: var(--lg-edge); }
+}
+@media (min-width: 1081px) and (hover: hover) { .card-strip .featured-card:nth-child(n) { background: rgba(255, 255, 255, .62) !important; } }
+.card-strip .featured-card::before { background: #0d4779 !important; }
+.card-strip .featured-card .featured-image, .card-strip .featured-image { background: #fff !important; }

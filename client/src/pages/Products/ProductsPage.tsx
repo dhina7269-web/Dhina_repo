@@ -20,6 +20,7 @@ import {
 } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
 import { saveListState, savedListState } from "@/lib/scrollMemory";
+import "./ProductsPage.css";
 
 export function ProductsPage({
   initialCategory,

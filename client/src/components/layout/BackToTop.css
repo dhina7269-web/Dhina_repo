@@ -1,0 +1,15 @@
+/* Styles for components/layout/BackToTop.tsx (only rules for this component). */
+
+/* ---------- Back to top ---------- */
+.to-top { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: grid; place-items: center; width: 44px; height: 44px; color: #fff; background: var(--orange); border: 0; border-radius: 12px; box-shadow: var(--shadow-orange); opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s ease, transform .2s ease, background .2s ease; }
+.to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+.to-top:hover { background: var(--orange-dark); }
+@media (max-width: 640px) {
+  .to-top { right: 14px; bottom: 14px; width: 42px; height: 42px; }
+}
+/* Back-to-top */
+.to-top { background: linear-gradient(135deg, var(--cobalt), var(--azure)); }
+.to-top:hover { background: var(--navy); }
+/* Back to top */
+.to-top { background: var(--logo); }
+.to-top:hover { background: var(--navy); }

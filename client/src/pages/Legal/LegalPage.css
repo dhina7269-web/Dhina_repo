@@ -1,0 +1,8 @@
+/* Styles for pages/Legal/LegalPage.tsx (only rules for this page). */
+
+.legal-copy { max-width: 860px; margin-top: 32px; margin-bottom: 72px; padding: 8px 32px 32px; background: #fff; border: 1px solid var(--line-soft); border-radius: 16px; box-shadow: var(--shadow); }
+.legal-copy h2 { margin-top: 26px !important; font-size: clamp(20px, 2.2vw, 24px) !important; }
+.legal-copy p { color: var(--text); font-size: 15px; line-height: 1.75; }
+@media (max-width: 640px) {
+  .legal-copy { padding: 4px 18px 20px; margin-bottom: 52px; }
+}

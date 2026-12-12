@@ -1,0 +1,31 @@
+/* Styles for pages/Contact/ContactPage.tsx (only rules for this page). */
+
+.contact-info > p { color: var(--text); font-size: 15px; line-height: 1.7; }
+.contact-info h2 { margin-bottom: 12px !important; font-size: clamp(20px, 2.2vw, 26px) !important; }
+.contact-person { color: var(--heading) !important; font-size: 16px !important; font-weight: 700; }
+.contact-person span { margin-left: 8px; padding: 1px 9px; color: var(--blue); background: var(--blue-soft); border-radius: 999px; font-size: 12px; font-weight: 700; }
+.contact-phone { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 4px; color: var(--orange); font-size: 24px; font-weight: 800; }
+.contact-phone:hover { color: var(--blue); }
+.map-box { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; padding: 14px 16px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; }
+.map-box span { color: var(--muted); font-size: 13px; }
+@media (max-width: 640px) {
+  .map-box { flex-direction: column; align-items: flex-start; }
+}
+/* ---------- Contact: other contact details, quote hints; Careers points ---------- */
+.other-contacts { display: grid; gap: 12px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.other-contacts h3 { color: var(--heading); font-size: 16px; font-weight: 700; }
+.other-contacts > div { padding: 12px 14px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; }
+.other-contacts b { color: var(--heading); font-size: 14px; }
+.other-contacts span { margin-left: 8px; color: var(--muted); font-size: 13px; }
+.other-contacts p { margin-top: 4px !important; color: var(--text); font-size: 14px; line-height: 1.55; }
+.quote-hints { list-style: disc; }
+/* Contact / careers */
+.contact-phone { color: var(--cobalt); }
+.contact-phone:hover { color: var(--azure); }
+.contact-person span { color: var(--teal); background: var(--teal-soft); }
+.other-contacts > div { background: var(--sky-soft); border-color: var(--blue-line); }
+/* Contact, careers, about, home welcome */
+.contact-phone { color: var(--logo); }
+.contact-phone:hover { color: var(--accent-text); }
+.contact-person span { color: var(--logo); background: var(--blue-soft); }
+.other-contacts > div { background: var(--bg-soft); border-color: var(--line); }

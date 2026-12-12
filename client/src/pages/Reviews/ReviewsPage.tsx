@@ -2,6 +2,7 @@ import { ThumbsUp } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
 import { reviewRows } from "@/lib/reviews";
+import "./ReviewsPage.css";
 
 export function ReviewsPage() {
   meta(

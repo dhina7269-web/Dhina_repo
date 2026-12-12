@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import { meta } from "@/lib/meta";
+import "./NotFound.css";
 
 export function NotFound() {
   meta(

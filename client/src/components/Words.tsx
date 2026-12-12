@@ -1,3 +1,4 @@
+import "./Words.css";
 export function Words({ text, start = 0 }: { text: string; start?: number }) {
   const words = text.split(" ");
   return (

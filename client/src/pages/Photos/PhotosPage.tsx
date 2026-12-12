@@ -3,6 +3,7 @@ import { PageIntro } from "@/components/PageIntro";
 import photoData from "@/data/photos.json";
 import { products, imgSrc, productPath } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
+import "./PhotosPage.css";
 
 export function PhotosPage() {
   meta("Photos", "Product photo gallery from Oprl Biosciences.");

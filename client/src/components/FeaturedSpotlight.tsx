@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, ArrowRight, Eye, RotateCcw } from "lucide-react";
+import "./FeaturedSpotlight.css";
 
 export type FeaturedItem = {
   key: string;

@@ -1,0 +1,4 @@
+/* Styles for pages/NotFound/NotFound.tsx (only rules for this page). */
+
+.not-found { padding-top: 100px; padding-bottom: 120px; }
+.not-found h1 { max-width: 760px; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.15; }

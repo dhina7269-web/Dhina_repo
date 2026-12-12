@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
+import "./ContactPage.css";
 
 export function ContactPage() {
   meta(

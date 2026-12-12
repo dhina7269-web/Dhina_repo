@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
+import "./AboutPage.css";
 
 export function AboutPage() {
   meta(

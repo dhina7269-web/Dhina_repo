@@ -1,0 +1,4 @@
+/* Styles for components/Words.tsx (only rules for this component). */
+
+/* each word: faded, blurred and lower → rises into place one after another */
+.word { display: inline-block; opacity: 0; filter: blur(10px); transform: translateY(20px); animation: word-in .7s cubic-bezier(.2, .7, .2, 1) forwards; animation-delay: calc(var(--i) * 110ms + 150ms); will-change: opacity, filter, transform; }

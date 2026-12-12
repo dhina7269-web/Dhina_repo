@@ -1,0 +1,132 @@
+/* Styles for pages/ProductDetail/ProductDetail.tsx (only rules for this page). */
+
+/* ---------- Product detail ---------- */
+.breadcrumbs { display: flex; align-items: center; gap: 8px; padding: 18px 0; color: var(--muted); font-size: 13px; }
+.breadcrumbs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; padding: 24px; background: #fff; border: 1px solid var(--line-soft); border-radius: 16px; box-shadow: var(--shadow); }
+.detail-main-image { height: 460px; display: grid; place-items: center; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+.detail-main-image img { width: 100%; height: 100%; padding: 24px; object-fit: contain; }
+.thumb-row { display: flex; gap: 10px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px; }
+.thumb { flex: 0 0 auto; width: 72px; height: 68px; padding: 5px; background: #fff; border: 2px solid var(--line); border-radius: 10px; transition: border-color .18s ease; }
+.thumb:hover { border-color: var(--blue-line); }
+.thumb.active { border-color: var(--orange); }
+.thumb img { width: 100%; height: 100%; object-fit: contain; }
+.detail-info { padding-top: 4px; }
+.detail-info h1 { margin: 12px 0 10px; color: var(--heading); font-size: clamp(26px, 2.6vw, 36px); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+.detail-brand { color: var(--muted); font-size: 14px; font-weight: 600; }
+.detail-brand span { color: var(--line); }
+.detail-price { display: inline-block; margin: 18px 0 8px; padding: 8px 16px; color: var(--orange); background: var(--orange-soft); border-radius: 10px; font-size: 22px; font-weight: 800; }
+.detail-info > p { margin: 16px 0; color: var(--text); font-size: 15px; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.brochure { margin-top: 18px; }
+.detail-content { display: grid; grid-template-columns: 1fr 320px; gap: 24px; padding-top: 24px; padding-bottom: 72px; }
+.detail-main { min-width: 0; padding: 24px; background: #fff; border: 1px solid var(--line-soft); border-radius: 16px; box-shadow: var(--shadow); }
+.detail-content h2 { margin-bottom: 16px !important; font-size: clamp(20px, 2vw, 26px) !important; }
+/* Specification tables */
+.spec-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+.spec-table th, .spec-table td { padding: 11px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); line-height: 1.55; }
+.spec-table tr:last-child th, .spec-table tr:last-child td { border-bottom: 0; }
+.spec-table td { color: var(--text); background: #fff; font-weight: 400; }
+.spec-table tr:nth-child(even) td { background: #fafbfc; }
+.table-block { margin-top: 28px; }
+.table-block h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }
+.video-block { margin-top: 36px; }
+.video-block .text-link { margin-right: 20px; }
+.related { align-self: start; position: sticky; top: 92px; padding: 20px; background: #fff; border: 1px solid var(--line-soft); border-radius: 16px; box-shadow: var(--shadow); }
+.related h3 { margin: 10px 0 8px; font-size: 18px; font-weight: 800; }
+.related-link { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; color: var(--heading); border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 500; line-height: 1.45; transition: color .18s ease; }
+.related .small { margin: 16px 0 0; color: var(--muted); }
+@media (max-width: 1080px) {
+  .detail-layout { grid-template-columns: 1fr; gap: 24px; }
+  .detail-main-image { height: 400px; }
+  .detail-content { grid-template-columns: 1fr; }
+  .related { position: static; }
+}
+@media (max-width: 640px) {
+  .breadcrumbs { padding: 14px 0; font-size: 12px; gap: 5px; }
+  .detail-layout { padding: 14px; gap: 18px; }
+  .detail-main-image { height: min(80vw, 330px); }
+  .detail-info h1 { font-size: 24px; }
+  .detail-actions .button { flex: 1 1 100%; }
+  .detail-content { padding-bottom: 52px; }
+  .detail-main { padding: 16px; }
+  .spec-table { font-size: 13px; }
+  .spec-table th, .spec-table td { padding: 9px 11px; }
+}
+@media (max-width: 640px) {
+  .detail-main-image { height: min(72vw, 290px); }
+  .thumb { width: 60px; height: 56px; }
+}
+.detail-price { color: var(--cobalt); background: var(--ice); }
+.thumb.active { border-color: var(--azure); }
+.detail-price { color: var(--logo); background: var(--blue-soft); }
+.thumb.active { border-color: var(--logo); }
+/* =========================================================================
+   Images: always shown in full (no crop, no stretch, no hover zoom)
+   ========================================================================= */
+.detail-main-image { position: relative; }
+.detail-main-image img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; box-sizing: border-box; padding: 24px; object-fit: contain; object-position: center; }
+.thumb-row img { object-fit: contain; }
+/* product page: gallery column never wider than the screen (thumbnails scroll inside it) */
+.detail-layout > * { min-width: 0; }
+main:has(.detail-layout) .spec-table, main:has(.detail-layout) .spec-table td, main:has(.detail-layout) .spec-table th { background: #fff; }
+main:has(.detail-layout) .spec-table th, main:has(.detail-layout) .spec-table tr > :first-child { background: #f5f8fc; color: var(--pz-heading); }
+main:has(.detail-layout) .spec-table { border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(12, 71, 122, .10); }
+/* ===== forhers idea 1: product page split top ===== */
+main:has(.detail-layout) .detail-layout { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
+main:has(.detail-layout) .detail-gallery {
+  position: relative; padding: 18px 18px 22px; border-radius: 28px;
+  background: radial-gradient(120% 80% at 50% 38%, #ffffff 0%, #f3f7fb 55%, #e7eef6 100%);
+  box-shadow: inset 0 0 0 1px rgba(12, 71, 122, .07);
+}
+main:has(.detail-layout) .detail-main-image { height: 500px; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+main:has(.detail-layout) .detail-main-image img { filter: drop-shadow(0 22px 22px rgba(12, 41, 70, .16)); transition: opacity .25s ease; }
+main:has(.detail-layout) .thumb-row { justify-content: center; gap: 10px; margin-top: 6px; padding: 4px; }
+main:has(.detail-layout) .thumb { width: 58px; height: 58px; padding: 6px; border-radius: 50%; border: 2px solid transparent; background: #fff !important; box-shadow: 0 2px 10px rgba(12, 71, 122, .10); }
+main:has(.detail-layout) .thumb:hover { border-color: rgba(12, 71, 122, .25); }
+main:has(.detail-layout) .thumb.active { border-color: var(--pz-link); }
+main:has(.detail-layout) .thumb img { border-radius: 50%; }
+main:has(.detail-layout) .detail-info { padding-top: 14px; }
+main:has(.detail-layout) .detail-info > .eyebrow {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+  background: #dcebf8; color: var(--pz-link); font-size: 11px; letter-spacing: .08em;
+}
+main:has(.detail-layout) .detail-info > .eyebrow span { width: 6px; height: 6px; }
+main:has(.detail-layout) .detail-info h1 { margin: 16px 0 10px; font-size: clamp(28px, 2.9vw, 42px); line-height: 1.12; }
+main:has(.detail-layout) .detail-price { margin: 14px 0 4px; padding: 0; background: transparent; font-size: 24px; }
+main:has(.detail-layout) .detail-info > p { max-width: 46ch; }
+main:has(.detail-layout) .detail-actions { flex-direction: column; gap: 10px; margin-top: 6px; }
+main:has(.detail-layout) .detail-actions .button { width: 100%; justify-content: center; min-height: 52px; border-radius: 999px; font-size: 15px; }
+main:has(.detail-layout) .brochure { display: inline-flex; margin-top: 14px; }
+.detail-accordions { margin-top: 22px; border-top: 1px solid rgba(12, 71, 122, .14); }
+.detail-acc { border-bottom: 1px solid rgba(12, 71, 122, .14); }
+.detail-acc summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 2px;
+  cursor: pointer; list-style: none; color: var(--pz-heading); font-weight: 700; font-size: 15.5px;
+}
+.detail-acc summary::-webkit-details-marker { display: none; }
+.detail-acc summary svg { flex: none; color: var(--pz-link); transition: transform .25s ease; }
+.detail-acc[open] summary svg { transform: rotate(180deg); }
+.detail-acc summary:focus-visible { outline: 2px solid var(--pz-link); outline-offset: 2px; border-radius: 6px; }
+.detail-acc-body { padding: 0 2px 18px; }
+.detail-acc-body p { margin: 0 0 8px; color: var(--pz-text); font-size: 14.5px; line-height: 1.7; }
+.detail-acc[open] .detail-acc-body { animation: accIn .28s ease both; }
+@media (prefers-reduced-motion: reduce) { .detail-acc[open] .detail-acc-body { animation: none; } }
+@media (max-width: 1080px) {
+  main:has(.detail-layout) .detail-layout { grid-template-columns: 1fr; }
+  main:has(.detail-layout) .detail-main-image { height: 420px; }
+}
+@media (max-width: 640px) {
+  main:has(.detail-layout) .detail-gallery { padding: 10px 10px 16px; border-radius: 22px; }
+  main:has(.detail-layout) .detail-main-image { height: min(78vw, 320px); }
+  main:has(.detail-layout) .thumb { width: 48px; height: 48px; }
+  main:has(.detail-layout) .detail-info { padding-top: 2px; }
+}
+main:has(.detail-layout) .detail-main-image img { filter: none; mix-blend-mode: multiply; }
+main:has(.detail-layout) .thumb img { mix-blend-mode: multiply; }
+main:has(.detail-layout) .detail-info h1 { font-size: clamp(26px, 2.4vw, 36px); line-height: 1.15; }
+@media (min-width: 1081px) { main:has(.detail-layout) .detail-gallery { position: sticky; top: 96px; } }
+/* product photo panels in neutral grey */
+main:has(.detail-layout) .detail-gallery { background: radial-gradient(120% 80% at 50% 38%, #ffffff 0%, #f3f4f6 55%, #e8eaed 100%); box-shadow: inset 0 0 0 1px rgba(20, 30, 45, .06); }
+main:has(.detail-layout) .detail-gallery { background: #f6f7f9 !important; }
+main:has(.detail-layout) .detail-gallery { background: #fff !important; }

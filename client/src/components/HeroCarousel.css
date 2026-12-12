@@ -1,0 +1,48 @@
+/* Styles for components/HeroCarousel.tsx (only rules for this component). */
+
+/* ===== Home hero: background image carousel (7 slides) ===== */
+.hero-carousel { position: absolute; inset: 0; z-index: 0; }
+.hc-slides { position: absolute; inset: 0; overflow: hidden; }
+.hc-slide {
+  position: absolute; inset: 0;
+  background-color: #0b2a4a; background-size: cover; background-repeat: no-repeat; background-position: center;
+  opacity: 0; transform: scale(1.04);
+  transition: opacity 1.2s ease, transform 7s ease-out;
+}
+.hc-slide.is-active { opacity: 1; transform: scale(1); }
+.hc-slide.hc-light { background-color: #f4f8fc; }
+.hc-slide.hc-placeholder { transform: none; }
+/* Tints that keep the text readable. */
+.hc-slide::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.hc-slot {
+  position: absolute; z-index: 1; top: 18px; right: 22px;
+  padding: 6px 12px; border: 1px dashed currentColor; border-radius: 999px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .75;
+}
+.hc-controls {
+  position: absolute; z-index: 3; left: 50%; bottom: 58px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 6px; border-radius: 999px;
+  background: rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
+}
+.hc-btn {
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  color: #fff; background: transparent; border: 0; border-radius: 50%; cursor: pointer;
+}
+.hc-btn:hover { background: rgba(255, 255, 255, .18); }
+.hc-dots { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
+.hc-dot {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, .5); transition: width .3s ease, background .3s ease;
+}
+.hc-dot.is-active { width: 22px; background: #fff; }
+.hc-btn:focus-visible, .hc-dot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .hc-controls { bottom: 40px; gap: 4px; }
+  .hc-slot { top: 12px; right: 12px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-slide { transition: opacity .01s; transform: none; }
+  .hc-slide.is-active { transform: none; }
+}

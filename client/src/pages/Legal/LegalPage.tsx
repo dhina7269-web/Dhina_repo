@@ -1,5 +1,6 @@
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
+import "./LegalPage.css";
 
 export function LegalPage({ terms = false }: { terms?: boolean }) {
   meta(

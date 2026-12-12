@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ImagePlus, Upload } from "lucide-react";
+import "./ImagePlaceholderSlot.css";
 
 export type HomeImageSlot = {
   id: string;

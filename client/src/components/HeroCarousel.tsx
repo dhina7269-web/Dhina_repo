@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import slidesData from "../data/hero-slides.json";
+import "./HeroCarousel.css";
 
 /**
  * Background image carousel for the home hero. Slides are listed in

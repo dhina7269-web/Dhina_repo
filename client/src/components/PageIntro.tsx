@@ -1,6 +1,7 @@
 import { Words } from "@/components/Words";
 import { DotField } from "@/lib/dotField";
 import { HeadingFx, type HeadingFxKind } from "@/lib/headingFx";
+import "./PageIntro.css";
 
 export function PageIntro({
   eyebrow,

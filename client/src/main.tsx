@@ -1,3 +1,5 @@
+// Site-wide styles load first; each page and component imports its own CSS.
+import "./styles/global.css";
 import { trpc } from "@/lib/trpc";
 import { UNAUTHED_ERR_MSG } from '@shared/const';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,16 +8,7 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { startLogin } from "./const";
-import "./index.css";
-import "./hero-photo.css";
-import "./fonts.css";
-import "./hero-carousel.css";
-import "./header-over-hero.css";
-import "./nav-fixes.css";
-import "./mobile-home.css";
-import "./glass.css";
-import "./about-hero.css";
-import "./nav-pill";
+import "./components/layout/navPill";
 
 const queryClient = new QueryClient();
 

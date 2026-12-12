@@ -1,5 +1,6 @@
 import { FlaskConical } from "lucide-react";
 import { Link } from "wouter";
+import "./ProductCard.css";
 import {
   type Product,
   cardImage,

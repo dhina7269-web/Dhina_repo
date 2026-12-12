@@ -1,0 +1,25 @@
+/* Styles for pages/Photos/PhotosPage.tsx (only rules for this page). */
+
+/* ---------- Photos: product gallery (same tiles and order as the original) ---------- */
+.photo-gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-top: 32px; padding-bottom: 72px; }
+.photo-card-copy { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 14px; }
+.photo-card-name { color: var(--heading); font-size: 14px; font-weight: 700; line-height: 1.4; text-decoration: none; }
+.photo-card .button { align-self: flex-start; margin-top: auto; min-height: 36px; padding: 8px 14px; font-size: 13px; }
+@media (max-width: 1080px) { .photo-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .photo-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 20px; padding-bottom: 52px; }
+  .photo-card-copy { padding: 10px; }
+  .photo-card-name { font-size: 12.5px; }
+  .photo-card .button { width: 100%; justify-content: center; font-size: 12px; padding: 8px 10px; }
+}
+.photo-card:nth-child(6n+1) .photo-card-image { background: linear-gradient(180deg, var(--t1a), var(--t1b)); }
+.photo-card:nth-child(6n+2) .photo-card-image { background: linear-gradient(180deg, var(--t2a), var(--t2b)); }
+.photo-card:nth-child(6n+3) .photo-card-image { background: linear-gradient(180deg, var(--t3a), var(--t3b)); }
+.photo-card:nth-child(6n+4) .photo-card-image { background: linear-gradient(180deg, var(--t4a), var(--t4b)); }
+.photo-card:nth-child(6n+5) .photo-card-image { background: linear-gradient(180deg, var(--t7a), var(--t7b)); }
+.photo-card:nth-child(6n+6) .photo-card-image { background: linear-gradient(180deg, var(--t5a), var(--t5b)); }
+.photo-card .photo-card-image, .photo-card:nth-child(n) .photo-card-image {
+  background: #fff !important; background-image: none !important; box-shadow: none !important; border: 0 !important;
+}
+.photo-card .photo-card-image::before, .photo-card .photo-card-image::after { display: none !important; }
+.photo-card .photo-card-image img { filter: none !important; mix-blend-mode: multiply; }

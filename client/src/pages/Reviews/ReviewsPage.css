@@ -1,0 +1,29 @@
+/* Styles for pages/Reviews/ReviewsPage.tsx (only rules for this page). */
+
+.rating-big { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.rating-big b { color: var(--heading); font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.rating-bars { display: grid; gap: 10px; max-width: 640px; }
+.rating-bars > div { display: grid; grid-template-columns: 60px 1fr 40px; align-items: center; gap: 12px; color: var(--text); font-size: 13px; }
+.rating-bars i { display: block; height: 8px; overflow: hidden; background: var(--chip); border-radius: 999px; }
+.rating-bars i b { display: block; height: 100%; background: var(--orange-bright); border-radius: 999px; }
+.review-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding-top: 20px; padding-bottom: 72px; }
+.review-row time { grid-column: 2 / -1; color: var(--muted); font-size: 12px; }
+.review-row p { margin: 6px 0 0; color: var(--text); font-size: 14px; }
+@media (max-width: 900px) {
+  .review-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .rating-big b { font-size: 54px; }
+}
+.rating-satisfaction { display: grid; gap: 10px; align-self: center; padding-left: 28px; border-left: 1px solid var(--line); }
+.rating-satisfaction h3 { color: var(--heading); font-size: 15px; font-weight: 700; }
+.rating-satisfaction div { display: flex; justify-content: space-between; color: var(--text); font-size: 14px; }
+.rating-satisfaction b { color: #3f8f2f; }
+.review-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.review-tags span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; color: #3f7f2f; font-size: 12px; font-weight: 600; background: #eef7ea; border-radius: 999px; }
+@media (max-width: 1080px) { .rating-satisfaction { grid-column: 1 / -1; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); grid-template-columns: repeat(4, auto); justify-content: start; gap: 8px 28px; } }
+@media (max-width: 640px) { .rating-satisfaction { grid-template-columns: 1fr; } }
+.rating-bars i b { background: linear-gradient(90deg, var(--cobalt), var(--sky)); }
+.review-tags span { color: var(--teal); background: var(--teal-soft); }
+.rating-bars i b { background: var(--accent); }
+.review-tags span { color: var(--logo); background: var(--blue-soft); }

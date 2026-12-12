@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { useScrolledPast } from "@/lib/modernUi";
+import "./BackToTop.css";
 
 export function BackToTop() {
   const show = useScrolledPast(600);

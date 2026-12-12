@@ -3,6 +3,7 @@ import { ArrowRight, Menu, Search, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useScrolledPast } from "@/lib/modernUi";
 import { navItems, extraNavItems } from "@/lib/site";
+import "./Header.css";
 
 export function Header() {
   const [open, setOpen] = useState(false),

@@ -20,6 +20,7 @@ import {
 } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
 import { NotFound } from "@/pages/NotFound/NotFound";
+import "./ProductDetail.css";
 
 export function ProductDetail({ slug: routeSlug }: { slug: string }) {
   const product = bySlug.get(routeSlug),

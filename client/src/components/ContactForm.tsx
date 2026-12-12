@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
+import "./ContactForm.css";
 
 export function ContactForm({ job = false }: { job?: boolean }) {
   const [message, setMessage] = useState("");
