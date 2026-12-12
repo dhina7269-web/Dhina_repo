@@ -1328,3 +1328,47 @@ html body .review-open .review-card::before, html body .review-open .review-card
   html body .review-open .review-slider .review-card { flex-basis: 100%; scroll-snap-stop: always; }
   html body .review-open .review-slider .slider-arrows { justify-content: center; }
 }
+
+/* =====================================================================
+   Phones (≤ 640px): taller hero, no "Browse the catalogue…" line, the
+   four facts as separate cards, round steps.
+   ===================================================================== */
+@media (max-width: 640px) {
+  html body .home-hero.home-hero { min-height: min(84svh, 700px); display: flex; flex-direction: column; justify-content: center; }
+  html body .home-hero .hero-note { display: none !important; }
+
+  /* Facts: 2 × 2, each its own white card, no outer box. */
+  html body .home-facts.home-facts {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--g-13);
+    padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html body .home-facts .fact.fact:nth-child(n) {
+    display: flex; flex-direction: row; align-items: center; gap: var(--g-13); text-align: left;
+    padding: var(--g-13) var(--g-13) !important; min-height: 64px;
+    background: #fff !important; border: 1px solid rgba(29, 116, 189, .35) !important; border-radius: 16px !important;
+  }
+  html body .home-facts .fact.fact:nth-child(n)::before, html body .home-facts .fact.fact:nth-child(n)::after { display: none !important; }
+  html body .home-facts .fact > :first-child { flex: none; }
+  html body .home-facts .fact :is(p, span, b, strong, small):not(:first-child) { font-size: 13px; line-height: 1.35; }
+
+  /* Steps: round again, two per row. */
+  html body .steps-section.steps-section .steps-grid.steps-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--g-21) var(--g-13); justify-items: center;
+  }
+  html body .steps-section .steps-grid > .step.step { width: 100%; display: flex; justify-content: center; }
+  html body .steps-section .step .step-circle.step-circle {
+    width: min(100%, 158px); height: auto; aspect-ratio: 1; padding: 18px !important;
+    border-radius: 50% !important; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  html body .steps-section .step .step-circle h3 { margin: 0 0 6px !important; font-size: 12px !important; letter-spacing: .14em; }
+  html body .steps-section .step .step-circle p { margin: 0; font-size: 11.5px !important; line-height: 1.4; }
+}
+@media (max-width: 640px) {
+  html body main :is(.steps-section .step .step-circle, .watch-band .video-card, .why-panel .why-list, .mosaic-tile .mosaic-image, .review-more-icon).x-none,
+  html body main .steps-section .step .step-circle.step-circle.step-circle:nth-child(n),
+  html body main .watch-band .video-card.video-card.video-card:nth-child(n),
+  html body main .why-panel.why-panel .why-list.why-list.why-list:nth-child(n),
+  html body main .mosaic-tile .mosaic-image.mosaic-image:nth-child(n),
+  html body main .review-more .review-more-icon.review-more-icon { box-shadow: none !important; }
+}

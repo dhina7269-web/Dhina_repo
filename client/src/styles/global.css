@@ -1447,3 +1447,23 @@ html body :is(
 ):nth-child(n):hover {
   box-shadow: 0 4px 10px rgba(29, 116, 189, .14), 0 24px 46px -14px rgba(29, 116, 189, .45) !important;
 }
+
+/* Phones: no card shadows anywhere (they read as stray smudges on a small
+   screen). Cards keep their borders. */
+@media (max-width: 640px) {
+  html body :is(
+    .section-card, .why-panel, .welcome-panel, .welcome-facts, .live-card, .live-player,
+    .fs-card, .fs-spotlight, .featured-card, .product-card, .shelf-card, .mosaic-tile, .category-tile,
+    .video-card, .review-card, .photo-card, .about-card, .about-lead, .profile-grid > div,
+    .contact-info, .contact-form-panel, .contact-card, .job-card, .job-form-panel,
+    .rating-overview, .filters, .filter-panel, .spec-card, .related-card, .detail-card,
+    .home-facts, .home-facts .fact, .step-circle, .why-list, .why-list > div, .welcome-media
+  ):nth-child(n):nth-child(n),
+  html body :is(
+    .section-card, .why-panel, .welcome-panel, .welcome-facts, .fs-card, .product-card, .shelf-card,
+    .mosaic-tile, .video-card, .review-card, .photo-card, .about-card, .profile-grid > div,
+    .contact-info, .contact-form-panel, .job-card, .home-facts .fact, .step-circle, .why-list > div
+  ):nth-child(n):nth-child(n):hover {
+    box-shadow: none !important;
+  }
+}

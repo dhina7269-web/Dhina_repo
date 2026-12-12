@@ -253,3 +253,43 @@ html body main > .about-lead.about-lead.about-lead.about-lead:nth-child(n),
 html body main > .welcome-panel.about-welcome.about-welcome.about-welcome:nth-child(n) {
   box-shadow: none !important;
 }
+
+/* =====================================================================
+   About on phones (≤ 640px): minimal. One paragraph per section, the
+   eight key profile facts as a plain two-column list, "How we work" as
+   short cards without the tag lists. Desktop is unchanged.
+   ===================================================================== */
+@media (max-width: 640px) {
+  /* Intro: first paragraph only. */
+  .about-lead .about-lead-body p + p { display: none; }
+  html body .about-lead.about-lead { padding: 22px 20px !important; gap: 10px; }
+  .about-lead h2 { font-size: 22px; margin: 6px 0 0; }
+  .about-lead .about-lead-body p { margin: 0; font-size: 14px; line-height: 1.6; }
+
+  /* Welcome: heading, one line, then the details card. */
+  .welcome-panel.about-welcome .welcome-lead-sub { display: none; }
+  .welcome-panel.about-welcome h2 { font-size: 22px; }
+  .welcome-panel.about-welcome .welcome-copy p { font-size: 14px; line-height: 1.6; }
+
+  /* Company profile: 8 key facts, plain list with hairlines. */
+  .section-soft .profile-grid > div:nth-child(n + 6):nth-child(-n + 9) { display: none !important; }
+  html body .section-soft .profile-grid.profile-grid { gap: 0; background: #fff; border: 1px solid #e3ecf5; border-radius: 16px; padding: 4px 16px; }
+  html body main .section-soft .profile-grid.profile-grid > div:nth-child(n) {
+    display: grid; grid-template-columns: 42% 1fr; gap: 10px; padding: 11px 0 !important;
+    background: none !important; border: 0 !important; border-radius: 0 !important;
+  }
+  html body main .section-soft .profile-grid.profile-grid > div:nth-child(n) + div { border-top: 1px solid #eef3f8 !important; }
+  .section-soft .profile-grid span { font-size: 12px; }
+  .section-soft .profile-grid b { font-size: 13px; line-height: 1.45; }
+  .section-soft h2 { font-size: 22px; margin-bottom: 14px; }
+
+  /* How we work: heading + one short paragraph per card. */
+  .about-grid .about-card .about-points, .about-grid .about-note { display: none !important; }
+  html body .about-grid .about-cards .about-card.about-card { padding: 18px !important; gap: 6px; }
+  .about-grid .about-card h3 { font-size: 16px; }
+  .about-grid .about-card p { font-size: 13.5px; line-height: 1.6; }
+  .about-grid h2 { font-size: 22px; }
+}
+@media (max-width: 640px) {
+  html body .welcome-panel.about-welcome .welcome-facts.welcome-facts.welcome-facts.welcome-facts { box-shadow: none !important; }
+}
