@@ -1467,3 +1467,14 @@ html body :is(
     box-shadow: none !important;
   }
 }
+
+/* =====================================================================
+   Site background: one even soft blue everywhere (#c0d3e6, picked from
+   the area beside "A clearer way to source"). The glows that changed the
+   colour from place to place are gone; the faint grid stays.
+   ===================================================================== */
+html, html body { background: #c0d3e6 !important; }
+html body::before { background: #c0d3e6 !important; }
+@media (max-width: 640px) {
+  html body::before { background: #c0d3e6 !important; }
+}
