@@ -1,0 +1,78 @@
+/* Styles for pages/Home/sections/LiveVideo.tsx (only rules for this section).
+   A compact card (the shared .section-card look): short copy on the left, a small 16:9 player on the
+   right, so the video never dominates the page. */
+
+.live-video {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 40px; align-items: center;
+}
+
+/* Copy (reuses .section-head for the scroll-in animation; its layout is reset here). */
+.live-video .live-video-copy { display: block; margin: 0; }
+.live-video-copy h2 { margin: 10px 0 10px; }
+.live-video-copy p { max-width: 42ch; margin: 0 0 20px; color: var(--text); font-size: 15px; line-height: 1.7; }
+
+/* Player */
+.live-player {
+  position: relative; width: 100%; max-width: 600px; justify-self: end;
+  aspect-ratio: 16 / 9; overflow: hidden;
+  background: #061a33; border-radius: 20px;
+  box-shadow: var(--card-shadow, 0 14px 34px -18px rgba(13, 71, 121, .22));
+}
+.live-player iframe { display: block; width: 100%; height: 100%; border: 0; }
+.live-player-poster {
+  display: block; width: 100%; height: 100%; padding: 0; border: 0;
+  background: transparent; cursor: pointer;
+}
+.live-player-poster img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.live-player-poster::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(13, 34, 54, 0) 45%, rgba(13, 34, 54, .3) 100%);
+}
+.live-player-poster:hover img { transform: scale(1.03); }
+.live-player-poster:hover .video-play { transform: translate(-50%, -50%) scale(1.08); background: var(--quote, #c4520f); }
+.live-player-poster:focus-visible { outline: 3px solid var(--logo, #0d4779); outline-offset: -3px; }
+.live-player .video-play { width: 56px; height: 56px; }
+
+/* LIVE badge */
+.live-badge {
+  position: absolute; top: 12px; left: 12px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px 4px 8px; color: #fff;
+  background: #d92d20; border-radius: 999px;
+  font-size: 11px; font-weight: 800; letter-spacing: .08em;
+  box-shadow: 0 4px 12px rgba(217, 45, 32, .35);
+  pointer-events: none;
+}
+.live-badge i { width: 7px; height: 7px; background: #fff; border-radius: 50%; animation: live-pulse 1.4s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: .35; } }
+
+/* No video, or one YouTube can't show */
+.live-player-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; height: 100%; padding: 20px; text-align: center;
+  color: var(--logo, #0d4779);
+  background:
+    repeating-linear-gradient(135deg, rgba(13, 71, 121, .04) 0 14px, transparent 14px 28px),
+    linear-gradient(155deg, rgba(255, 255, 255, .85) 0%, rgba(226, 236, 247, .9) 100%);
+  border: 2px dashed rgba(13, 71, 121, .22); border-radius: inherit;
+}
+.live-player-empty strong { color: var(--heading); font-size: 15px; }
+.live-player-empty span { color: var(--muted); font-size: 13px; }
+.live-player:has(.live-player-empty) { background: transparent; box-shadow: none; }
+
+@media (max-width: 900px) {
+  .live-video { grid-template-columns: 1fr; gap: 24px; }
+  .live-player { max-width: none; justify-self: stretch; }
+}
+@media (max-width: 640px) {
+  .live-video { gap: 18px; }
+  .live-video-copy p { margin-bottom: 16px; font-size: 14px; }
+  .live-player { border-radius: 16px; }
+  .live-player .video-play { width: 50px; height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-player-poster img { transition: none; }
+  .live-player-poster:hover img { transform: none; }
+  .live-badge i { animation: none; }
+}

@@ -90,6 +90,9 @@ export function ProductsPage({
               "Browse products in this category."
             : "Search the product range by name, category, catalogue number or brand."
         }
+        banner={{
+          file: cat ? "/images/category-hero.webp" : "/images/products-hero.webp",
+        }}
       />
       <section className="wrap catalog-layout">
         <aside className={filtersOpen ? "filters open" : "filters"}>

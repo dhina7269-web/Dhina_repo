@@ -6,12 +6,12 @@
 .hc-slide {
   position: absolute; inset: 0;
   background-color: #0b2a4a; background-size: cover; background-repeat: no-repeat; background-position: center;
-  opacity: 0; transform: scale(1.04);
-  transition: opacity 1.2s ease, transform 7s ease-out;
+  opacity: 0;
+  /* Fade only: no zoom, so no slide is ever cropped tighter than its box. */
+  transition: opacity 1.2s ease;
 }
-.hc-slide.is-active { opacity: 1; transform: scale(1); }
+.hc-slide.is-active { opacity: 1; }
 .hc-slide.hc-light { background-color: #f4f8fc; }
-.hc-slide.hc-placeholder { transform: none; }
 /* Tints that keep the text readable. */
 .hc-slide::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
 .hc-slot {
@@ -43,6 +43,5 @@
   .hc-slot { top: 12px; right: 12px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hc-slide { transition: opacity .01s; transform: none; }
-  .hc-slide.is-active { transform: none; }
+  .hc-slide { transition: opacity .01s; }
 }

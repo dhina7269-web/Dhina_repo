@@ -20,3 +20,75 @@
           mask-image: linear-gradient(90deg, rgba(0,0,0,.16) 0%, rgba(0,0,0,.24) 42%, #000 74%);
 }
 @media (max-width: 720px) { .page-intro > canvas.heading-fx { -webkit-mask-image: none; mask-image: none; opacity: .4; } }
+
+/* ---------- Hero banner (other pages; About keeps its own) ----------
+   Same geometry as the About banner (pages/About/AboutPage.css): full
+   width, runs up behind the see-through header, same height and crop.
+   Until the photo exists, a striped placeholder fills the same area. */
+.page-intro.has-banner {
+  display: flex; flex-direction: column; justify-content: center;
+  min-height: calc(var(--hdr-h, 0px) + clamp(340px, 38vw, 540px));
+  padding-top: 56px; padding-bottom: 56px;
+}
+.page-intro.has-banner > p { max-width: 34em; }
+.page-intro.has-banner > .page-banner {
+  position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw;
+  transform: translateX(-50%); pointer-events: none;
+  /* Bottom edge melts into the page background. */
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, rgba(0, 0, 0, .55) 80%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 0, #000 58%, rgba(0, 0, 0, .55) 80%, transparent 100%);
+}
+.page-banner.is-filled {
+  background:
+    linear-gradient(90deg, rgba(246, 249, 253, .90) 0%, rgba(246, 249, 253, .72) 34%, rgba(246, 249, 253, .18) 62%, rgba(246, 249, 253, 0) 80%),
+    var(--banner-img) 62% 40% / cover no-repeat;
+}
+.page-banner.is-placeholder {
+  background:
+    repeating-linear-gradient(135deg, rgba(13, 71, 121, .045) 0 14px, transparent 14px 28px),
+    linear-gradient(155deg, rgba(255, 255, 255, .55) 0%, rgba(214, 229, 245, .85) 100%);
+}
+.page-banner-label {
+  position: absolute; right: max(32px, calc((100vw - 1360px) / 2)); bottom: 22%;
+  display: grid; justify-items: end; gap: 4px;
+  padding: 14px 16px; color: var(--logo, #0d4779); text-align: right;
+  border: 2px dashed rgba(13, 71, 121, .3); border-radius: 14px;
+  background: rgba(255, 255, 255, .55);
+}
+.page-banner-label strong { font-size: 14px; font-weight: 700; }
+.page-banner-label span { color: var(--muted); font-size: 12.5px; }
+.page-banner-label code {
+  padding: 3px 8px; color: var(--heading); font-size: 11.5px;
+  background: rgba(255, 255, 255, .8); border: 1px solid var(--blue-line); border-radius: 6px;
+}
+@media (max-width: 900px) {
+  /* Narrow screens: the photo fills the top, the text sits below it on a fade. */
+  .page-intro.has-banner { --ph: calc(var(--hdr-h, 0px) + min(66vw, 460px)); min-height: calc(var(--ph) + 180px); justify-content: flex-end; padding-bottom: 36px; }
+  .page-intro.has-banner > .page-banner {
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(var(--ph) - 150px), rgba(0, 0, 0, .5) calc(var(--ph) - 60px), transparent var(--ph));
+            mask-image: linear-gradient(180deg, #000 0, #000 calc(var(--ph) - 150px), rgba(0, 0, 0, .5) calc(var(--ph) - 60px), transparent var(--ph));
+  }
+  .page-banner.is-filled { background: var(--banner-img) 50% 0 / auto var(--ph) no-repeat; }
+  .page-banner.is-placeholder { background-size: auto, 100% var(--ph); background-repeat: repeat, no-repeat; }
+  .page-banner-label { top: calc(var(--hdr-h, 0px) + (var(--ph) - var(--hdr-h, 0px)) / 2); bottom: auto; right: 50%; transform: translate(50%, -50%); justify-items: center; text-align: center; white-space: nowrap; }
+}
+/* The banner runs up behind a see-through glass header while the page is
+   at the top; once scrolled, the header goes back to its frosted white. */
+body:has(main > .page-intro.has-banner:first-child) { --hdr-h: 72px; }
+main > .page-intro.has-banner:first-child {
+  margin-top: calc(-1 * var(--hdr-h));
+  padding-top: calc(var(--hdr-h) + 56px);
+}
+@media (max-width: 640px) {
+  body:has(main > .page-intro.has-banner:first-child) { --hdr-h: 64px; }
+}
+body:has(main > .page-intro.has-banner:first-child) .header { transition: border-color .35s ease, box-shadow .35s ease; }
+body:has(main > .page-intro.has-banner:first-child) .header::before { transition: background-color .35s ease, -webkit-backdrop-filter .35s ease, backdrop-filter .35s ease, box-shadow .35s ease; }
+body:has(main > .page-intro.has-banner:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) { border-bottom-color: transparent; box-shadow: none; }
+body:has(main > .page-intro.has-banner:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
+  background-color: rgba(255, 255, 255, .26);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .04));
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .45), 0 8px 32px rgba(8, 28, 50, .08);
+}
+body:has(main > .page-intro.has-banner:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { background: rgba(255, 255, 255, .92); }

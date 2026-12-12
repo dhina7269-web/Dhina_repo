@@ -16,6 +16,7 @@ export function CareersPage() {
         eyebrow="CAREERS"
         title="Work with Oprl Biosciences."
         body="Current openings at Oprl Biosciences Pvt. Ltd."
+        banner={{ file: "/images/careers-hero.webp" }}
       />
       <section className="wrap career-layout">
         <article className="job-card">

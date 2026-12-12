@@ -317,3 +317,28 @@
 @media (prefers-reduced-motion: reduce) {
   .header .nav-links.has-pill > .nav-pill { transition: opacity .2s ease; }
 }
+
+/* =====================================================================
+   Top-of-page header on every page except home (home tints its header to
+   the hero photo in HomePage.css): the same see-through glass style as
+   the home page (outlined menu track, white pill on the current page),
+   tinted light so it blends with each page's light background.
+   Once scrolled (or with the phone menu open) it is the usual white bar.
+   `.header.header.header` outranks the per-page light glass rules.
+   ===================================================================== */
+body:not(:has(main > .home-hero:first-child)) .header.header.header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) {
+  border-bottom-color: transparent; box-shadow: none;
+}
+body:not(:has(main > .home-hero:first-child)) .header.header.header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
+  background-color: rgba(255, 255, 255, .22);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .30), rgba(255, 255, 255, .06));
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .55), 0 8px 32px rgba(8, 28, 50, .06);
+}
+body:not(:has(main > .home-hero:first-child)) .header.header.header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) :is(.nav-links a:not(.pill-on):not(.button), .brand-text, .brand-text *, .brand-center, .icon-toggle) { color: #0d2a44; }
+body:not(:has(main > .home-hero:first-child)) .header.header.header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { background: rgba(255, 255, 255, .92); border-color: rgba(13, 71, 121, .14); }
+@media (min-width: 901px) {
+  body:not(:has(main > .home-hero:first-child)) .header.header.header:not(.scrolled) .nav-links.has-pill { background: rgba(255, 255, 255, .34); border-color: rgba(13, 71, 121, .16); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); }
+  body:not(:has(main > .home-hero:first-child)) .header.header.header:not(.scrolled) .nav-links.has-pill > .nav-pill { background: #fff; box-shadow: 0 6px 16px rgba(13, 71, 121, .16); }
+  body:not(:has(main > .home-hero:first-child)) .header.header.header:not(.scrolled) .nav-links.has-pill > a.pill-on { color: #0d4779 !important; }
+}

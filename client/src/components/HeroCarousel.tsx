@@ -9,15 +9,24 @@ import "./HeroCarousel.css";
  * placeholder. "tone" says whether the slide is dark (white text) or light
  * (navy text); the carousel sets it on the hero as data-tone.
  */
-type Slide = { image: string | null; tone: "dark" | "light"; position?: string };
+export type HeroSlide = {
+  image: string | null;
+  tone: "dark" | "light";
+  position?: string;
+  /** Headline shown over the slide; "em" is its italic ending. */
+  title: string;
+  em: string;
+  subtitle: string;
+};
 
-const slides = slidesData as Slide[];
+export const heroSlides = slidesData as HeroSlide[];
+const slides = heroSlides;
 const INTERVAL = 6000;
 
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-export function HeroCarousel() {
+export function HeroCarousel({ onChange }: { onChange?: (index: number) => void } = {}) {
   const n = slides.length;
   const root = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -40,7 +49,8 @@ export function HeroCarousel() {
     });
     const hero = root.current?.closest<HTMLElement>(".home-hero");
     if (hero) hero.dataset.tone = slides[index].tone;
-  }, [index, n]);
+    onChange?.(index);
+  }, [index, n, onChange]);
 
   useEffect(() => {
     if (reducedMotion()) setPaused(true);

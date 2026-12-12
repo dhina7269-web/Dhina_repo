@@ -1,12 +1,12 @@
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
   FlaskConical,
   Play,
 } from "lucide-react";
 import { Link } from "wouter";
-import { HeroCarousel } from "@/components/HeroCarousel";
+import { useState } from "react";
+import { HeroCarousel, heroSlides } from "@/components/HeroCarousel";
 import { ImagePlaceholderSlot } from "@/components/ImagePlaceholderSlot";
 import { Words } from "@/components/Words";
 import { DotField, MoleculeField } from "@/lib/dotField";
@@ -15,6 +15,7 @@ import { facts } from "@/lib/site";
 import { homeImageSlots } from "@/pages/Home/homeData";
 import { FeaturedGallery } from "@/pages/Home/sections/FeaturedGallery";
 import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
+import { LiveVideo } from "@/pages/Home/sections/LiveVideo";
 import { ReviewSlider } from "@/pages/Home/sections/ReviewSlider";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
 import "./HomePage.css";
@@ -24,26 +25,28 @@ export function HomePage() {
     "Biotech kits, ELISA kits & lab equipment",
     "Browse biotech kits, ELISA kits, reagents and electrophoresis equipment from Oprl Biosciences, Chennai."
   );
+  const [slide, setSlide] = useState(0);
+  const copy = heroSlides[slide];
+  const titleWords = copy.title.split(" ").length;
   return (
     <>
       <main>
         <section className="hero home-hero">
-          <HeroCarousel />
+          <HeroCarousel onChange={setSlide} />
           <MoleculeField />
           <div className="wrap hero-center">
             <div className="eyebrow">
               <span />
               CHENNAI · INDIA · EST. 2012
             </div>
-            <h1>
-              <Words text="Tools for the work behind every" />{" "}
+            <h1 key={`h-${slide}`}>
+              <Words text={copy.title} />{" "}
               <em>
-                <Words text="discovery." start={6} />
+                <Words text={copy.em} start={titleWords} />
               </em>
             </h1>
-            <p className="hero-rise">
-              Biotech kits, ELISA kits, reagents and laboratory equipment for
-              research and institutional teams.
+            <p key={`p-${slide}`} className={`hero-rise${slide ? " hero-swap" : ""}`}>
+              {copy.subtitle}
             </p>
             <div className="hero-rise hero-rise-2">
               <SearchHero />
@@ -114,6 +117,23 @@ export function HomePage() {
           </div>
         </section>
         <HomeCategories />
+        <section className="welcome-video-section open-band">
+          <div className="welcome-media welcome-video">
+            <video
+              src="/videos/home-welcome.mp4"
+              poster="/videos/home-welcome-poster.webp"
+              autoPlay={
+                typeof window === "undefined" ||
+                !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+              }
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-label="Orange, Oprl Biosciences: reliable, ready, built for real labs"
+            />
+          </div>
+        </section>
         <section className="section steps-section" data-tint="lavender">
           <div className="wrap">
             <div className="panel-head">
@@ -154,7 +174,7 @@ export function HomePage() {
             </div>
           </div>
         </section>
-        <section className="section wrap section-card" data-tint="peach">
+        <section className="section wrap open-section featured-open">
           <div className="section-head">
             <div>
               <div className="eyebrow">
@@ -171,112 +191,13 @@ export function HomePage() {
           </div>
           <FeaturedGallery />
         </section>
-        <section className="section wrap welcome-panel">
-          <div className="welcome-copy">
-            <div className="eyebrow">
-              <span />
-              WELCOME
-            </div>
-            <h2 className="scroll-words">
-              <Words text="Welcome to" />
-              <br />
-              <Words text="Oprl Biosciences Pvt. Ltd." start={2} />
-            </h2>
-            <p>
-              Since our inception in the year <b>2012</b>, we <b>"Orange"</b>,
-              have made our identity as a finest most manufacturer, supplier and
-              retailer of Industrial Equipment. The offered range is made from
-              the finest raw components and includes{" "}
-              <b>Horizontal and vertical Electrophoresis System</b>,{" "}
-              <b>Electrophoresis Power Supply</b> (programmable &amp; Digital),{" "}
-              <b>Blotting Apparatus</b>, and <b>Teaching kits</b> like{" "}
-              <b>
-                Molecular biology Teaching kits, Immunology teaching kits,
-                Extraction kits, Labware
-              </b>
-              .
-            </p>
-            <p className="welcome-lead-sub">
-              There is great demand for our products in the market sphere
-              because of their precise quality standards. We work in abidance to
-              the set industry norms &amp; guidelines which helps us to maintain
-              supreme level of quality in our provided facilities. These
-              products are widely acclaimed for the commendable functionality
-              and superior service life.
-            </p>
-            <details className="welcome-more">
-              <summary>Read the full introduction</summary>
-              <p>
-                For the attainment of our organization goals & objectives, we
-                provide the best facilities to our customers. We have an
-                advanced state-of-the-art infrastructural facility that is
-                parted into several small units. Additionally, we work to
-                provide full customer satisfaction for that we have enabled
-                better management operations in our business facility. Also,
-                with the help of experts we manage this facility in a supreme
-                most manner. In addition to this, we regularly upgraded the
-                entire infrastructure facility as per the latest industry norms.
-              </p>
-            </details>
-            <Link className="text-link pill-link" href="/about">
-              more... <ArrowRight size={16} />
-            </Link>
-          </div>
-          <div className="welcome-facts">
-            <dl>
-              <div>
-                <dt>Nature of Business</dt>
-                <dd>Manufacturer</dd>
-              </div>
-              <div>
-                <dt>Total Number of Employees</dt>
-                <dd>11 to 25 People</dd>
-              </div>
-              <div>
-                <dt>GST Registration Date</dt>
-                <dd>28-01-2019</dd>
-              </div>
-              <div>
-                <dt>Legal Status of Firm</dt>
-                <dd>Limited Company</dd>
-              </div>
-              <div>
-                <dt>Annual Turnover</dt>
-                <dd>40 L - 1.5 Cr</dd>
-              </div>
-              <div>
-                <dt>Import Export Code (IEC)</dt>
-                <dd>AACCO7364A</dd>
-              </div>
-              <div>
-                <dt>GST No.</dt>
-                <dd>33AACCO7364A1ZS</dd>
-              </div>
-              <div>
-                <dt>CIN No.</dt>
-                <dd>U29100TN2018PTC123374</dd>
-              </div>
-            </dl>
-            <div className="welcome-badges">
-              <span>
-                <Check size={15} /> IndiaMART TrustSeal Verified
-              </span>
-              <span>
-                <Check size={15} /> Payment Protected
-              </span>
-            </div>
-          </div>
-          <div className="welcome-media">
-            <ImagePlaceholderSlot slot={homeImageSlots.welcomeFacilityMain} />
-            <ImagePlaceholderSlot slot={homeImageSlots.welcomeQualityLab} />
-          </div>
-        </section>
-        <section className="section wrap section-card" data-tint="aqua">
+        <section className="watch-band">
+          <div className="wrap">
           <div className="section-head">
             <div>
-              <div className="eyebrow">
+              <div className="eyebrow light">
                 <span />
-                PRODUCT VIDEOS
+                WATCH · PRODUCT VIDEOS
               </div>
               <h2 className="scroll-words">
                 <Words text="See selected products" />
@@ -324,10 +245,15 @@ export function HomePage() {
               </a>
             ))}
           </div>
+          <LiveVideo />
+          </div>
         </section>
-        <section className="section wrap review-callout">
+        <section className="section wrap open-section review-callout review-open">
           <div className="callout-head">
             <div>
+              <div className="rating-big" aria-hidden="true">
+                4.9<small>/5</small>
+              </div>
               <div className="eyebrow">
                 <span />
                 CUSTOMER FEEDBACK

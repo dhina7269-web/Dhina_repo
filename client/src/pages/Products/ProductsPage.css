@@ -161,3 +161,6 @@ main:has(.catalog-layout) .product-card::after { display: none; }
 .catalog-results::before { display: none; }
 /* photo panels */
 main:has(.catalog-layout) .product-card .product-visual { background: #f6f7f9 !important; }
+
+/* Refine results panel: thin black border. */
+html body main .catalog-layout .filters.filters:nth-child(n) { border: 1px solid #0b0f14 !important; }

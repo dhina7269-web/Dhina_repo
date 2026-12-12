@@ -8,7 +8,7 @@ import { categoryPhoto, homeCategoryNames } from "@/pages/Home/homeData";
 export function HomeCategories() {
   const [showAll, setShowAll] = useState(false);
   return (
-    <section className="section wrap section-card" data-tint="mint">
+    <section className="section wrap open-section">
       <div className="section-head">
         <div>
           <div className="eyebrow">

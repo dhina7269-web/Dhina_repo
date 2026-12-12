@@ -62,7 +62,7 @@
   content: "" !important; display: block !important; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; height: auto; transform: translateX(-50%); opacity: 1 !important;
   background:
     linear-gradient(90deg, rgba(246, 249, 253, .90) 0%, rgba(246, 249, 253, .72) 34%, rgba(246, 249, 253, .18) 62%, rgba(246, 249, 253, 0) 80%),
-    url("/images/about-hero.webp") 62% 40% / cover no-repeat !important;
+    url("/images/about-hero.webp") 62% 15% / cover no-repeat !important;
   /* Bottom edge melts into the page background, the same one the next section sits on. */
   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 58%, rgba(0, 0, 0, .55) 80%, transparent 100%);
           mask-image: linear-gradient(180deg, #000 0, #000 58%, rgba(0, 0, 0, .55) 80%, transparent 100%);
@@ -99,3 +99,157 @@ body:has(main > .page-intro:first-child + .about-lead) .header:not(.scrolled):no
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .45), 0 8px 32px rgba(8, 28, 50, .08);
 }
 body:has(main > .page-intro:first-child + .about-lead) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { background: rgba(255, 255, 255, .92); }
+/* Welcome section (moved here from the home page). The home page's phone
+   layout hid its text; on About the text stays. */
+@media (max-width: 640px) {
+  .welcome-panel.about-welcome .welcome-copy { display: block; margin-bottom: 18px; }
+}
+
+/* =====================================================================
+   About layout (text only, no company photos): every section fills the
+   width, one even rhythm between sections, content sits in glass cards.
+   ===================================================================== */
+/* One even gap between sections (72px + 72px before). */
+main:has(> .about-lead) > .section { padding-top: 40px; padding-bottom: 40px; }
+main:has(> .about-lead) > .section-soft { padding-top: 40px; padding-bottom: 40px; }
+.about-lead { padding-top: 56px; padding-bottom: 16px; }
+
+/* Shared glass card look */
+.about-lead, .about-card, .gst-card, .welcome-panel.about-welcome {
+  --about-card-bg: var(--glass-bg, rgba(255, 255, 255, .55));
+}
+
+/* Introduction: heading left, text right */
+.about-lead {
+  display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 24px 64px; align-items: start;
+}
+.about-lead-head h2 { margin-bottom: 0; }
+.about-lead-head .trust-line { margin-top: 18px !important; }
+.about-lead-body p { max-width: 68ch; margin: 0; font-size: 16px; line-height: 1.8; }
+.about-lead-body p + p { margin-top: 14px; }
+.about-lead-body { padding-top: 34px; border-top: 1px solid var(--line, rgba(15, 30, 45, .1)); }
+
+/* Welcome: a little less air around it */
+.welcome-panel.about-welcome { padding-top: 40px; padding-bottom: 40px; }
+
+/* GST: text beside a framed certificate */
+.gst-certificate {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px 64px; align-items: center;
+}
+.gst-copy h2 { margin-bottom: 14px !important; }
+.gst-copy p { max-width: 46ch; color: var(--text); font-size: 15.5px; line-height: 1.75; }
+.gst-certificate .about-photo.gst-card {
+  justify-self: end; width: 100%; max-width: 520px; margin: 0; padding: 14px;
+  background: var(--about-card-bg); border: 1px solid var(--glass-line, #fff);
+  border-radius: 22px; box-shadow: var(--glass-shadow, var(--shadow));
+  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+}
+.gst-certificate .gst-card img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; box-shadow: none; }
+.gst-certificate .gst-card figcaption { margin-top: 10px; text-align: center; }
+
+/* How we work: cards */
+.about-grid { display: block; }
+.about-grid-head { margin-bottom: 24px; }
+.about-grid-head h2 { margin-bottom: 0 !important; }
+.about-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; }
+.about-card {
+  grid-column: span 2; display: flex; flex-direction: column; gap: 12px;
+  padding: 26px 26px 24px;
+  background: var(--about-card-bg); border: 1px solid var(--glass-line, #fff);
+  border-radius: 22px; box-shadow: var(--glass-shadow, var(--shadow));
+  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.about-card:hover { transform: translateY(-4px); box-shadow: var(--glass-shadow-hover, var(--glass-shadow)); }
+.about-card.about-card-wide { grid-column: span 3; }
+.about-grid .about-card h3 { margin: 0; font-size: 18px; }
+.about-grid .about-card p { margin: 0; font-size: 14.5px; line-height: 1.7; }
+.about-card .about-points { margin: auto 0 0; padding-top: 4px; }
+.about-card .about-points li { padding: 5px 11px; font-size: 12.5px; }
+.about-note { margin: 22px 0 0; color: var(--muted) !important; font-size: 13px !important; }
+
+@media (max-width: 1100px) {
+  .about-card, .about-card.about-card-wide { grid-column: span 3; }
+  .about-card:nth-child(3) { grid-column: span 6; }
+}
+@media (max-width: 900px) {
+  .about-lead, .gst-certificate { grid-template-columns: 1fr; gap: 20px; }
+  .about-lead-body { padding-top: 20px; }
+  .gst-certificate .about-photo.gst-card { justify-self: start; max-width: 460px; }
+}
+@media (max-width: 640px) {
+  main:has(> .about-lead) > .section, main:has(> .about-lead) > .section-soft,
+  .welcome-panel.about-welcome { padding-top: 28px; padding-bottom: 28px; }
+  .about-lead { padding-top: 32px; padding-bottom: 8px; }
+  .about-lead-body p { font-size: 15px; }
+  .about-cards { grid-template-columns: 1fr; gap: 14px; }
+  .about-card, .about-card.about-card-wide, .about-card:nth-child(3) { grid-column: auto; padding: 20px; }
+}
+
+/* Introduction: heading block centred vertically against the text. */
+.about-lead.about-lead { align-items: center; }
+
+/* Company details card: solid white. */
+.welcome-panel.about-welcome .welcome-facts.welcome-facts {
+  background: #fff !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 1px solid #e3ecf5 !important;
+  box-shadow: 0 1px 2px rgba(13, 71, 121, .04), 0 14px 34px -18px rgba(13, 71, 121, .25) !important;
+}
+
+/* Banner: clearer photo (less white wash, a touch more contrast); the
+   bottom edge still melts into the page. */
+.page-intro.page-intro:has(+ .about-lead)::before {
+  background:
+    linear-gradient(90deg, rgba(246, 249, 253, .62) 0%, rgba(246, 249, 253, .40) 30%, rgba(246, 249, 253, 0) 58%),
+    url("/images/about-hero.webp") 62% 15% / cover no-repeat !important;
+  filter: contrast(1.12) saturate(1.18);
+}
+@media (max-width: 900px) {
+  .page-intro.page-intro:has(+ .about-lead)::before {
+    background: url("/images/about-hero.webp") 50% 0 / auto var(--ph) no-repeat !important;
+  }
+}
+
+/* How we work: blue-to-black cards with white text. */
+.about-grid .about-cards .about-card.about-card {
+  background: linear-gradient(160deg, #0d4779 0%, #0a2c4f 50%, #060d18 100%);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 20px 44px -22px rgba(4, 16, 32, .6);
+}
+.about-grid .about-cards .about-card.about-card:hover { transform: translateY(-6px); box-shadow: 0 28px 52px -22px rgba(4, 16, 32, .7); }
+.about-grid .about-cards .about-card h3 { color: #fff; }
+.about-grid .about-cards .about-card p { color: #c9d9ea; }
+.about-grid .about-cards .about-card .about-points li {
+  color: #fff; background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .22);
+}
+
+/* Company details card (beside Welcome): brand blue, white text.
+   Replaces the white version above. */
+.welcome-panel.about-welcome .welcome-facts.welcome-facts.welcome-facts {
+  background: linear-gradient(155deg, #0d4779 0%, #12599a 60%, #1a6fb5 100%) !important;
+  border: 1px solid rgba(255, 255, 255, .18) !important;
+  box-shadow: 0 18px 40px -18px rgba(13, 71, 121, .55) !important;
+}
+.welcome-panel.about-welcome .welcome-facts dl > div:nth-child(n) { border-color: rgba(255, 255, 255, .14) !important; }
+.welcome-panel.about-welcome .welcome-facts dt { color: #bcd6f0 !important; }
+.welcome-panel.about-welcome .welcome-facts dd { color: #fff !important; }
+
+/* Company profile rows: solid white. */
+.about-page .profile-grid > div, main .profile-grid.profile-grid > div:nth-child(n) {
+  background: #fff !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 1px solid #e3ecf5 !important;
+  box-shadow: 0 1px 2px rgba(13, 71, 121, .04), 0 8px 22px -16px rgba(13, 71, 121, .25) !important;
+}
+
+/* Introduction and Welcome are open sections, not cards: the site-wide card
+   shadow rule (global.css, "Blue shadows on every card") matched them and
+   drew faint edges around boxes that have no background. */
+html body main > .about-lead.about-lead.about-lead.about-lead:nth-child(n),
+html body main > .welcome-panel.about-welcome.about-welcome.about-welcome:nth-child(n) {
+  box-shadow: none !important;
+}

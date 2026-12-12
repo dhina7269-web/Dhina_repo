@@ -1,10 +1,42 @@
 [
-  { "image": "/images/hero-eye-screen.webp", "tone": "dark", "position": "center center" },
-  { "image": "/images/hero-molecules.webp", "tone": "dark", "position": "30% center" },
-  { "image": "/images/hero-giant-hand.webp", "tone": "dark", "position": "center 40%" },
-  { "image": "/images/hero-spine-glow.webp", "tone": "dark", "position": "65% center" },
-  { "image": "/images/hero-cyborg.webp", "tone": "dark", "position": "center 25%" },
-  { "image": "/images/hero-astronaut-brain.webp", "tone": "dark", "position": "center 30%" },
-  { "image": "/images/hero-dna-hands.webp", "tone": "dark", "position": "center center" },
-  { "image": "/images/hero-microscope.webp", "tone": "dark", "position": "60% 15%" }
+  {
+    "image": "/images/hero-eye-screen.webp", "tone": "dark", "position": "50% 30%",
+    "title": "Tools for the work behind every", "em": "discovery.",
+    "subtitle": "Biotech kits, ELISA kits, reagents and laboratory equipment for research and institutional teams."
+  },
+  {
+    "image": "/images/hero-molecules.webp", "tone": "dark", "position": "30% 50%",
+    "title": "Great discoveries are built from the", "em": "molecule up.",
+    "subtitle": "DNA and RNA extraction kits, markers and enzymes for work that starts at the smallest scale."
+  },
+  {
+    "image": "/images/hero-giant-hand.webp", "tone": "dark", "position": "50% 50%",
+    "title": "Placing possibility", "em": "in your hands.",
+    "subtitle": "A sample can be small enough to miss and still change the question. We equip your lab to draw out what it holds."
+  },
+  {
+    "image": "/images/hero-spine-glow.webp", "tone": "dark", "position": "66% 0%",
+    "title": "What happens between", "em": "signal and response?",
+    "subtitle": "That space holds plenty to investigate. Our signal transduction ELISA range supports research into the molecular steps along the way."
+  },
+  {
+    "image": "/images/hero-cyborg.webp", "tone": "dark", "position": "50% 0%",
+    "title": "Making science", "em": "better equipped.",
+    "subtitle": "Biotechnology kits, laboratory instruments, reagents and research solutions that bring quality and precision to your lab."
+  },
+  {
+    "image": "/images/hero-astronaut-brain.webp", "tone": "dark", "position": "50% 40%",
+    "title": "The mind asks.", "em": "Science investigates.",
+    "subtitle": "Behind a single question lies a world of cells, proteins and signals. Find the kits your team needs to study them closely."
+  },
+  {
+    "image": "/images/hero-dna-hands.webp", "tone": "dark", "position": "50% 50%",
+    "title": "Where science finds its", "em": "precision.",
+    "subtitle": "Equipping laboratories and research institutions with dependable biotechnology products, research kits and scientific instruments."
+  },
+  {
+    "image": "/images/hero-microscope.webp", "tone": "dark", "position": "72% 0%",
+    "title": "Go deeper to discover what lies", "em": "beneath the surface.",
+    "subtitle": "Molecular biology kits, reagents and instruments for labs ready to examine what lies within, from the first DNA extraction to the final gel image."
+  }
 ]

@@ -1272,3 +1272,178 @@ body::before {
 /* Visitors who ask their device for less transparency get solid panels. */
   :root { --glass-bg: #fff; --glass-bg-strong: #fff; --glass-bg-soft: #f6f8fb; --glass-blur: none; }
 }
+
+
+
+/* =====================================================================
+   Why OPRL: white section card with glass cards inside
+   Only the Why OPRL section; every other section keeps its original look.
+   - White card, thin border, soft blue / peach / mint glows painted low,
+     behind the three cards (the heading sits at the top, away from them).
+   - Its three cards are frosted glass: 55% white, 16px blur, white edge.
+   ===================================================================== */
+:root {
+  --glow-blue: rgba(191, 217, 245, .6);  /* #BFD9F5 */
+  --glow-peach: rgba(255, 217, 194, .6); /* #FFD9C2 */
+  --glow-mint: rgba(201, 239, 227, .6);  /* #C9EFE3 */
+}
+html body .why-panel.why-panel.why-panel,
+html body .why-panel.why-panel[data-tint] {
+  background-color: #fff !important;
+  background-image:
+    radial-gradient(circle 300px at 16% 78%, var(--glow-blue) 0%, var(--glow-blue) 32%, rgba(191, 217, 245, 0) 100%),
+    radial-gradient(circle 280px at 58% 92%, var(--glow-peach) 0%, var(--glow-peach) 32%, rgba(255, 217, 194, 0) 100%),
+    radial-gradient(circle 300px at 88% 62%, var(--glow-mint) 0%, var(--glow-mint) 32%, rgba(201, 239, 227, 0) 100%) !important;
+  border: 1px solid #e3ecf5 !important;
+  border-radius: 32px;
+  box-shadow: 0 1px 2px rgba(13, 71, 121, .04), 0 24px 54px -30px rgba(13, 71, 121, .28) !important;
+}
+html body .why-panel.why-panel .dot-field { display: none !important; }
+html body .why-panel.why-panel .why-list > div:not(.hero-image):nth-child(n) {
+  background: rgba(255, 255, 255, .55) !important;
+  -webkit-backdrop-filter: blur(16px) !important; backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, .9) !important;
+  box-shadow: 0 1px 2px rgba(13, 71, 121, .05), 0 12px 30px -12px rgba(13, 71, 121, .22), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
+}
+html body .why-panel.why-panel .why-list > div:not(.hero-image):nth-child(n):hover {
+  background: rgba(255, 255, 255, .7) !important;
+  transform: translateY(-6px);
+  box-shadow: 0 4px 10px rgba(13, 71, 121, .08), 0 24px 46px -16px rgba(13, 71, 121, .32), inset 0 1px 0 rgba(255, 255, 255, .9) !important;
+}
+@media (max-width: 720px) {
+  html body .why-panel.why-panel.why-panel,
+  html body .why-panel.why-panel[data-tint] {
+    border-radius: 24px;
+    background-image:
+      radial-gradient(circle 200px at 10% 45%, var(--glow-blue) 0%, var(--glow-blue) 32%, rgba(191, 217, 245, 0) 100%),
+      radial-gradient(circle 200px at 92% 70%, var(--glow-peach) 0%, var(--glow-peach) 32%, rgba(255, 217, 194, 0) 100%),
+      radial-gradient(circle 200px at 20% 92%, var(--glow-mint) 0%, var(--glow-mint) 32%, rgba(201, 239, 227, 0) 100%) !important;
+  }
+}
+/* Phones: the list is grouped in one box there; keep it clear so the
+   cards show as glass on the white section. */
+@media (max-width: 640px) {
+  html body .why-panel.why-panel .why-list.why-list { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+}
+
+/* =====================================================================
+   Site background (replaces the four colour blobs above)
+   A cool off-white base, a soft brand-blue wash along the top, two faint
+   glows (blue left, teal right) so the glass cards still have something
+   to frost, and a very fine lab-grid that fades out towards the bottom.
+   Fixed, so it stays still while content scrolls over it.
+   ===================================================================== */
+html { background: #f3f7fb !important; }
+body::before {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(29, 116, 189, .16), transparent 60%),
+    radial-gradient(38vw 38vw at 0% 55%, rgba(47, 127, 193, .12), transparent 70%),
+    radial-gradient(34vw 34vw at 100% 85%, rgba(31, 138, 138, .10), transparent 70%),
+    linear-gradient(180deg, #eef4fa 0%, #f5f8fc 45%, #f3f7fb 100%) !important;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(13, 71, 121, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 71, 121, .045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(120% 80% at 50% 0%, #000 0%, rgba(0, 0, 0, .45) 45%, transparent 80%);
+          mask-image: radial-gradient(120% 80% at 50% 0%, #000 0%, rgba(0, 0, 0, .45) 45%, transparent 80%);
+}
+@media (max-width: 640px) {
+  body::before {
+    background:
+      radial-gradient(140% 40% at 50% -5%, rgba(29, 116, 189, .16), transparent 65%),
+      radial-gradient(80vw 80vw at 0% 60%, rgba(47, 127, 193, .10), transparent 70%),
+      radial-gradient(80vw 80vw at 100% 90%, rgba(31, 138, 138, .08), transparent 70%),
+      linear-gradient(180deg, #eef4fa 0%, #f5f8fc 45%, #f3f7fb 100%) !important;
+  }
+  body::after { background-size: 32px 32px; }
+}
+
+/* Product cards (Products page, Featured products on Home, related
+   products): thin brand-blue border; a little stronger on hover. */
+html body :is(.product-card, .fs-card, .fs-spotlight, .featured-card):is(.product-card, .fs-card, .fs-spotlight, .featured-card):nth-child(n) {
+  border: 1px solid rgba(29, 116, 189, .45) !important;
+}
+html body :is(.product-card, .fs-card, .fs-spotlight, .featured-card):is(.product-card, .fs-card, .fs-spotlight, .featured-card):nth-child(n):hover {
+  border-color: #1d74bd !important;
+}
+/* Home page: the same thin blue border on the category tiles, video
+   cards and review cards. */
+html body main :is(.mosaic-tile, .video-card, .review-card):is(.mosaic-tile, .video-card, .review-card):nth-child(n) {
+  border: 1px solid rgba(29, 116, 189, .45) !important;
+}
+html body main :is(.mosaic-tile, .video-card, .review-card):is(.mosaic-tile, .video-card, .review-card):nth-child(n):hover {
+  border-color: #1d74bd !important;
+}
+
+/* Site background, one step darker (same layout as above). */
+html { background: #e4ecf5 !important; }
+body::before {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(29, 116, 189, .22), transparent 60%),
+    radial-gradient(38vw 38vw at 0% 55%, rgba(47, 127, 193, .17), transparent 70%),
+    radial-gradient(34vw 34vw at 100% 85%, rgba(31, 138, 138, .14), transparent 70%),
+    linear-gradient(180deg, #dde7f2 0%, #e6edf5 45%, #e2eaf3 100%) !important;
+}
+body::after {
+  background-image:
+    linear-gradient(rgba(13, 71, 121, .06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 71, 121, .06) 1px, transparent 1px);
+}
+@media (max-width: 640px) {
+  body::before {
+    background:
+      radial-gradient(140% 40% at 50% -5%, rgba(29, 116, 189, .22), transparent 65%),
+      radial-gradient(80vw 80vw at 0% 60%, rgba(47, 127, 193, .14), transparent 70%),
+      radial-gradient(80vw 80vw at 100% 90%, rgba(31, 138, 138, .11), transparent 70%),
+      linear-gradient(180deg, #dde7f2 0%, #e6edf5 45%, #e2eaf3 100%) !important;
+  }
+}
+
+/* Site background, two steps darker. */
+html { background: #d2deeb !important; }
+body::before {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(29, 116, 189, .28), transparent 60%),
+    radial-gradient(38vw 38vw at 0% 55%, rgba(47, 127, 193, .22), transparent 70%),
+    radial-gradient(34vw 34vw at 100% 85%, rgba(31, 138, 138, .18), transparent 70%),
+    linear-gradient(180deg, #cbd9e8 0%, #d5e0ec 45%, #d0dcea 100%) !important;
+}
+body::after {
+  background-image:
+    linear-gradient(rgba(13, 71, 121, .075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 71, 121, .075) 1px, transparent 1px);
+}
+@media (max-width: 640px) {
+  body::before {
+    background:
+      radial-gradient(140% 40% at 50% -5%, rgba(29, 116, 189, .28), transparent 65%),
+      radial-gradient(80vw 80vw at 0% 60%, rgba(47, 127, 193, .18), transparent 70%),
+      radial-gradient(80vw 80vw at 100% 90%, rgba(31, 138, 138, .14), transparent 70%),
+      linear-gradient(180deg, #cbd9e8 0%, #d5e0ec 45%, #d0dcea 100%) !important;
+  }
+}
+
+/* =====================================================================
+   Blue shadows on every card (soft brand-blue glow beneath; deeper on
+   hover for the cards that lift). The steps section stays without an
+   outer card, so it has no shadow.
+   ===================================================================== */
+html body :is(
+  .section-card, .why-panel, .welcome-panel, .welcome-facts, .live-card,
+  .fs-card, .fs-spotlight, .featured-card, .product-card, .mosaic-tile, .category-tile,
+  .video-card, .review-card, .photo-card, .about-card, .about-lead, .profile-grid > div,
+  .contact-info, .contact-form-panel, .contact-card, .job-card, .job-form-panel,
+  .rating-overview, .filters, .filter-panel, .spec-card, .related-card, .detail-card, .home-facts .fact,
+  .step-circle
+):not(.steps-section):nth-child(n) {
+  box-shadow: 0 2px 6px rgba(29, 116, 189, .10), 0 14px 34px -12px rgba(29, 116, 189, .32) !important;
+}
+html body :is(
+  .fs-card, .fs-spotlight, .featured-card, .product-card, .mosaic-tile, .category-tile,
+  .video-card, .review-card, .photo-card, .about-card, .job-card, .step-circle
+):nth-child(n):hover {
+  box-shadow: 0 4px 10px rgba(29, 116, 189, .14), 0 24px 46px -14px rgba(29, 116, 189, .45) !important;
+}

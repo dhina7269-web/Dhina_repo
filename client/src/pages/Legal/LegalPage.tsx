@@ -15,6 +15,7 @@ export function LegalPage({ terms = false }: { terms?: boolean }) {
         eyebrow="COMPANY INFORMATION"
         title={terms ? "Terms of use" : "Privacy policy"}
         body="Information for users of the Oprl Biosciences product catalogue."
+        banner={{ file: "/images/legal-hero.webp" }}
       />
       <section className="wrap legal-copy">
         <h2>{terms ? "Product information" : "Enquiry information"}</h2>

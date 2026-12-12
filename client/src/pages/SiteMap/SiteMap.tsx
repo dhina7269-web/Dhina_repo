@@ -9,6 +9,7 @@ export function SiteMap() {
         eyebrow="SITE MAP"
         title="Explore Oprl Biosciences"
         body="Browse company information, the product catalogue and contact options."
+        banner={{ file: "/images/sitemap-hero.webp" }}
       />
       <section className="wrap sitemap">
         <Link href="/">Home</Link>

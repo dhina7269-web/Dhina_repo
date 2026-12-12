@@ -16,6 +16,7 @@ export function ReviewsPage() {
         eyebrow="CUSTOMER FEEDBACK"
         title="Ratings from our IndiaMART listing"
         body="4.9 out of 5 from 40 users."
+        banner={{ file: "/images/reviews-hero.webp" }}
       />
       <section className="wrap rating-overview">
         <div className="rating-big">

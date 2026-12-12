@@ -29,3 +29,47 @@
 .contact-phone:hover { color: var(--accent-text); }
 .contact-person span { color: var(--logo); background: var(--blue-soft); }
 .other-contacts > div { background: var(--bg-soft); border-color: var(--line); }
+
+/* =====================================================================
+   Contact cards: blue-to-black gradient with light text
+   Inner boxes (map, other offices) are a faint white layer; form fields
+   stay white so typing is easy to read; the send button turns orange so
+   it stands out on the dark card.
+   ===================================================================== */
+.contact-layout :is(.contact-info, .contact-form-panel):is(.contact-info, .contact-form-panel) {
+  background: linear-gradient(160deg, #0d4779 0%, #0a2c4f 48%, #060d18 100%) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, .10) !important;
+  box-shadow: 0 24px 50px -24px rgba(4, 16, 32, .6) !important;
+  color: #d5e3f1;
+}
+.contact-layout :is(.contact-info, .contact-form-panel) :is(h2, h3, b, label) { color: #fff; }
+.contact-layout :is(.contact-info, .contact-form-panel) :is(p, li, span) { color: #c9d9ea; }
+.contact-layout :is(.contact-info, .contact-form-panel) .eyebrow { color: #9ec9f0; }
+.contact-layout :is(.contact-info, .contact-form-panel) .eyebrow span { background: #9ec9f0; }
+.contact-layout .contact-person span { color: #dcebfa; background: rgba(255, 255, 255, .12); }
+.contact-layout .contact-phone, .contact-layout .contact-phone svg { color: #9ec9f0; }
+.contact-layout .response-rate { color: #9ec9f0; }
+/* Inner boxes */
+.contact-layout .contact-info.contact-info :is(.map-box, .other-contacts > div):nth-child(n) {
+  background: rgba(255, 255, 255, .06) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important;
+  box-shadow: none !important;
+}
+.contact-layout .map-box a, .contact-layout .map-box a svg { color: #9ec9f0; }
+.contact-layout .other-contacts { border-top-color: rgba(255, 255, 255, .12); }
+.contact-layout .other-contacts > div span { color: #9db4cc; }
+/* Form */
+.contact-layout .contact-form-panel :is(input, select, textarea):is(input, select, textarea) {
+  color: #0b2138; background: #fff !important; border-color: rgba(255, 255, 255, .25) !important;
+}
+.contact-layout .contact-form-panel :is(input, textarea)::placeholder { color: #7b8a99; }
+.contact-layout .contact-form-panel .button.button {
+  color: #fff; background: #d2601a; border-color: #d2601a;
+}
+.contact-layout .contact-form-panel .button.button:hover { background: #b9520f; border-color: #b9520f; }
+.contact-layout .contact-form-panel .button.button span, .contact-layout .contact-form-panel .button.button svg { color: #fff; }
+.contact-layout .contact-form-panel .form-message { color: #dcebfa; }
+.contact-layout .contact-info.contact-info p.contact-person { color: #fff !important; }
+.contact-layout .contact-info.contact-info p.response-rate { color: #9ec9f0 !important; }

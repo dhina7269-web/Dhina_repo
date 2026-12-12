@@ -988,3 +988,343 @@ body:has(main > .home-hero:first-child) .header:not(.scrolled):not(:has(.nav-lin
   body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled) .nav-links.has-pill > .nav-pill { background: rgba(255, 255, 255, .95); box-shadow: 0 6px 16px rgba(0, 0, 0, .18); }
   body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled) .nav-links.has-pill > a.pill-on { color: #0d4779 !important; }
 }
+/* ===== Welcome: brand video in place of the two photo placeholders ===== */
+.welcome-media.welcome-video { display: block; }
+.welcome-video video {
+  display: block; width: 100%; aspect-ratio: 1696 / 956; object-fit: cover;
+  background: #061a33; border-radius: 20px; box-shadow: var(--card-shadow);
+}
+@media (max-width: 640px) {
+  /* Phones hide the welcome photos; the video stays, full width. */
+  .welcome-panel .welcome-media.welcome-video { display: block; margin: 14px 0 0; padding: 0; overflow: visible; }
+  .welcome-video video { border-radius: 16px; }
+}
+/* The video is now its own section (the welcome text moved to About). */
+@media (max-width: 640px) {
+  .welcome-video-section .welcome-media.welcome-video { display: block; margin: 0; padding: 0; overflow: visible; }
+}
+
+
+
+/* ===== Welcome video: shorter box, as wide as the section cards =====
+   The box is filled with the video's own edge colour (#020c1f, sampled
+   from the frame), so the video sits in it with no visible join. The
+   corners match the section cards (32px; 24px on tablets; 16px on phones). */
+.welcome-video-section .welcome-media.welcome-video.welcome-video {
+  height: clamp(220px, 34vw, 460px);
+  background: #020c1f; border: 1px solid #020c1f;
+  border-radius: 32px; overflow: hidden;
+  box-shadow: var(--card-shadow);
+}
+.welcome-video-section .welcome-video video {
+  width: 100%; height: 100%; aspect-ratio: auto;
+  object-fit: contain; object-position: center;
+  background: #020c1f; border-radius: 0; box-shadow: none;
+}
+@media (max-width: 720px) {
+  .welcome-video-section .welcome-media.welcome-video.welcome-video { border-radius: 24px; }
+}
+/* Phones: the video already fits the width, so use its own shape. */
+@media (max-width: 640px) {
+  .welcome-video-section .welcome-media.welcome-video.welcome-video { height: auto; aspect-ratio: 1696 / 956; overflow: hidden; border-radius: 16px; }
+}
+
+/* ===== Steps ("Search. Compare. Connect. Quote."): no outer card =====
+   The section sits straight on the page; circles are brand blue with
+   white text; the big step numbers are solid black. */
+html body .steps-section.steps-section.steps-section,
+html body .steps-section.steps-section[data-tint] {
+  background: transparent !important; background-image: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 0 !important; box-shadow: none !important;
+}
+html body .steps-section.steps-section .dot-field { display: none !important; }
+html body .steps-section .step .step-circle.step-circle {
+  background: linear-gradient(150deg, #1d74bd 0%, #0d4779 100%) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, .22) !important;
+  box-shadow: 0 18px 36px -16px rgba(13, 71, 121, .55) !important;
+}
+html body .steps-section .step .step-circle h3 { color: #fff !important; }
+html body .steps-section .step .step-circle p { color: #d6e7f8 !important; }
+html body .steps-section .step:nth-child(n) > span {
+  color: #0b0f14; -webkit-text-stroke: 0; background: none;
+}
+/* Phones: the steps sat in one white box; keep it clear too. */
+@media (max-width: 640px) {
+  html body .steps-section.steps-section .steps-grid.steps-grid { background: transparent !important; box-shadow: none !important; }
+}
+@media (max-width: 640px) {
+  html body .steps-section.steps-section .steps-grid.steps-grid { gap: 12px; padding: 0; }
+  html body .steps-section .steps-grid > .step.step { padding: 0 !important; border: 0 !important; }
+  html body .steps-section .step .step-circle.step-circle { height: 100%; padding: 18px 12px; border-radius: 18px !important; }
+}
+
+/* ===== Phones: product videos show one card at a time; swipe for the next ===== */
+@media (max-width: 640px) {
+  html body section:has(> .video-grid) .video-grid.video-grid {
+    display: flex; gap: 12px; margin-inline: -16px; padding: 4px 16px 12px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px;
+    overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  html body section:has(> .video-grid) .video-grid > .video-card.video-card {
+    flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always;
+  }
+}
+
+/* ===== Phones: Why OPRL, short and quiet =====
+   Empty upload slot hidden (a real photo still shows, shorter); smaller
+   type; the three points become one list with thin dividers. */
+@media (max-width: 640px) {
+  html body .why-panel.why-panel.why-panel { padding: 24px 20px; border-radius: 24px; }
+  .why-panel .why-top { gap: 16px; }
+  .why-panel .panel-head h2 { font-size: 24px; line-height: 1.2; margin-bottom: 10px; }
+  .why-panel .panel-head > p { font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
+  .why-panel .home-image-slot.is-placeholder { display: none; }
+  .why-panel .home-image-slot.is-filled { max-height: 180px; border-radius: 16px; overflow: hidden; }
+  html body .why-panel .why-list.why-list {
+    margin-top: 18px; gap: 0; padding: 4px 16px;
+    background: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .9); border-radius: 18px;
+  }
+  html body .why-panel .why-list > div:not(.hero-image):nth-child(n) {
+    display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; align-items: start;
+    padding: 14px 0; background: none !important; border: 0 !important; border-radius: 0;
+    box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; transform: none;
+  }
+  html body .why-panel .why-list > div:not(.hero-image) + div { border-top: 1px solid rgba(13, 71, 121, .08) !important; }
+  .why-panel .why-list > div > span { grid-row: span 2; width: 28px; height: 28px; font-size: 11px; display: grid; place-items: center; }
+  .why-panel .why-list h3 { margin: 0 0 2px; font-size: 15px; }
+  .why-panel .why-list p { margin: 0; font-size: 13px; line-height: 1.5; }
+}
+@media (max-width: 640px) {
+  html body section:has(> .video-grid) .video-grid.video-grid { gap: 32px; }
+  html body .why-panel.why-panel.why-panel .why-list.why-list:nth-child(n) {
+    margin: 18px 0 0 !important; padding: 4px 16px !important; gap: 0 !important;
+    background: rgba(255, 255, 255, .62) !important; border: 1px solid rgba(255, 255, 255, .95) !important;
+    border-radius: 18px !important; box-shadow: 0 10px 28px -18px rgba(13, 71, 121, .3) !important;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  html body .why-panel.why-panel.why-panel .why-list > div:not(.hero-image):nth-child(n) {
+    margin: 0 !important; padding: 14px 0 !important; background: none !important; border: 0 !important;
+    border-radius: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html body .why-panel.why-panel.why-panel .why-list > div:not(.hero-image) + div { border-top: 1px solid rgba(13, 71, 121, .08) !important; }
+}
+
+/* Hero copy changes with each carousel slide: hold a steady height so the
+   search box below doesn't jump, and bring the new subtitle in sooner. */
+.home-hero h1 { min-height: 2lh; }
+.home-hero .hero-center > p { min-height: 3lh; }
+.hero-rise.hero-swap { animation-delay: .45s; }
+@media (max-width: 640px) {
+  .home-hero h1 { min-height: 3lh; }
+  .home-hero .hero-center > p { min-height: 4lh; }
+}
+
+/* =====================================================================
+   Open layout, built on the golden ratio (φ ≈ 1.618)
+   Spacing steps are Fibonacci numbers (each ≈ the one before × φ):
+   8 · 13 · 21 · 34 · 55 · 89 · 144. Column splits are 38.2 / 61.8.
+   Sections sit on the page background; only clickable things are cards.
+   ===================================================================== */
+:root {
+  --phi: 1.618;
+  --g-8: 8px; --g-13: 13px; --g-21: 21px; --g-34: 34px; --g-55: 55px; --g-89: 89px; --g-144: 144px;
+  --g-section: var(--g-89);
+}
+@media (max-width: 900px) { :root { --g-section: var(--g-55); } }
+@media (max-width: 640px) { :root { --g-section: var(--g-34); } }
+
+/* Open sections: no box, Fibonacci rhythm, heading 34px above content. */
+html body .open-section.open-section {
+  margin-block: 0; padding: var(--g-section) 0 0;
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.open-section .section-head, .watch-band .section-head { margin-bottom: var(--g-34); }
+.open-section .dot-field { display: none; }
+
+/* 3. Welcome video: edge to edge. Band height = width ÷ φ² (38.2%),
+   the video centred on its own edge colour. */
+html body .welcome-video-section.open-band {
+  margin: var(--g-section) 0 0; padding: 0;
+}
+html body .welcome-video-section.open-band .welcome-media.welcome-video.welcome-video {
+  width: 100%; height: min(38.2vw, 610px); margin: 0;
+  background: #020c1f; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+}
+html body .welcome-video-section.open-band .welcome-video video {
+  width: 100%; height: 100%; object-fit: contain; border-radius: 0;
+}
+@media (max-width: 640px) {
+  html body .welcome-video-section.open-band .welcome-media.welcome-video.welcome-video { height: auto; aspect-ratio: 1696 / 956; }
+}
+
+/* 4. Categories: tiles straight on the background, 21px gutters. */
+.open-section .category-mosaic { gap: var(--g-21); }
+
+/* 6. Featured products: one sideways shelf. 3 cards + 0.618 of the next
+   show on desktop (the part-card hints that it scrolls); card picture
+   is a golden rectangle (1.618 : 1). */
+.shelf-track {
+  display: flex; gap: var(--g-21); overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none; padding: var(--g-8) 2px var(--g-21);
+}
+.shelf-track::-webkit-scrollbar { display: none; }
+.shelf-track:focus-visible { outline: 2px solid var(--logo, #0d4779); outline-offset: 4px; border-radius: 12px; }
+html body .shelf-track > .shelf-card.shelf-card {
+  flex: 0 0 calc((100% - 3 * var(--g-21)) / 3.618); min-width: 0;
+  scroll-snap-align: start; display: flex; flex-direction: column;
+  background: #fff; border-radius: var(--g-21); overflow: hidden;
+}
+.shelf-visual { display: block; aspect-ratio: 1.618 / 1; background: #fff; border-bottom: 1px solid #eef3f8; }
+.shelf-visual img { width: 100%; height: 100%; object-fit: contain; padding: var(--g-13); transition: transform .35s ease; }
+.shelf-card:hover .shelf-visual img { transform: scale(1.04); }
+.shelf-body { display: flex; flex-direction: column; gap: var(--g-8); flex: 1; padding: var(--g-21); }
+.shelf-cat { color: var(--logo, #0d4779); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.shelf-name {
+  color: var(--heading); font-size: 15px; font-weight: 700; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em;
+}
+.shelf-name:hover { color: var(--logo, #0d4779); }
+.shelf-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--g-13); margin-top: auto; padding-top: var(--g-13); }
+.shelf-price { color: var(--heading); font-size: 13px; font-weight: 700; }
+.shelf-nav { display: flex; justify-content: flex-end; gap: var(--g-13); margin-top: var(--g-13); }
+@media (max-width: 900px) {
+  html body .shelf-track > .shelf-card.shelf-card { flex-basis: calc((100% - var(--g-21)) / 2.618); }
+}
+@media (max-width: 640px) {
+  html body .shelf-track > .shelf-card.shelf-card { flex-basis: 100%; scroll-snap-stop: always; }
+  .shelf-track { gap: var(--g-34); }
+  .shelf-nav { justify-content: center; }
+}
+
+/* 7. Watch: product videos + live sessions in one dark, full-width band. */
+.watch-band {
+  margin-top: var(--g-section); padding: var(--g-89) 0;
+  background: linear-gradient(160deg, #0d3b66 0%, #08213d 46%, #050d18 100%);
+  color: #c9d9ea;
+}
+.watch-band h2, .watch-band h3 { color: #fff; }
+.watch-band .eyebrow { color: #9ec9f0; }
+.watch-band .eyebrow span { background: #9ec9f0; }
+.watch-band .video-grid { gap: var(--g-21); }
+html body main .watch-band .video-card.video-card:nth-child(n) {
+  background: rgba(255, 255, 255, .05) !important;
+  border: 1px solid rgba(158, 201, 240, .22) !important;
+  box-shadow: 0 21px 34px -21px rgba(0, 0, 0, .6) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html body main .watch-band .video-card.video-card:nth-child(n):hover { border-color: #9ec9f0 !important; background: rgba(255, 255, 255, .08) !important; }
+.watch-band .video-card span, .watch-band .video-card span b { color: #fff; }
+.watch-band .video-card span svg { color: #9ec9f0; }
+/* Live: copy 38.2%, player 61.8%, below a hairline. */
+.watch-band .live-video {
+  grid-template-columns: minmax(0, 38.2fr) minmax(0, 61.8fr); gap: var(--g-55);
+  margin-top: var(--g-89); padding-top: var(--g-55); border-top: 1px solid rgba(255, 255, 255, .1);
+}
+.watch-band .live-video-copy p { color: #c9d9ea; }
+.watch-band .live-video .button-outline { color: #fff; border-color: rgba(255, 255, 255, .45); background: transparent; }
+.watch-band .live-video .button-outline:hover { background: rgba(255, 255, 255, .1); border-color: #fff; }
+.watch-band .live-player { max-width: none; box-shadow: 0 34px 55px -34px rgba(0, 0, 0, .7); }
+.watch-band .live-player-empty { color: #9ec9f0; background: rgba(255, 255, 255, .04); border-color: rgba(158, 201, 240, .3); }
+.watch-band .live-player-empty strong { color: #fff; }
+.watch-band .live-player-empty span { color: #9db4cc; }
+@media (max-width: 900px) {
+  .watch-band { padding: var(--g-55) 0; }
+  .watch-band .live-video { grid-template-columns: 1fr; gap: var(--g-34); margin-top: var(--g-55); padding-top: var(--g-34); }
+}
+@media (max-width: 640px) {
+  .watch-band { padding: var(--g-55) 0; }
+  .watch-band .section-head, .watch-band .section-head > div { text-align: center; justify-content: center; }
+  .watch-band .section-head .eyebrow { justify-content: center; }
+  html body .watch-band .video-grid.video-grid {
+    display: flex; gap: var(--g-34); margin: 0; padding: 4px 0 var(--g-13);
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  html body .watch-band .video-grid > .video-card.video-card { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+}
+
+/* 8. Reviews: big rating on 38.2%, scrolling reviews on 61.8%. */
+html body .review-open.review-open {
+  display: grid; grid-template-columns: minmax(0, 38.2fr) minmax(0, 61.8fr);
+  gap: var(--g-55); align-items: center; padding-bottom: var(--g-section);
+}
+.review-open .callout-head { display: block; margin: 0; }
+.review-open .rating-big {
+  color: var(--heading); font-size: var(--g-89); font-weight: 800; line-height: 1; letter-spacing: -.04em;
+  margin-bottom: var(--g-13);
+}
+.review-open .rating-big small { margin-left: 4px; color: var(--muted); font-size: var(--g-34); font-weight: 700; letter-spacing: 0; }
+.review-open .callout-head h2 { margin: var(--g-13) 0 var(--g-8); }
+.review-open .callout-head p { margin: 0 0 var(--g-21); }
+.review-open .callout-head .button { align-self: flex-start; }
+.review-open .review-slider { min-width: 0; }
+@media (max-width: 900px) {
+  html body .review-open.review-open { grid-template-columns: 1fr; gap: var(--g-34); }
+  .review-open .callout-head { text-align: center; }
+  .review-open .callout-head .eyebrow { justify-content: center; }
+}
+@media (max-width: 640px) {
+  .review-open .rating-big { font-size: var(--g-55); }
+  .review-open .rating-big small { font-size: var(--g-21); }
+}
+/* The site makes every main > section transparent (with !important); the
+   Watch band needs its dark gradient back. */
+html body main > section.watch-band.watch-band {
+  background: linear-gradient(160deg, #0d3b66 0%, #08213d 46%, #050d18 100%) !important;
+}
+.review-open .rating-big small { display: inline; }
+html body .review-open .callout-head .rating-big.rating-big { display: flex; flex-direction: row; align-items: baseline; gap: 4px; }
+html body .review-open .callout-head .rating-big.rating-big small { display: inline; margin: 0; }
+@media (max-width: 900px) {
+  html body .review-open .callout-head .rating-big.rating-big { justify-content: center; }
+}
+/* Shelf: the picture box keeps its 1.618 : 1 shape whatever the photo's
+   size (a tall photo had stretched it, and the whole row with it). */
+html body .shelf-card .shelf-visual {
+  position: relative; flex: none; min-height: 0; overflow: hidden; aspect-ratio: 1.618 / 1;
+}
+html body .shelf-card .shelf-visual img {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: contain;
+}
+html body .shelf-track { align-items: stretch; }
+/* Shelf: exactly 4 whole cards on desktop (2 on tablet, 1 on phone);
+   cards are plain white with only the thin blue border, no shadows or tints. */
+html body .shelf-track > .shelf-card.shelf-card { flex-basis: calc((100% - 3 * var(--g-21)) / 4); }
+@media (max-width: 900px) { html body .shelf-track > .shelf-card.shelf-card { flex-basis: calc((100% - var(--g-21)) / 2); } }
+@media (max-width: 640px) { html body .shelf-track > .shelf-card.shelf-card { flex-basis: 100%; } }
+html body .shelf-track > .shelf-card.shelf-card:nth-child(n),
+html body .shelf-track > .shelf-card.shelf-card:nth-child(n):hover {
+  background: #fff !important; background-image: none !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  transform: none;
+}
+html body .shelf-card :is(.shelf-visual, .shelf-body) { background: #fff !important; background-image: none !important; box-shadow: none !important; }
+html body .shelf-card .shelf-visual { border-bottom: 1px solid #eef3f8; }
+html body .shelf-card .shelf-body::before, html body .shelf-card .shelf-body::after,
+html body .shelf-card.shelf-card::before, html body .shelf-card.shelf-card::after { content: none !important; }
+.shelf-track { padding-inline: 0; }
+/* Reviews: arrows sit below the row (right-aligned, like the products
+   shelf) instead of over the cards; cards are plain white, no shadows. */
+html body .review-open .review-slider { display: flex; flex-direction: column; gap: var(--g-13); }
+html body .review-open .review-slider .slider-arrows {
+  order: 2; position: static; inset: auto; justify-content: flex-end; gap: var(--g-13); pointer-events: auto;
+}
+html body .review-open .review-slider .slider-arrow:disabled { opacity: .35; }
+html body .review-open .review-slider .review-strip {
+  margin: 0; padding: 2px 0 var(--g-8); gap: var(--g-21);
+  background: none !important; box-shadow: none !important;
+}
+html body .review-open .review-slider .review-card { flex-basis: calc((100% - 2 * var(--g-21)) / 3); }
+html body .review-open .review-card.review-card:nth-child(n),
+html body .review-open .review-card.review-card:nth-child(n):hover {
+  background: #fff !important; background-image: none !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none;
+}
+html body .review-open .review-card::before, html body .review-open .review-card::after { content: none !important; }
+@media (max-width: 1080px) { html body .review-open .review-slider .review-card { flex-basis: calc((100% - var(--g-21)) / 2); } }
+@media (max-width: 640px) {
+  html body .review-open .review-slider .review-card { flex-basis: 100%; scroll-snap-stop: always; }
+  html body .review-open .review-slider .slider-arrows { justify-content: center; }
+}

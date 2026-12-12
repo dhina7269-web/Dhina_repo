@@ -9,7 +9,13 @@ export function PhotosPage() {
   meta("Photos", "Product photo gallery from Oprl Biosciences.");
   return (
     <main>
-      <PageIntro fx="lights" eyebrow="PHOTOS" title="Photos" body="" />
+      <PageIntro
+        fx="lights"
+        eyebrow="PHOTOS"
+        title="Photos"
+        body=""
+        banner={{ file: "/images/photos-hero.webp" }}
+      />
       <section className="wrap photo-gallery">
         {(photoData as [number, string, string][]).map(
           ([index, img, priceText], i) => {
