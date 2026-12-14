@@ -1088,7 +1088,10 @@ html body .why-section {
     position: relative;
     z-index: 2;
     isolation: isolate;
-    background: #EEF4FA !important;
+    background: linear-gradient(180deg, rgba(244, 248, 253, .92) 0%, #eef4fb 100%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.4) !important;
+    backdrop-filter: blur(20px) saturate(1.4) !important;
+    border-top: 1px solid rgba(255, 255, 255, .95) !important;
     border-radius: 0 !important; /* straight edges, full width */
     /* Hold: once Why OPRL is pinned and fully in view, it stays like that for
        this much more scrolling before the sheet reaches it and starts to cover. */
