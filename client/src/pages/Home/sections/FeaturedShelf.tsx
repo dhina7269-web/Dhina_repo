@@ -176,18 +176,42 @@ export function FeaturedShelf({
         {items.map(item => (
           <article className="product-card shelf-card" key={item.key}>
             <Link href={item.href} className="shelf-visual">
+              <span className="shelf-cat-badge">
+                <i aria-hidden="true" />
+                <span>{item.category}</span>
+              </span>
               <img src={item.image} alt={item.alt} loading="lazy" decoding="async" />
             </Link>
             <div className="shelf-body">
-              <span className="shelf-cat">{item.category}</span>
+              {(item.brand || item.sku) && (
+                <div className="shelf-meta">
+                  {item.brand && <span className="shelf-brand">{item.brand}</span>}
+                  {item.sku && <span className="shelf-sku">{item.sku}</span>}
+                </div>
+              )}
               <Link href={item.href} className="shelf-name">
                 {item.title}
               </Link>
+              {item.specs?.length > 0 && (
+                <div className="shelf-specs">
+                  {item.specs.slice(0, 2).map(([k, v]) => (
+                    <div className="shelf-spec" key={k}>
+                      <small>{k}</small>
+                      <b>{v}</b>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="shelf-foot">
                 <span className="shelf-price">{item.price}</span>
-                <Link className="button button-small shelf-quote" href={item.quoteHref}>
-                  Get quote
-                </Link>
+                <div className="shelf-actions">
+                  <Link className="button button-small shelf-details" href={item.href}>
+                    Specs
+                  </Link>
+                  <Link className="button button-small shelf-quote" href={item.quoteHref}>
+                    Get quote
+                  </Link>
+                </div>
               </div>
             </div>
           </article>

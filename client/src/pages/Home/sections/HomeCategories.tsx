@@ -39,7 +39,7 @@ export function HomeCategories() {
         {homeCategoryNames
           .map(n => cats.find(c => c.name === n))
           .filter((c): c is (typeof cats)[number] => !!c)
-          .map(c => {
+          .map((c, idx) => {
             const pick = categoryPhoto[c.name];
             const img =
               (pick &&
@@ -61,6 +61,9 @@ export function HomeCategories() {
             return (
               <Link className="mosaic-tile" href={catPath(c.name)} key={c.name}>
                 <span className="mosaic-image">
+                  <i className="mosaic-index" aria-hidden="true">
+                    {String(idx + 1).padStart(2, "0")}
+                  </i>
                   {img ? (
                     <>
                       <img
