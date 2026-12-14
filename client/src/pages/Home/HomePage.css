@@ -1701,3 +1701,88 @@ html body main .cta-band .cta-content.home-cta-card .button-light:hover {
     border-radius: 22px;
   }
 }
+
+/* 7. Open-canvas legibility & frosted cards over the #0f7eab cerulean background */
+html body main :is(.home-categories-section, .steps-section, .featured-open, .review-open) :is(h2, h2 .word) {
+  color: #fff !important;
+}
+html body main :is(.home-categories-section, .steps-section, .featured-open, .review-open) .eyebrow {
+  color: #c8f0ff;
+}
+html body main :is(.home-categories-section, .steps-section, .featured-open, .review-open) .eyebrow span {
+  background: #7dd3fc;
+}
+html body main :is(.home-categories-section, .featured-open) .pill-link {
+  color: #fff;
+  background: rgba(255, 255, 255, .16);
+  border-color: rgba(255, 255, 255, .38);
+}
+html body main :is(.home-categories-section, .featured-open) .pill-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .28);
+  border-color: rgba(255, 255, 255, .65);
+}
+html body main :is(.home-categories-section, .review-open) .button-outline {
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+  border-color: rgba(255, 255, 255, .55);
+}
+html body main :is(.home-categories-section, .review-open) .button-outline:hover {
+  color: #0d4779;
+  background: #fff;
+  border-color: #fff;
+}
+
+/* Steps section over cerulean blue */
+html body .steps-section .step:nth-child(n) > span {
+  color: rgba(255, 255, 255, .92) !important;
+}
+html body .steps-section .steps-line {
+  background: rgba(255, 255, 255, .42);
+}
+html body .steps-section .step .step-circle.step-circle {
+  background: rgba(255, 255, 255, .93) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, .98) !important;
+  box-shadow: 0 18px 36px -16px rgba(4, 34, 54, .45) !important;
+}
+html body .steps-section .step .step-circle h3 { color: #0a2a47 !important; }
+html body .steps-section .step .step-circle p { color: #374151 !important; }
+
+/* Reviews heading & count on cerulean blue */
+html body .review-open .rating-big,
+html body .review-open .rating-big .m-count-wrap,
+html body .review-open .rating-big span {
+  color: #fff !important;
+}
+html body .review-open .rating-big small,
+html body .review-open .callout-head p {
+  color: #d6f1ff !important;
+}
+
+/* Crisp frosted white cards & navigation arrows against cerulean blue */
+html body .why-panel.why-panel.why-panel,
+html body .home-categories-section .mosaic-tile.mosaic-tile,
+html body .shelf-track > .shelf-card.shelf-card:nth-child(n),
+html body .review-open .review-card.review-card:nth-child(n),
+html body .home-all-categories {
+  background: rgba(255, 255, 255, .92) !important;
+  border: 1px solid rgba(255, 255, 255, .96) !important;
+  box-shadow: 0 16px 34px -18px rgba(4, 34, 54, .42) !important;
+}
+html body .review-open .review-card.review-more:nth-child(n) {
+  background: rgba(255, 255, 255, .86) !important;
+  border: 1px dashed rgba(13, 71, 121, .35) !important;
+}
+html body :is(.shelf, .review-open) .slider-arrow {
+  background: rgba(255, 255, 255, .92);
+  color: #0a2a47;
+  border-color: rgba(255, 255, 255, .96);
+  box-shadow: 0 8px 20px -10px rgba(4, 34, 54, .4);
+}
+html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
+  color: #fff;
+  background: var(--quote, #d96b27);
+  border-color: var(--quote, #d96b27);
+}

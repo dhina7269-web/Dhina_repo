@@ -1469,33 +1469,50 @@ html body :is(
 }
 
 /* =====================================================================
-   Site background: keep body transparent so fixed body::before (ambient
-   biotech light blooms) and body::after (fine lab grid) are visible!
+   Site background: cerulean teal-blue (#0f7eab / #117caa / #0973a3)
+   sampled from the reference, with crisp contrast for open-canvas text.
    ===================================================================== */
-html { background: #e8f1fa !important; }
+html { background: #0b6f9a !important; }
 html body { background: transparent !important; }
 html body::before {
   background:
-    radial-gradient(52vw 48vw at 8% 14%, rgba(56, 189, 248, .28) 0%, rgba(29, 116, 189, .12) 48%, transparent 74%),
-    radial-gradient(46vw 46vw at 92% 28%, rgba(20, 184, 166, .22) 0%, transparent 72%),
-    radial-gradient(50vw 48vw at 64% 88%, rgba(37, 99, 235, .20) 0%, transparent 74%),
-    radial-gradient(40vw 40vw at 14% 78%, rgba(124, 111, 214, .16) 0%, transparent 72%),
-    radial-gradient(30vw 30vw at 84% 86%, rgba(217, 107, 39, .09) 0%, transparent 70%),
-    linear-gradient(170deg, #e7f0fb 0%, #f1f6fc 48%, #e4eef9 100%) !important;
+    radial-gradient(64vw 54vw at 14% 12%, rgba(28, 168, 212, .42) 0%, transparent 72%),
+    radial-gradient(52vw 48vw at 88% 28%, rgba(6, 90, 134, .46) 0%, transparent 72%),
+    radial-gradient(56vw 52vw at 60% 88%, rgba(18, 142, 184, .34) 0%, transparent 74%),
+    linear-gradient(170deg, #1388b8 0%, #0f7eab 45%, #0973a3 100%) !important;
 }
 html body::after {
   background-image:
-    linear-gradient(rgba(13, 71, 121, .048) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(13, 71, 121, .048) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 @media (max-width: 640px) {
   html body::before {
     background:
-      radial-gradient(110% 42% at 10% 8%, rgba(56, 189, 248, .26) 0%, transparent 70%),
-      radial-gradient(85vw 85vw at 95% 42%, rgba(20, 184, 166, .20) 0%, transparent 70%),
-      radial-gradient(90vw 85vw at 20% 82%, rgba(59, 130, 246, .18) 0%, transparent 72%),
-      linear-gradient(170deg, #e7f0fb 0%, #f1f6fc 50%, #e4eef9 100%) !important;
+      radial-gradient(110% 42% at 14% 8%, rgba(28, 168, 212, .38) 0%, transparent 70%),
+      radial-gradient(85vw 85vw at 92% 45%, rgba(6, 90, 134, .42) 0%, transparent 70%),
+      linear-gradient(170deg, #1388b8 0%, #0f7eab 48%, #0973a3 100%) !important;
   }
   html body::after { background-size: 32px 32px; }
 }
+
+/* Keep scrolled header and non-hero page banners bright frosted white,
+   and keep bare-background text crisp white across cerulean-blue pages. */
+html body .header.scrolled::before {
+  background-color: rgba(255, 255, 255, .88) !important;
+}
+html body .page-intro:not(:has(+ .about-lead)) {
+  background: rgba(255, 255, 255, .90) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+html body :is(.results-count, .all-categories h2, .pagination, .breadcrumbs, .not-found, .not-found h1) {
+  color: #fff;
+}
+html body .breadcrumbs a { color: #d8f3ff; }
+html body .breadcrumbs a:hover { color: #fff; }
+html body .results-count span { color: #9ee3ff; }
+html body :is(.section-soft, .gst-certificate-head, .about-grid-head) h2 { color: #fff !important; }
+html body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow { color: #c8f0ff; }
+html body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow span { background: #7dd3fc; }
