@@ -1630,11 +1630,22 @@ html body .shelf-card .shelf-body {
   box-shadow: 0 10px 22px -10px rgba(217, 107, 39, .68) !important;
 }
 
-/* 5. Harmonized deep biotech navy (#061830) for all dark video bands */
+/* 5. Harmonized deep biotech navy (#061830) for all dark video bands,
+   and match after-why-video's exact width & corner radius to .why-panel. */
 .after-why-video-media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border-radius: 32px;
   background: #061830;
-  border: 1px solid rgba(158, 201, 240, .20);
+  border: 1px solid rgba(158, 201, 240, .24);
   box-shadow: 0 24px 60px -24px rgba(6, 24, 48, .55), 0 0 48px -18px rgba(56, 189, 248, .22);
+}
+@media (max-width: 720px) {
+  .after-why-video-media { border-radius: 24px; }
+}
+@media (max-width: 640px) {
+  .after-why-video-media { border-radius: 16px; }
 }
 html body .welcome-video-section.open-band .welcome-media.welcome-video.welcome-video,
 html body .welcome-video-section.open-band .welcome-video video {

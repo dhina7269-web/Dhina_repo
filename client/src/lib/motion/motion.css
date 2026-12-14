@@ -1088,7 +1088,7 @@ html body .why-section {
     position: relative;
     z-index: 2;
     isolation: isolate;
-    background: linear-gradient(180deg, rgba(17, 124, 170, .94) 0%, rgba(9, 115, 163, .97) 100%) !important;
+    background: linear-gradient(165deg, rgba(22, 146, 190, .92) 0%, rgba(15, 118, 162, .95) 55%, rgba(8, 82, 120, .97) 100%) !important;
     -webkit-backdrop-filter: blur(22px) saturate(1.4) !important;
     backdrop-filter: blur(22px) saturate(1.4) !important;
     border-top: 1px solid rgba(178, 232, 255, .38) !important;
