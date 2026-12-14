@@ -144,11 +144,6 @@ export function HomePage() {
       <HomeIntro />
       <div className="m-scroll-progress" aria-hidden="true" />
       <main>
-        {/* Hero, facts and Why OPRL pin together as one frame (bottom-aligned once
-            Why OPRL is fully visible); Browse by category then slides over it. */}
-        <div className="why-cat-stack">
-        <div className="home-pin">
-          <div className="why-dim" aria-hidden="true" />
         <section className="hero home-hero">
           <HeroCarousel onChange={handleSlideChange} />
           <MoleculeField />
@@ -195,48 +190,144 @@ export function HomePage() {
             );
           })}
         </section>
+        <div className="why-expand-stage">
           <section className="section why-section">
             <div className="wrap">
               <div className="why-panel" data-tint="sky">
                 <DotField variant="panel" ambient />
+                <div className="why-expand-media" aria-hidden="true">
+                  <img
+                    src={homeImageSlots.whyOprlShowcase.src || homeImageSlots.whyOprlShowcase.targetPath}
+                    alt=""
+                    decoding="async"
+                  />
+                </div>
             <div className="why-top">
               <div className="panel-head">
                 <div className="eyebrow">
                   <span />
-                  WHY OPRL
+                  CHENNAI · INDIA · EST. 2012
                 </div>
-                <h2 className="scroll-words">
-                  <Words text="Built around your" />
-                  <br />
-                  <Words text="laboratory needs." start={3} />
-                </h2>
-                <p>
-                  Oprl Biosciences supplies research and laboratory products to
-                  institutional buyers. The catalogue brings together teaching
-                  kits, assay kits, reagents and lab equipment.
+                <h1 key={`h-${slide}`} className={sweepOnce && !reduced ? "is-sweeping" : undefined}>
+                  <Words text={copy.title} />{" "}
+                  <em>
+                    <Words text={copy.em} start={titleWords} />
+                  </em>
+                </h1>
+                <p key={`p-${slide}`} className={`hero-rise${slide ? " hero-swap" : ""}`}>
+                  {copy.subtitle}
                 </p>
-                <Link className="text-link" href="/about">
-                  About the company <ArrowRight size={16} />
-                </Link>
-              </div>
-              <div className="why-showcase-wrap">
-                <ImagePlaceholderSlot slot={homeImageSlots.whyOprlShowcase} />
-                <div className="why-trust-pill">
-                  <ShieldCheck size={14} aria-hidden="true" />
-                  <span>IndiaMART TrustSeal Verified · Est. 2012</span>
+                <div className="hero-rise hero-rise-2">
+                  <SearchHero />
+                  <div className="hero-quick-links" aria-label="Popular product categories">
+                    {HERO_QUICK_CATEGORIES.map(([catName, label]) => (
+                      <Link key={catName} href={catPath(catName)} className="hero-quick-pill">
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <div className="hero-note hero-rise hero-rise-3">
+                  <FlaskConical size={15} /> Browse the catalogue. Ask us for a
+                  quote.
                 </div>
               </div>
-            </div>
-            <div className="why-list">
-              <div>
-                <span aria-hidden="true">
-                  <Layers size={19} strokeWidth={2} />
-                </span>
-                <b>Product range</b>
-                <p>
-                  46 categories, from molecular biology to electrophoresis
-                  equipment.
-                </p>
+            </section>
+            <section className="facts wrap home-facts">
+              {facts.map((f, i) => {
+                const Icon = FACT_ICONS[i % FACT_ICONS.length];
+                return (
+                  <div className="fact" key={f}>
+                    <span aria-hidden="true">
+                      <Icon size={17} strokeWidth={2.1} />
+                    </span>
+                    <FactValue label={f} />
+                  </div>
+                );
+              })}
+            </section>
+            <section className="section why-section">
+              <div className="wrap">
+                <div className="why-panel" data-tint="sky">
+                  <DotField variant="panel" ambient />
+                  <div className="why-top">
+                    <div className="panel-head">
+                      <div className="eyebrow">
+                        <span />
+                        WHY OPRL
+                      </div>
+                      <h2 className="scroll-words">
+                        <Words text="Built around your" />
+                        <br />
+                        <Words text="laboratory needs." start={3} />
+                      </h2>
+                      <p>
+                        Oprl Biosciences supplies research and laboratory products to
+                        institutional buyers. The catalogue brings together teaching
+                        kits, assay kits, reagents and lab equipment.
+                      </p>
+                      <Link className="text-link" href="/about">
+                        About the company <ArrowRight size={16} />
+                      </Link>
+                    </div>
+                    <div className="why-showcase-wrap">
+                      <ImagePlaceholderSlot slot={homeImageSlots.whyOprlShowcase} />
+                      <div className="why-trust-pill">
+                        <ShieldCheck size={14} aria-hidden="true" />
+                        <span>IndiaMART TrustSeal Verified · Est. 2012</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="why-list">
+                    <div>
+                      <span aria-hidden="true">
+                        <Layers size={19} strokeWidth={2} />
+                      </span>
+                      <b>Product range</b>
+                      <p>
+                        46 categories, from molecular biology to electrophoresis
+                        equipment.
+                      </p>
+                    </div>
+                    <div>
+                      <span aria-hidden="true">
+                        <Award size={19} strokeWidth={2} />
+                      </span>
+                      <b>Made in India</b>
+                      <p>
+                        Country of origin is shown in product data where supplied.
+                      </p>
+                    </div>
+                    <div>
+                      <span aria-hidden="true">
+                        <FileText size={19} strokeWidth={2} />
+                      </span>
+                      <b>Quote-led supply</b>
+                      <p>
+                        Share the product and requirements to request a quotation.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+            {/* Video after Why OPRL: part of the pinned frame, so the category
+              sheet only slides over once this video is fully on screen. */}
+            <section className="after-why-video" aria-label="Oprl Biosciences film">
+              <div className="wrap">
+                <video
+                  className="after-why-video-media"
+                  src="/videos/home-after-why.mp4"
+                  autoPlay={
+                    typeof window === "undefined" ||
+                    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                  }
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  aria-label="Oprl Biosciences film"
+                />
               </div>
               <div>
                 <span aria-hidden="true">
@@ -260,8 +351,11 @@ export function HomePage() {
               </div>
             </div>
           </section>
-          {/* Video after Why OPRL: part of the pinned frame, so the category
-              sheet only slides over once this video is fully on screen. */}
+        </div>
+        {/* Video after Why OPRL pins until Browse by category slides over it. */}
+        <div className="why-cat-stack">
+        <div className="home-pin">
+          <div className="why-dim" aria-hidden="true" />
           <section className="after-why-video" aria-label="Oprl Biosciences film">
             <div className="wrap">
               <video

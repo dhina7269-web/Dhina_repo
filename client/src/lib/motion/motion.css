@@ -1044,10 +1044,21 @@ html body .why-section {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .why-expand-stage {
+    padding-bottom: 0 !important;
+  }
+  .why-expand-stage > .why-section {
+    position: relative;
+    top: auto;
+  }
+  .why-expand-media {
+    display: none !important;
+  }
   .why-cat-stack .home-pin {
     position: relative;
     top: auto;
   }
+
   .why-cat-stack .why-dim {
     display: none;
   }
@@ -1055,7 +1066,49 @@ html body .why-section {
 
 @media (prefers-reduced-motion: no-preference) {
 
-  /* Hero + facts + Why OPRL (.home-pin) and Browse by category share .why-cat-stack,
+  /* Why OPRL scroll expansion stage: pins Why OPRL while card details fade out
+     and the lab showcase photo expands to fill the entire card before the video enters. */
+  html.js-motion body .why-expand-stage {
+    position: relative;
+    overflow: visible;
+    padding-bottom: var(--why-expand-runway, 0px);
+  }
+
+  html.js-motion body .why-expand-stage > .why-section {
+    position: sticky;
+    top: var(--why-stage-top, 88px);
+    z-index: 1;
+  }
+
+  html.js-motion body .why-panel > .why-expand-media {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  html.js-motion body .why-panel > .why-expand-media > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform-origin: center center;
+    transform: scale(1.06);
+  }
+
+  html.js-motion body .why-panel .panel-head,
+  html.js-motion body .why-panel .why-list {
+    transform-origin: center top;
+  }
+
+  html.js-motion body .why-panel.is-why-expanded .panel-head {
+    pointer-events: none;
+  }
+
+  /* After-Why video (.home-pin) and Browse by category share .why-cat-stack,
      so the pin ends cleanly once Categories has slid over (no blank scroll space). */
   html.js-motion body .why-cat-stack {
     position: relative;
@@ -1066,7 +1119,7 @@ html body .why-section {
      Why OPRL is fully visible, with the hero and facts still above it, and nothing
      inside it moves while it is pinned. --why-sticky-top is set by useHomeScrollEffects
      (screen height - frame height - a small gap, so it is negative). */
-  html.js-motion body .why-cat-stack > .home-pin {
+  html.js-motion body .why-cat-stack>.home-pin {
     position: sticky;
     top: var(--why-sticky-top, 0px);
     z-index: 1;
@@ -1074,7 +1127,7 @@ html body .why-section {
   }
 
   /* Soft shade over the pinned frame that deepens as the sheet covers it */
-  html.js-motion body .home-pin > .why-dim {
+  html.js-motion body .home-pin>.why-dim {
     position: absolute;
     inset: 0;
     z-index: 50;
@@ -1084,7 +1137,7 @@ html body .why-section {
   }
 
   /* Browse by category slides over the pinned Why OPRL card as a solid sheet */
-  html.js-motion body .why-cat-stack > .home-categories-section.home-categories-section {
+  html.js-motion body .why-cat-stack>.home-categories-section.home-categories-section {
     position: relative;
     z-index: 2;
     isolation: isolate;
@@ -1092,7 +1145,8 @@ html body .why-section {
     -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
     backdrop-filter: blur(24px) saturate(160%) !important;
     border-top: 1px solid rgba(255, 255, 255, .98) !important;
-    border-radius: 0 !important; /* straight edges, full width */
+    border-radius: 0 !important;
+    /* straight edges, full width */
     /* Hold: once Why OPRL is pinned and fully in view, it stays like that for
        this much more scrolling before the sheet reaches it and starts to cover. */
     margin-top: 30svh;
@@ -1101,7 +1155,7 @@ html body .why-section {
   }
 
   @media (max-width: 640px) {
-    html.js-motion body .why-cat-stack > .home-categories-section.home-categories-section {
+    html.js-motion body .why-cat-stack>.home-categories-section.home-categories-section {
       margin-top: 22svh;
       box-shadow: 0 -14px 34px -10px rgba(9, 28, 52, 0.18) !important;
     }

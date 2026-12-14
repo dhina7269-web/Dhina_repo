@@ -44,11 +44,19 @@ export function useHomeScrollEffects() {
     const hcSlides = main.querySelector<HTMLElement>(".home-hero .hc-slides");
     const heroCenter = main.querySelector<HTMLElement>(".home-hero .hero-center");
 
-    // Why OPRL sticky pin + Browse by category slide-over targets
-    const whyCatStack = main.querySelector<HTMLElement>(".why-cat-stack");
-    const whySection = whyCatStack?.querySelector<HTMLElement>(".why-section") ?? null;
+    // Why OPRL scroll expansion targets (pins before the video & category stack)
+    const whyStage = main.querySelector<HTMLElement>(".why-expand-stage");
+    const whySection = main.querySelector<HTMLElement>(".why-section");
     const whyPanel = whySection?.querySelector<HTMLElement>(".why-panel") ?? null;
-    // Hero + facts + Why OPRL pin together as one frame (.home-pin)
+    const whyExpandMedia = whyPanel?.querySelector<HTMLElement>(":scope > .why-expand-media") ?? null;
+    const whyExpandImg = whyExpandMedia?.querySelector<HTMLImageElement>(":scope > img") ?? null;
+    const whyPanelHead = whyPanel?.querySelector<HTMLElement>(".panel-head") ?? null;
+    const whyTrustPill = whyPanel?.querySelector<HTMLElement>(".why-trust-pill") ?? null;
+    const whyList = whyPanel?.querySelector<HTMLElement>(".why-list") ?? null;
+    const whySlot = whyPanel?.querySelector<HTMLElement>(".why-showcase-wrap .home-image-slot") ?? null;
+
+    // After-Why video sticky pin + Browse by category slide-over targets
+    const whyCatStack = main.querySelector<HTMLElement>(".why-cat-stack");
     const homePin = whyCatStack?.querySelector<HTMLElement>(".home-pin") ?? null;
     const whyDim = homePin?.querySelector<HTMLElement>(":scope > .why-dim") ?? null;
 
@@ -56,6 +64,13 @@ export function useHomeScrollEffects() {
     const hcSection = main.querySelector<HTMLElement>(".home-categories-section");
     const hcHead = hcSection?.querySelector<HTMLElement>(".hc-parallax-head") ?? null;
     const hcBody = hcSection?.querySelector<HTMLElement>(".hc-parallax-body") ?? null;
+
+    let stageTopY = 0;
+    let stageStickyTop = 88;
+    let stageAnimSpan = 460;
+    let panelRadius = 32;
+    let slotInsets = { top: 0, right: 0, bottom: 0, left: 0, radius: 20 };
+    let lastExpandP = -1;
 
     let whyH = 720;
     let whyStickyTop = 24;
@@ -111,20 +126,66 @@ export function useHomeScrollEffects() {
     const collect = () => {
       const y = window.scrollY;
       viewH = window.innerHeight || 900;
-      docMaxY = Math.max(1, document.documentElement.scrollHeight - viewH);
       isPhone = window.matchMedia("(max-width: 640px)").matches;
       isDesktopSteps = window.matchMedia("(min-width: 1081px)").matches;
 
       const heroEl = main.querySelector<HTMLElement>(".home-hero");
       if (heroEl) heroH = Math.max(320, heroEl.getBoundingClientRect().height);
 
+      // Measure Why OPRL expand stage first and update --why-expand-runway before
+      // measuring sections below it (hcSection, stepsSection, entries, docMaxY).
+      if (whyStage && whySection && whyPanel) {
+        const stageRect = whyStage.getBoundingClientRect();
+        const secRect = whySection.getBoundingClientRect();
+        const panelRect = whyPanel.getBoundingClientRect();
+        stageTopY = stageRect.top + y;
+
+        const panelOffsetTop = panelRect.top - secRect.top;
+        const panelH = Math.max(240, panelRect.height);
+        const secH = Math.max(260, secRect.height);
+
+        const desiredPanelTop = Math.round(
+          clamp(88 + (viewH - 108 - panelH) * 0.42, 84, 120)
+        );
+        stageStickyTop =
+          panelH + 104 <= viewH
+            ? Math.round(desiredPanelTop - panelOffsetTop)
+            : Math.round(
+                Math.min(desiredPanelTop - panelOffsetTop, viewH - panelOffsetTop - panelH - 16)
+              );
+        whyStage.style.setProperty("--why-stage-top", `${stageStickyTop}px`);
+
+        panelRadius = parseFloat(window.getComputedStyle(whyPanel).borderTopLeftRadius) || (isPhone ? 24 : 32);
+
+        if (whySlot) {
+          const slotRect = whySlot.getBoundingClientRect();
+          slotInsets = {
+            top: Math.max(0, Math.round(slotRect.top - panelRect.top)),
+            right: Math.max(0, Math.round(panelRect.right - slotRect.right)),
+            bottom: Math.max(0, Math.round(panelRect.bottom - slotRect.bottom)),
+            left: Math.max(0, Math.round(slotRect.left - panelRect.left)),
+            radius: parseFloat(window.getComputedStyle(whySlot).borderTopLeftRadius) || (isPhone ? 16 : 20),
+          };
+        }
+
+        stageAnimSpan = isPhone
+          ? Math.round(clamp(viewH * 0.46, 260, 380))
+          : Math.round(clamp(viewH * 0.56, 400, 560));
+        const gapBelowSec = Math.max(0, viewH - (stageStickyTop + secH));
+        const postHold = isPhone
+          ? Math.round(clamp(gapBelowSec + 20, 90, 180))
+          : Math.round(clamp(gapBelowSec + 28, 120, 240));
+        whyStage.style.setProperty("--why-expand-runway", `${stageAnimSpan + postHold}px`);
+      }
+
+      docMaxY = Math.max(1, document.documentElement.scrollHeight - viewH);
+
       if (homePin) {
-        // The whole first screen (hero + facts + Why OPRL) is one pinned frame.
-        // It is bottom-aligned: it stops the moment Why OPRL is fully on screen,
-        // so the hero and facts stay above it instead of scrolling away.
-        // (Why OPRL's own bottom padding leaves the breathing room under the card.)
         whyH = Math.max(320, homePin.offsetHeight || homePin.getBoundingClientRect().height);
-        whyStickyTop = Math.round(Math.min(0, viewH - whyH));
+        whyStickyTop =
+          whyH + 104 <= viewH
+            ? Math.round(clamp((viewH - whyH) * 0.48, 72, 108))
+            : Math.round(Math.min(0, viewH - whyH));
         homePin.style.setProperty("--why-sticky-top", `${whyStickyTop}px`);
       }
 
@@ -172,6 +233,7 @@ export function useHomeScrollEffects() {
       entries = next;
       document.documentElement.classList.toggle("has-scroll-steps", Boolean(stepsSection));
 
+      lastExpandP = -1;
       lastWhyP = -1;
       lastHcP = -1;
       lastSplitP = -1;
@@ -179,8 +241,91 @@ export function useHomeScrollEffects() {
       lastStepP = -1;
     };
 
-    // Why OPRL stays perfectly still while it is pinned and covered: no move,
-    // no scale, no fade. Only a soft shade deepens as the Categories sheet covers it.
+    // Scroll-driven Why OPRL photo takeover: details fade out cleanly as the showcase
+    // photo expands via GPU clip-path from its right slot to fill 100% of .why-panel.
+    const applyWhyExpand = (p: number) => {
+      if (!whyPanel || !whyExpandMedia || Math.abs(p - lastExpandP) <= 0.002) return;
+      lastExpandP = p;
+
+      if (p <= 0.002) {
+        whyPanel.classList.remove("is-why-expanded");
+        whyExpandMedia.style.willChange = "";
+        whyExpandMedia.style.opacity = "";
+        whyExpandMedia.style.clipPath = "";
+        if (whyExpandImg) {
+          whyExpandImg.style.willChange = "";
+          whyExpandImg.style.transform = "";
+        }
+        if (whyPanelHead) {
+          whyPanelHead.style.willChange = "";
+          whyPanelHead.style.opacity = "";
+          whyPanelHead.style.transform = "";
+        }
+        if (whyTrustPill) {
+          whyTrustPill.style.willChange = "";
+          whyTrustPill.style.opacity = "";
+        }
+        if (whyList) {
+          whyList.style.willChange = "";
+          whyList.style.opacity = "";
+          whyList.style.transform = "";
+        }
+        return;
+      }
+
+      whyPanel.classList.toggle("is-why-expanded", p > 0.35);
+
+      const detailT = clamp(p / 0.48, 0, 1);
+      const detailEase = 1 - (1 - detailT) * (1 - detailT);
+      const detailOp = detailT >= 0.999 ? 0 : r3(1 - detailEase);
+      const detailDy = r1(-12 * detailEase);
+
+      if (whyPanelHead) {
+        whyPanelHead.style.willChange = p < 0.5 ? "opacity, transform" : "";
+        whyPanelHead.style.opacity = String(detailOp);
+        whyPanelHead.style.transform =
+          detailOp <= 0.001 ? "translate3d(0, -12px, 0)" : `translate3d(0, ${detailDy}px, 0)`;
+      }
+      if (whyList) {
+        whyList.style.willChange = p < 0.5 ? "opacity, transform" : "";
+        whyList.style.opacity = String(detailOp);
+        whyList.style.transform =
+          detailOp <= 0.001 ? "translate3d(0, -12px, 0)" : `translate3d(0, ${detailDy}px, 0)`;
+      }
+      if (whyTrustPill) {
+        const pillT = clamp(p / 0.18, 0, 1);
+        whyTrustPill.style.willChange = pillT < 1 ? "opacity" : "";
+        whyTrustPill.style.opacity = String(r3(1 - pillT));
+      }
+
+      const mediaOp = r3(clamp(p / 0.12, 0, 1));
+      const expandRaw = clamp((p - 0.08) / 0.92, 0, 1);
+      const expandEase =
+        expandRaw < 0.5
+          ? 2 * expandRaw * expandRaw
+          : 1 - Math.pow(-2 * expandRaw + 2, 2) / 2;
+
+      const curTop = r1(slotInsets.top * (1 - expandEase));
+      const curRight = r1(slotInsets.right * (1 - expandEase));
+      const curBottom = r1(slotInsets.bottom * (1 - expandEase));
+      const curLeft = r1(slotInsets.left * (1 - expandEase));
+      const curRadius = r1(slotInsets.radius + (panelRadius - slotInsets.radius) * expandEase);
+
+      whyExpandMedia.style.willChange = p < 0.998 ? "opacity, clip-path" : "";
+      whyExpandMedia.style.opacity = String(mediaOp);
+      whyExpandMedia.style.clipPath =
+        expandRaw >= 0.998
+          ? `inset(0px 0px 0px 0px round ${panelRadius}px)`
+          : `inset(${curTop}px ${curRight}px ${curBottom}px ${curLeft}px round ${curRadius}px)`;
+
+      if (whyExpandImg) {
+        const imgScale = r3(1.06 - 0.06 * expandEase);
+        whyExpandImg.style.willChange = p < 0.998 ? "transform" : "";
+        whyExpandImg.style.transform = imgScale <= 1.001 ? "scale(1)" : `scale(${imgScale})`;
+      }
+    };
+
+    // After-Why video stays still while pinned and covered; a soft shade deepens underneath Categories.
     const applyWhyCover = (p: number) => {
       if (!whyDim || Math.abs(p - lastWhyP) <= 0.002) return;
       lastWhyP = p;
@@ -272,9 +417,16 @@ export function useHomeScrollEffects() {
       // Hero: no scroll motion. It stays exactly as laid out and scrolls away
       // with the page as one piece (no text lift/fade, no image drift).
 
-      // Why OPRL sticky pin + Browse by category sheet slide-over.
-      // coverP is 0 until the sheet's top edge actually reaches the pinned card's
-      // bottom edge, so nothing moves before Why OPRL is pinned.
+      // Why OPRL sticky pin + photo expansion before the video rises into view.
+      if (whyStage && whyPanel && whyExpandMedia) {
+        const pinStartY = stageTopY - stageStickyTop;
+        const rawExpand = clamp((y - pinStartY) / Math.max(1, stageAnimSpan), 0, 1);
+        applyWhyExpand(r3(rawExpand));
+      }
+
+      // After-Why video sticky pin + Browse by category sheet slide-over.
+      // coverP is 0 until the sheet's top edge actually reaches the pinned video's
+      // bottom edge, so nothing moves before the video is pinned.
       let coverP = -1;
       if (homePin && hcSection) {
         const pinBottom = whyStickyTop + whyH;
@@ -415,11 +567,39 @@ export function useHomeScrollEffects() {
         heroCenter.style.transform = "";
         heroCenter.style.opacity = "";
       }
+      if (whyStage) {
+        whyStage.style.removeProperty("--why-expand-runway");
+        whyStage.style.removeProperty("--why-stage-top");
+      }
       if (homePin) homePin.style.removeProperty("--why-sticky-top");
       if (whyPanel) {
+        whyPanel.classList.remove("is-why-expanded");
         whyPanel.style.willChange = "";
         whyPanel.style.transform = "";
         whyPanel.style.opacity = "";
+      }
+      if (whyExpandMedia) {
+        whyExpandMedia.style.willChange = "";
+        whyExpandMedia.style.opacity = "";
+        whyExpandMedia.style.clipPath = "";
+      }
+      if (whyExpandImg) {
+        whyExpandImg.style.willChange = "";
+        whyExpandImg.style.transform = "";
+      }
+      if (whyPanelHead) {
+        whyPanelHead.style.willChange = "";
+        whyPanelHead.style.opacity = "";
+        whyPanelHead.style.transform = "";
+      }
+      if (whyTrustPill) {
+        whyTrustPill.style.willChange = "";
+        whyTrustPill.style.opacity = "";
+      }
+      if (whyList) {
+        whyList.style.willChange = "";
+        whyList.style.opacity = "";
+        whyList.style.transform = "";
       }
       if (whyDim) {
         whyDim.style.willChange = "";
