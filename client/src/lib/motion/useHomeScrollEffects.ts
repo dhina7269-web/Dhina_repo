@@ -67,6 +67,7 @@ export function useHomeScrollEffects() {
 
     let stageTopY = 0;
     let stageStickyTop = 88;
+    let stagePreHold = 180;
     let stageAnimSpan = 460;
     let panelRadius = 32;
     let slotInsets = { top: 0, right: 0, bottom: 0, left: 0, radius: 20 };
@@ -168,14 +169,17 @@ export function useHomeScrollEffects() {
           };
         }
 
+        stagePreHold = isPhone
+          ? Math.round(clamp(viewH * 0.18, 100, 150))
+          : Math.round(clamp(viewH * 0.24, 150, 220));
         stageAnimSpan = isPhone
-          ? Math.round(clamp(viewH * 0.46, 260, 380))
-          : Math.round(clamp(viewH * 0.56, 400, 560));
+          ? Math.round(clamp(viewH * 0.44, 250, 360))
+          : Math.round(clamp(viewH * 0.52, 380, 520));
         const gapBelowSec = Math.max(0, viewH - (stageStickyTop + secH));
         const postHold = isPhone
           ? Math.round(clamp(gapBelowSec + 20, 40, 120))
           : Math.round(clamp(gapBelowSec + 24, 56, 150));
-        whyStage.style.setProperty("--why-expand-runway", `${stageAnimSpan + postHold}px`);
+        whyStage.style.setProperty("--why-expand-runway", `${stagePreHold + stageAnimSpan + postHold}px`);
       }
 
       docMaxY = Math.max(1, document.documentElement.scrollHeight - viewH);
@@ -417,10 +421,10 @@ export function useHomeScrollEffects() {
       // Hero: no scroll motion. It stays exactly as laid out and scrolls away
       // with the page as one piece (no text lift/fade, no image drift).
 
-      // Why OPRL sticky pin + photo expansion before the video rises into view.
+      // Why OPRL sticky pin + one-scroll reading hold + photo expansion before video rises into view.
       if (whyStage && whyPanel && whyExpandMedia) {
         const pinStartY = stageTopY - stageStickyTop;
-        const rawExpand = clamp((y - pinStartY) / Math.max(1, stageAnimSpan), 0, 1);
+        const rawExpand = clamp((y - (pinStartY + stagePreHold)) / Math.max(1, stageAnimSpan), 0, 1);
         applyWhyExpand(r3(rawExpand));
       }
 
