@@ -1472,28 +1472,28 @@ html body :is(
    Site background: cerulean teal-blue (#0f7eab / #117caa / #0973a3)
    sampled from the reference, with crisp contrast for open-canvas text.
    ===================================================================== */
-html { background: #085d85 !important; }
+html { background: #061830 !important; }
 html body { background: transparent !important; }
 html body::before {
   background:
-    radial-gradient(60vw 50vw at 12% 10%, rgba(45, 212, 232, .34) 0%, transparent 70%),
-    radial-gradient(52vw 46vw at 88% 30%, rgba(14, 165, 233, .32) 0%, transparent 72%),
-    radial-gradient(58vw 52vw at 22% 76%, rgba(6, 95, 138, .45) 0%, transparent 74%),
-    radial-gradient(48vw 48vw at 86% 88%, rgba(34, 211, 238, .22) 0%, transparent 72%),
-    linear-gradient(160deg, #1aa3cf 0%, #117caa 38%, #0c6a96 72%, #074c70 100%) !important;
+    radial-gradient(62vw 52vw at 14% 12%, rgba(26, 163, 207, .52) 0%, rgba(15, 126, 171, .24) 48%, transparent 74%),
+    radial-gradient(50vw 48vw at 88% 24%, rgba(13, 71, 121, .65) 0%, transparent 72%),
+    radial-gradient(58vw 54vw at 36% 78%, rgba(15, 126, 171, .36) 0%, transparent 72%),
+    radial-gradient(48vw 46vw at 88% 86%, rgba(4, 18, 38, .72) 0%, transparent 74%),
+    linear-gradient(155deg, #1693bf 0%, #0f7eab 26%, #0b4a78 58%, #072242 82%, #041226 100%) !important;
 }
 html body::after {
   background-image:
-    linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px);
+    linear-gradient(rgba(186, 230, 253, .065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, .065) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 @media (max-width: 640px) {
   html body::before {
     background:
-      radial-gradient(110% 42% at 14% 8%, rgba(45, 212, 232, .32) 0%, transparent 70%),
-      radial-gradient(85vw 85vw at 92% 45%, rgba(6, 95, 138, .45) 0%, transparent 70%),
-      linear-gradient(165deg, #1aa3cf 0%, #117caa 42%, #09648e 100%) !important;
+      radial-gradient(110% 44% at 14% 8%, rgba(26, 163, 207, .48) 0%, transparent 70%),
+      radial-gradient(85vw 85vw at 90% 54%, rgba(7, 34, 66, .65) 0%, transparent 72%),
+      linear-gradient(165deg, #1693bf 0%, #0f7eab 32%, #0b4a78 65%, #061b36 100%) !important;
   }
   html body::after { background-size: 32px 32px; }
 }
