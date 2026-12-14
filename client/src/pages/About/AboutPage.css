@@ -81,13 +81,13 @@
 /* The photo runs up behind a see-through glass header (as on the home
    page) while the page is at the top; once scrolled, the header goes
    back to its frosted white. */
-body:has(main > .page-intro:first-child + .about-lead) { --hdr-h: 72px; }
+body:has(main > .page-intro:first-child + .about-lead) { --hdr-h: 76px; }
 main > .page-intro.page-intro:first-child:has(+ .about-lead) {
   margin-top: calc(-1 * var(--hdr-h));
   padding-top: calc(var(--hdr-h) + 56px);
 }
-@media (max-width: 640px) {
-  body:has(main > .page-intro:first-child + .about-lead) { --hdr-h: 64px; }
+@media (max-width: 900px) {
+  body:has(main > .page-intro:first-child + .about-lead) { --hdr-h: 68px; }
 }
 body:has(main > .page-intro:first-child + .about-lead) .header { transition: border-color .35s ease, box-shadow .35s ease; }
 body:has(main > .page-intro:first-child + .about-lead) .header::before { transition: background-color .35s ease, -webkit-backdrop-filter .35s ease, backdrop-filter .35s ease, box-shadow .35s ease; }

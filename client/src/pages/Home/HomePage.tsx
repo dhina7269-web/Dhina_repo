@@ -282,23 +282,6 @@ export function HomePage() {
         </div>
           <HomeCategories />
         </div>
-        <section className="welcome-video-section open-band">
-          <div className="welcome-media welcome-video">
-            <video
-              src="/videos/home-welcome.mp4"
-              poster="/videos/home-welcome-poster.webp"
-              autoPlay={
-                typeof window === "undefined" ||
-                !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-              }
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              aria-label="Orange, Oprl Biosciences: reliable, ready, built for real labs"
-            />
-          </div>
-        </section>
         <section
           ref={stepsRef}
           className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}

@@ -877,7 +877,7 @@
 /* ===== Home page: hero images run up behind a glass header =====
    Only while the page is at the top (header without .scrolled).
    Once scrolled, the header goes back to its frosted white. */
-body:has(main .home-hero) { --hdr-h: 72px; }
+body:has(main .home-hero) { --hdr-h: 76px; }
 main .home-hero.home-hero {
   margin-top: calc(-1 * var(--hdr-h));
   padding-top: calc(var(--hdr-h) + var(--hero-pad-top, 72px));
@@ -893,8 +893,10 @@ body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-link
 body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { border-color: rgba(255, 255, 255, .5); }
 body:has(main .home-hero) .header { transition: border-color .35s ease, box-shadow .35s ease; }
 body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { background: rgba(255, 255, 255, .92); }
+@media (max-width: 900px) {
+  body:has(main .home-hero) { --hdr-h: 68px; }
+}
 @media (max-width: 640px) {
-  body:has(main .home-hero) { --hdr-h: 64px; }
   main .home-hero.home-hero { --hero-pad-top: 26px; }
 }
 /* Glass header over the hero: frosted, tinted to the slide, with a fine edge. */
