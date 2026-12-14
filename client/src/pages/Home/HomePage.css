@@ -1773,7 +1773,6 @@ html body .review-open .callout-head p {
 }
 
 /* Crisp frosted white cards & navigation arrows against cerulean blue */
-html body .why-panel.why-panel.why-panel,
 html body .home-categories-section .mosaic-tile.mosaic-tile,
 html body .shelf-track > .shelf-card.shelf-card:nth-child(n),
 html body .review-open .review-card.review-card:nth-child(n),
@@ -1781,6 +1780,116 @@ html body .home-all-categories {
   background: rgba(255, 255, 255, .92) !important;
   border: 1px solid rgba(255, 255, 255, .96) !important;
   box-shadow: 0 16px 34px -18px rgba(4, 34, 54, .42) !important;
+}
+
+/* 8. Why OPRL: true translucent liquid glass morphism over the cerulean-navy canvas */
+html body main .why-section .why-panel.why-panel.why-panel,
+html body main .why-section .why-panel.why-panel[data-tint] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .17) 0%, rgba(186, 230, 253, .08) 52%, rgba(255, 255, 255, .11) 100%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+  backdrop-filter: blur(28px) saturate(185%) !important;
+  border: 1px solid rgba(255, 255, 255, .36) !important;
+  border-radius: 32px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .52),
+    inset 0 -1px 0 rgba(255, 255, 255, .12),
+    0 24px 56px -22px rgba(3, 16, 34, .62) !important;
+}
+html body main .why-section .why-panel.why-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(75% 55% at 10% 0%, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .04) 48%, transparent 72%),
+    radial-gradient(50% 60% at 95% 100%, rgba(56, 189, 248, .16) 0%, transparent 70%);
+}
+html body main .why-section .why-panel .eyebrow { color: #c4efff; }
+html body main .why-section .why-panel .eyebrow span { background: #38bdf8; }
+html body main .why-section .why-panel :is(h2, h2 .word) {
+  color: #fff !important;
+  text-shadow: 0 2px 16px rgba(4, 20, 42, .28);
+}
+html body main .why-section .why-panel .panel-head > p {
+  color: rgba(235, 246, 255, .92);
+}
+html body main .why-section .why-panel .panel-head .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .32);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
+}
+html body main .why-section .why-panel .panel-head .text-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .24);
+  border-color: rgba(255, 255, 255, .58);
+  transform: translateY(-1px);
+}
+html body main .why-section .why-panel .why-showcase-wrap .home-image-slot.is-filled {
+  border: 1px solid rgba(255, 255, 255, .40);
+  box-shadow: 0 20px 44px -20px rgba(3, 16, 34, .60);
+}
+html body main .why-section .why-panel .why-list > div:not(.hero-image):nth-child(n) {
+  background: linear-gradient(155deg, rgba(255, 255, 255, .15) 0%, rgba(255, 255, 255, .07) 100%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, .28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), 0 12px 28px -16px rgba(3, 16, 34, .48) !important;
+  transition: transform .24s ease, background-color .24s ease, border-color .24s ease, box-shadow .24s ease;
+}
+html body main .why-section .why-panel .why-list > div:not(.hero-image):nth-child(n):hover {
+  background: linear-gradient(155deg, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, .12) 100%) !important;
+  border-color: rgba(186, 230, 253, .58) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .52), 0 18px 36px -18px rgba(3, 16, 34, .58) !important;
+}
+html body main .why-section .why-panel .why-list > div:not(.hero-image):nth-child(n) b {
+  color: #fff !important;
+}
+html body main .why-section .why-panel .why-list > div:not(.hero-image):nth-child(n) p {
+  color: rgba(226, 242, 255, .88) !important;
+}
+html body main .why-section .why-panel .why-list > div:not(.hero-image):nth-child(n) > span {
+  color: #fff !important;
+  background: rgba(255, 255, 255, .18) !important;
+  border: 1px solid rgba(255, 255, 255, .30);
+}
+html body main .why-section .why-panel .why-list > div:not(.hero-image):first-child > span {
+  color: #fff !important;
+  background: rgba(217, 107, 39, .82) !important;
+  border-color: rgba(255, 210, 179, .45);
+}
+@media (max-width: 640px) {
+  html body main .why-section .why-panel.why-panel.why-panel {
+    padding: 24px 18px;
+    border-radius: 24px;
+  }
+  html body main .why-section .why-panel .why-list.why-list:nth-child(n) {
+    background: rgba(255, 255, 255, .12) !important;
+    border: 1px solid rgba(255, 255, 255, .28) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+  }
+  html body main .why-section .why-panel .why-list > div:not(.hero-image):nth-child(n) {
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html body main .why-section .why-panel .why-list > div:not(.hero-image) + div {
+    border-top: 1px solid rgba(255, 255, 255, .18) !important;
+  }
 }
 html body .review-open .review-card.review-more:nth-child(n) {
   background: rgba(255, 255, 255, .86) !important;
