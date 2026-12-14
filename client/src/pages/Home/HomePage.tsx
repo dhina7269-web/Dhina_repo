@@ -263,6 +263,7 @@ export function HomePage() {
               </div>
             </div>
           </section>
+          <div className="why-expand-runway" aria-hidden="true" />
         </div>
         {/* Video after Why OPRL pins until Browse by category slides over it. */}
         <div className="why-cat-stack">
@@ -285,6 +286,7 @@ export function HomePage() {
               />
             </div>
           </section>
+          <div className="why-expand-runway" aria-hidden="true" />
         </div>
           <HomeCategories />
         </div >

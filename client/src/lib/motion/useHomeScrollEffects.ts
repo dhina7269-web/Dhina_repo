@@ -145,13 +145,13 @@ export function useHomeScrollEffects() {
         const secH = Math.max(260, secRect.height);
 
         const desiredPanelTop = Math.round(
-          clamp(88 + (viewH - 108 - panelH) * 0.42, 84, 120)
+          clamp(88 + (viewH - 108 - panelH) * 0.42, 82, 112)
         );
         stageStickyTop =
-          panelH + 104 <= viewH
+          panelH + 96 <= viewH
             ? Math.round(desiredPanelTop - panelOffsetTop)
             : Math.round(
-                Math.min(desiredPanelTop - panelOffsetTop, viewH - panelOffsetTop - panelH - 16)
+                Math.min(desiredPanelTop - panelOffsetTop, viewH - panelOffsetTop - panelH - 12)
               );
         whyStage.style.setProperty("--why-stage-top", `${stageStickyTop}px`);
 
@@ -173,8 +173,8 @@ export function useHomeScrollEffects() {
           : Math.round(clamp(viewH * 0.56, 400, 560));
         const gapBelowSec = Math.max(0, viewH - (stageStickyTop + secH));
         const postHold = isPhone
-          ? Math.round(clamp(gapBelowSec + 20, 90, 180))
-          : Math.round(clamp(gapBelowSec + 28, 120, 240));
+          ? Math.round(clamp(gapBelowSec + 20, 40, 120))
+          : Math.round(clamp(gapBelowSec + 24, 56, 150));
         whyStage.style.setProperty("--why-expand-runway", `${stageAnimSpan + postHold}px`);
       }
 

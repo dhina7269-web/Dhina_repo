@@ -1044,16 +1044,17 @@ html body .why-section {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .why-expand-stage {
-    padding-bottom: 0 !important;
-  }
-  .why-expand-stage > .why-section {
+
+  .why-expand-stage>.why-section {
     position: relative;
     top: auto;
   }
+
+  .why-expand-runway,
   .why-expand-media {
     display: none !important;
   }
+
   .why-cat-stack .home-pin {
     position: relative;
     top: auto;
@@ -1067,20 +1068,27 @@ html body .why-section {
 @media (prefers-reduced-motion: no-preference) {
 
   /* Why OPRL scroll expansion stage: pins Why OPRL while card details fade out
-     and the lab showcase photo expands to fill the entire card before the video enters. */
+     and the lab showcase photo expands to fill the entire card before the video enters.
+     The runway is a sibling spacer div (not padding-bottom on .why-expand-stage,
+     because CSS sticky constrains against the container's content box). */
   html.js-motion body .why-expand-stage {
     position: relative;
+    display: flow-root;
     overflow: visible;
-    padding-bottom: var(--why-expand-runway, 0px);
   }
 
-  html.js-motion body .why-expand-stage > .why-section {
+  html.js-motion body .why-expand-stage > .why-expand-runway {
+    height: var(--why-expand-runway, 0px);
+    pointer-events: none;
+  }
+
+  html.js-motion body .why-expand-stage>.why-section {
     position: sticky;
     top: var(--why-stage-top, 88px);
     z-index: 1;
   }
 
-  html.js-motion body .why-panel > .why-expand-media {
+  html.js-motion body .why-panel>.why-expand-media {
     position: absolute;
     inset: 0;
     z-index: 5;
@@ -1090,7 +1098,7 @@ html body .why-section {
     opacity: 0;
   }
 
-  html.js-motion body .why-panel > .why-expand-media > img {
+  html.js-motion body .why-panel>.why-expand-media>img {
     display: block;
     width: 100%;
     height: 100%;
