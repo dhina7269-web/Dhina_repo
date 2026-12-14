@@ -1715,53 +1715,84 @@ html body main .cta-band .cta-content.home-cta-card .button-light:hover {
   }
 }
 
-/* 7. Open-canvas legibility & frosted cards over the #0f7eab cerulean background */
-html body main :is(.home-categories-section, .steps-section, .featured-open, .review-open) :is(h2, h2 .word) {
+/* 7. Open-canvas legibility on dark cerulean-navy sections (Steps, Featured, Reviews) */
+html body main :is(.steps-section, .featured-open, .review-open) :is(h2, h2 .word) {
   color: #fff !important;
 }
-html body main :is(.home-categories-section, .steps-section, .featured-open, .review-open) .eyebrow {
+html body main :is(.steps-section, .featured-open, .review-open) .eyebrow {
   color: #c8f0ff;
 }
-html body main :is(.home-categories-section, .steps-section, .featured-open, .review-open) .eyebrow span {
+html body main :is(.steps-section, .featured-open, .review-open) .eyebrow span {
   background: #7dd3fc;
 }
-html body main :is(.home-categories-section, .featured-open) .pill-link {
+html body main .featured-open .pill-link {
   color: #fff;
   background: rgba(255, 255, 255, .16);
   border-color: rgba(255, 255, 255, .38);
 }
-html body main :is(.home-categories-section, .featured-open) .pill-link:hover {
+html body main .featured-open .pill-link:hover {
   color: #fff;
   background: rgba(255, 255, 255, .28);
   border-color: rgba(255, 255, 255, .65);
 }
-html body main :is(.home-categories-section, .review-open) .button-outline {
+html body main .review-open .button-outline {
   color: #fff;
   background: rgba(255, 255, 255, .14);
   border-color: rgba(255, 255, 255, .55);
 }
-html body main :is(.home-categories-section, .review-open) .button-outline:hover {
+html body main .review-open .button-outline:hover {
   color: #0d4779;
   background: #fff;
   border-color: #fff;
 }
 
-/* Steps section over cerulean blue */
+/* Browse by category (bright ice-glass slide-over sheet): crisp dark-navy typography */
+html body main .home-categories-section :is(h2, h2 .word) {
+  color: #0a2a47 !important;
+}
+html body main .home-categories-section .eyebrow {
+  color: #0d4779;
+}
+html body main .home-categories-section .eyebrow span {
+  background: var(--quote, #d96b27);
+}
+html body main .home-categories-section .pill-link {
+  color: #0d4779;
+  background: rgba(255, 255, 255, .82);
+  border-color: rgba(13, 71, 121, .18);
+}
+html body main .home-categories-section .pill-link:hover {
+  color: #fff;
+  background: #0d4779;
+  border-color: #0d4779;
+}
+html body main .home-categories-section .button-outline {
+  color: #0d4779;
+  background: rgba(255, 255, 255, .86);
+  border-color: rgba(13, 71, 121, .28);
+}
+html body main .home-categories-section .button-outline:hover {
+  color: #fff;
+  background: #0d4779;
+  border-color: #0d4779;
+}
+
+/* Steps section: glowing deep-navy orbital circles over cerulean canvas */
 html body .steps-section .step:nth-child(n) > span {
   color: rgba(255, 255, 255, .92) !important;
 }
 html body .steps-section .steps-line {
-  background: rgba(255, 255, 255, .42);
+  background: rgba(125, 211, 252, .45);
 }
 html body .steps-section .step .step-circle.step-circle {
-  background: rgba(255, 255, 255, .93) !important;
+  background: linear-gradient(155deg, rgba(11, 56, 98, .92) 0%, rgba(5, 24, 48, .96) 100%) !important;
   -webkit-backdrop-filter: blur(16px) !important;
   backdrop-filter: blur(16px) !important;
-  border: 1px solid rgba(255, 255, 255, .98) !important;
-  box-shadow: 0 18px 36px -16px rgba(4, 34, 54, .45) !important;
+  border: 1px solid rgba(125, 211, 252, .42) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 20px 40px -16px rgba(3, 16, 34, .65) !important;
 }
-html body .steps-section .step .step-circle h3 { color: #0a2a47 !important; }
-html body .steps-section .step .step-circle p { color: #374151 !important; }
+html body .steps-section .step .step-circle h3 { color: #7dd3fc !important; }
+html body .steps-section .step .step-circle p { color: #e2f1ff !important; }
 
 /* Reviews heading & count on cerulean blue */
 html body .review-open .rating-big,
@@ -1781,30 +1812,32 @@ html body .review-open .review-card.review-card:nth-child(n) {
   box-shadow: 0 16px 34px -18px rgba(4, 34, 54, .42) !important;
 }
 
-/* 9. Option A Premium Upgrade: Smoked Liquid-Glass Category & Featured Cards */
+/* 9. Distinct Section Rhythms:
+   - Browse by category: Bright porcelain-glass tiles + soft pastel photo stages
+   - Featured products: Crisp light porcelain precision instrument cards */
 html body main .home-categories-section .mosaic-tile.mosaic-tile:nth-child(n) {
   padding: 10px 10px 14px !important;
   border-radius: 22px !important;
-  background: linear-gradient(155deg, rgba(6, 28, 56, .50) 0%, rgba(10, 58, 102, .34) 100%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
-  backdrop-filter: blur(22px) saturate(165%) !important;
-  border: 1px solid rgba(186, 230, 253, .34) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 18px 36px -18px rgba(3, 16, 34, .58) !important;
+  background: rgba(255, 255, 255, .86) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, .98) !important;
+  box-shadow: 0 14px 30px -18px rgba(13, 71, 121, .24) !important;
   transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, background-color .25s ease !important;
 }
 @media (hover: hover) {
   html body main .home-categories-section .mosaic-tile.mosaic-tile:nth-child(n):hover {
     transform: translateY(-5px);
-    background: linear-gradient(155deg, rgba(8, 38, 74, .62) 0%, rgba(13, 71, 121, .46) 100%) !important;
-    border-color: rgba(125, 211, 252, .72) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), 0 24px 44px -18px rgba(3, 16, 34, .70) !important;
+    background: #fff !important;
+    border-color: rgba(29, 116, 189, .45) !important;
+    box-shadow: 0 22px 42px -18px rgba(13, 71, 121, .34) !important;
   }
 }
 html body main .home-categories-section .mosaic-tile .mosaic-image.mosaic-image {
   position: relative;
   border-radius: 15px !important;
-  background: radial-gradient(95% 80% at 50% 42%, #ffffff 0%, #f1f6fb 72%, #e4eef7 100%) !important;
-  border: 1px solid rgba(255, 255, 255, .85) !important;
+  background: linear-gradient(180deg, var(--ta, #edf5fd) 0%, var(--tb, #dce9f7) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, .9) !important;
   overflow: hidden;
 }
 html body main .home-categories-section .mosaic-tile .mosaic-image img.mosaic-photo {
@@ -1827,11 +1860,9 @@ html body main .home-categories-section .mosaic-tile .mosaic-image img.mosaic-ph
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: .06em;
-  color: #e0f2fe;
-  background: rgba(6, 28, 56, .76);
-  border: 1px solid rgba(186, 230, 253, .28);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  color: #0d4779;
+  background: rgba(255, 255, 255, .90);
+  border: 1px solid rgba(13, 71, 121, .12);
 }
 html body main .home-categories-section .mosaic-tile:nth-child(n) .mosaic-copy {
   background: transparent !important;
@@ -1845,7 +1876,7 @@ html body main .home-categories-section .mosaic-tile:nth-child(n) .mosaic-copy {
   gap: 10px;
 }
 html body main .home-categories-section .mosaic-tile:nth-child(n) .mosaic-copy b {
-  color: #fff !important;
+  color: #0a2a47 !important;
   font-size: 15px;
   line-height: 1.32;
 }
@@ -1853,15 +1884,15 @@ html body main .home-categories-section .mosaic-tile:nth-child(n) .mosaic-copy s
   align-self: flex-start;
   padding: 6px 12px !important;
   border-radius: 999px;
-  color: #e6f4ff !important;
-  background: rgba(255, 255, 255, .14) !important;
-  border: 1px solid rgba(255, 255, 255, .26);
+  color: #0d4779 !important;
+  background: rgba(13, 71, 121, .07) !important;
+  border: 1px solid rgba(13, 71, 121, .12);
   box-shadow: none !important;
   font-size: 12px;
   transition: background-color .22s ease, border-color .22s ease, color .22s ease;
 }
 html body main .home-categories-section .mosaic-tile:nth-child(n) .mosaic-copy small svg {
-  color: #7dd3fc !important;
+  color: #0d4779 !important;
   transition: transform .22s ease, color .22s ease;
 }
 html body main .home-categories-section .mosaic-tile:nth-child(n):hover .mosaic-copy small {
@@ -1892,59 +1923,59 @@ html body main .home-categories-section .mosaic-tile:nth-child(n):hover .mosaic-
   }
 }
 
-/* Smoked Liquid Glass "All 46 categories" drawer */
+/* Light Frosted "All 46 categories" drawer inside bright category sheet */
 html body main .home-categories-section .home-all-categories {
-  background: linear-gradient(155deg, rgba(6, 28, 56, .66) 0%, rgba(10, 58, 102, .48) 100%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
-  backdrop-filter: blur(24px) saturate(160%) !important;
-  border: 1px solid rgba(186, 230, 253, .34) !important;
+  background: rgba(255, 255, 255, .88) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(255, 255, 255, .98) !important;
   border-radius: 22px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 22px 46px -20px rgba(3, 16, 34, .65) !important;
+  box-shadow: 0 18px 38px -20px rgba(13, 71, 121, .26) !important;
 }
 html body main .home-categories-section .home-all-cat-head {
-  color: #cfe8fa;
+  color: #475569;
 }
 html body main .home-categories-section .home-all-cat-head b {
-  color: #fff;
+  color: #0a2a47;
 }
 html body main .home-categories-section .home-cat-chip {
-  background: rgba(255, 255, 255, .12);
-  border-color: rgba(255, 255, 255, .22);
-  color: #fff;
+  background: #f5f9fd;
+  border-color: rgba(13, 71, 121, .12);
+  color: #0a2a47;
 }
 html body main .home-categories-section .home-cat-chip:hover {
-  background: rgba(255, 255, 255, .22);
-  border-color: #7dd3fc;
+  background: #fff;
+  border-color: #0d4779;
 }
 html body main .home-categories-section .home-cat-chip small {
-  color: #e0f2fe;
-  background: rgba(6, 28, 56, .55);
+  color: #0d4779;
+  background: rgba(13, 71, 121, .08);
 }
 
-/* Featured Products Shelf: Smoked Liquid-Glass Instrument Cards */
+/* Featured Products Shelf: Crisp Porcelain Precision Instrument Cards */
 html body main .featured-open .shelf-track > .shelf-card.shelf-card:nth-child(n) {
   padding: 10px !important;
   border-radius: 22px !important;
-  background: linear-gradient(155deg, rgba(6, 28, 56, .52) 0%, rgba(10, 58, 102, .36) 100%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
-  backdrop-filter: blur(22px) saturate(165%) !important;
-  border: 1px solid rgba(186, 230, 253, .34) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 18px 36px -18px rgba(3, 16, 34, .60) !important;
-  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, background-color .25s ease !important;
+  background: rgba(255, 255, 255, .95) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, .98) !important;
+  box-shadow: 0 18px 38px -18px rgba(3, 16, 34, .46) !important;
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease !important;
 }
 @media (hover: hover) {
   html body main .featured-open .shelf-track > .shelf-card.shelf-card:nth-child(n):hover {
     transform: translateY(-5px);
-    background: linear-gradient(155deg, rgba(8, 38, 74, .64) 0%, rgba(13, 71, 121, .48) 100%) !important;
-    border-color: rgba(125, 211, 252, .74) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), 0 24px 46px -18px rgba(3, 16, 34, .72) !important;
+    background: #fff !important;
+    border-color: #7dd3fc !important;
+    box-shadow: 0 24px 48px -18px rgba(3, 16, 34, .58) !important;
   }
 }
 html body main .featured-open .shelf-card .shelf-visual {
   position: relative;
   border-radius: 15px !important;
   background: radial-gradient(95% 80% at 50% 42%, #ffffff 0%, #f1f6fb 72%, #e4eef7 100%) !important;
-  border: 1px solid rgba(255, 255, 255, .88) !important;
+  border: 1px solid rgba(13, 71, 121, .08) !important;
   overflow: hidden;
 }
 html body main .featured-open .shelf-card .shelf-visual img {
@@ -1970,11 +2001,10 @@ html body main .featured-open .shelf-card .shelf-visual img {
   max-width: calc(100% - 18px);
   padding: 4px 10px;
   border-radius: 999px;
-  color: #f0f9ff;
-  background: rgba(6, 28, 56, .78);
-  border: 1px solid rgba(186, 230, 253, .28);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  color: #0a2a47;
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(13, 71, 121, .12);
+  box-shadow: 0 2px 8px rgba(10, 42, 71, .08);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: .04em;
@@ -1985,7 +2015,7 @@ html body main .featured-open .shelf-card .shelf-visual img {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #38bdf8;
+  background: var(--quote, #d96b27);
 }
 .shelf-cat-badge span {
   overflow: hidden;
@@ -2010,12 +2040,12 @@ html body main .featured-open .shelf-card .shelf-body {
   font-weight: 700;
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: #bae6fd;
-  background: rgba(56, 189, 248, .18);
-  border: 1px solid rgba(125, 211, 252, .30);
+  color: #0d4779;
+  background: #e8f1fb;
+  border: 1px solid rgba(13, 71, 121, .14);
 }
 .shelf-sku {
-  color: rgba(214, 236, 255, .78);
+  color: #64748b;
   font-size: 11.5px;
   font-weight: 600;
   overflow: hidden;
@@ -2023,13 +2053,13 @@ html body main .featured-open .shelf-card .shelf-body {
   white-space: nowrap;
 }
 html body main .featured-open .shelf-card .shelf-name {
-  color: #fff !important;
+  color: #0a2a47 !important;
   font-size: 15.5px;
   line-height: 1.35;
   min-height: 2.7em;
 }
 html body main .featured-open .shelf-card .shelf-name:hover {
-  color: #7dd3fc !important;
+  color: #0d4779 !important;
 }
 .shelf-specs {
   display: grid;
@@ -2040,12 +2070,12 @@ html body main .featured-open .shelf-card .shelf-name:hover {
   min-width: 0;
   padding: 7px 9px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, .10);
-  border: 1px solid rgba(255, 255, 255, .16);
+  background: #f3f7fc;
+  border: 1px solid rgba(13, 71, 121, .08);
 }
 .shelf-spec small {
   display: block;
-  color: rgba(196, 232, 255, .74);
+  color: #64748b;
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
@@ -2054,7 +2084,7 @@ html body main .featured-open .shelf-card .shelf-name:hover {
 }
 .shelf-spec b {
   display: block;
-  color: #fff;
+  color: #0a2a47;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -2067,10 +2097,10 @@ html body main .featured-open .shelf-card .shelf-foot {
   gap: 10px;
   margin-top: auto;
   padding-top: 11px;
-  border-top: 1px solid rgba(255, 255, 255, .14);
+  border-top: 1px solid rgba(13, 71, 121, .10);
 }
 html body main .featured-open .shelf-card .shelf-price {
-  color: #e0f2fe !important;
+  color: #0d4779 !important;
   font-size: 14.5px;
   font-weight: 800;
 }
@@ -2087,14 +2117,15 @@ html body main .featured-open .shelf-card .shelf-price {
   justify-content: center;
 }
 .shelf-details {
-  color: #fff !important;
-  background: rgba(255, 255, 255, .12) !important;
-  border: 1px solid rgba(255, 255, 255, .30) !important;
+  color: #0d4779 !important;
+  background: #f1f6fc !important;
+  border: 1px solid rgba(13, 71, 121, .22) !important;
   box-shadow: none !important;
 }
 .shelf-details:hover {
-  background: rgba(255, 255, 255, .24) !important;
-  border-color: rgba(255, 255, 255, .58) !important;
+  color: #fff !important;
+  background: #0d4779 !important;
+  border-color: #0d4779 !important;
 }
 
 /* 8. Why OPRL: smoked translucent liquid glass panel + crisp frosted porcelain cards */
