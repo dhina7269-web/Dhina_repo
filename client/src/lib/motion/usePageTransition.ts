@@ -60,6 +60,7 @@ function runTransition(applyUrl: () => void, isSameRoute: boolean) {
     try {
       activeVt?.skipTransition?.();
     } catch {}
+    document.documentElement.classList.add("m-vt-active");
     const vt = doc.startViewTransition(() => {
       applyUrl();
       flushSync(() => {
@@ -72,7 +73,10 @@ function runTransition(applyUrl: () => void, isSameRoute: boolean) {
     });
     activeVt = vt;
     vt.finished.finally(() => {
-      if (activeVt === vt) activeVt = null;
+      if (activeVt === vt) {
+        activeVt = null;
+        document.documentElement.classList.remove("m-vt-active");
+      }
     });
     return;
   }

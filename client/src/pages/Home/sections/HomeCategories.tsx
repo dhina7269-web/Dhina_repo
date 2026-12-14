@@ -4,12 +4,14 @@ import { Link } from "wouter";
 import { Words } from "@/components/Words";
 import { cats, imgSrc, catPath } from "@/lib/catalog";
 import { useTilt } from "@/lib/motion/useTilt";
+import { useTilePhotoCycle } from "@/lib/motion/useTilePhotoCycle";
 import { categoryPhoto, homeCategoryNames } from "@/pages/Home/homeData";
 
 export function HomeCategories() {
   const [showAll, setShowAll] = useState(false);
   const mosaicRef = useRef<HTMLDivElement>(null);
   useTilt(mosaicRef, true);
+  const photosLive = useTilePhotoCycle(mosaicRef);
   return (
     <section className="section wrap open-section">
       <div className="section-head">
@@ -42,11 +44,38 @@ export function HomeCategories() {
               )
                 ? pick
                 : undefined) || c.items.find(p => p.mainImage)?.mainImage;
+            // Up to 2 more product photos from the same category for the slow crossfade.
+            const extras = img
+              ? [
+                  ...new Set(
+                    c.items
+                      .map(p => p.mainImage)
+                      .filter((m): m is string => !!m && m !== img && !!imgSrc(m))
+                  ),
+                ].slice(0, 2)
+              : [];
             return (
               <Link className="mosaic-tile" href={catPath(c.name)} key={c.name}>
                 <span className="mosaic-image">
                   {img ? (
-                    <img src={imgSrc(img)} alt="" loading="lazy" />
+                    <>
+                      <img
+                        className="mosaic-photo is-shown"
+                        src={imgSrc(img)}
+                        alt=""
+                        loading="lazy"
+                      />
+                      {photosLive &&
+                        extras.map(m => (
+                          <img
+                            key={m}
+                            className="mosaic-photo"
+                            src={imgSrc(m)}
+                            alt=""
+                            decoding="async"
+                          />
+                        ))}
+                    </>
                   ) : (
                     <FlaskConical />
                   )}

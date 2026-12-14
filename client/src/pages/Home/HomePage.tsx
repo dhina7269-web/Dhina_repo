@@ -8,12 +8,13 @@ import { DotField, MoleculeField } from "@/lib/dotField";
 import { meta } from "@/lib/meta";
 import { CountUpValue } from "@/lib/motion/CountUpValue";
 import { MOTION } from "@/lib/motion/tokens";
+import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { facts } from "@/lib/site";
 import { homeImageSlots } from "@/pages/Home/homeData";
 import { FeaturedGallery } from "@/pages/Home/sections/FeaturedGallery";
 import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
-import { LiveVideo } from "@/pages/Home/sections/LiveVideo";
+import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
 import { ReviewSlider } from "@/pages/Home/sections/ReviewSlider";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
 import "./HomePage.css";
@@ -37,6 +38,7 @@ export function HomePage() {
   const stepsRef = useRef<HTMLElement>(null);
   const stepsGridRef = useRef<HTMLDivElement>(null);
   const [lineStyle, setLineStyle] = useState<CSSProperties>({});
+  useHomeScrollEffects();
 
   useEffect(() => {
     if (reduced) {
@@ -106,6 +108,8 @@ export function HomePage() {
   const titleWords = copy.title.split(" ").length;
   return (
     <>
+      <HomeIntro />
+      <div className="m-scroll-progress" aria-hidden="true" />
       <main>
         <section className="hero home-hero">
           <HeroCarousel onChange={handleSlideChange} />
@@ -326,7 +330,6 @@ export function HomePage() {
               </a>
             ))}
           </div>
-          <LiveVideo />
           </div>
         </section>
         <section className="section wrap open-section review-callout review-open">

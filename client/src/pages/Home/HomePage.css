@@ -813,7 +813,7 @@
   background-image:
     radial-gradient(ellipse 62% 70% at 50% 52%, rgba(7, 26, 46, .58) 0%, rgba(7, 26, 46, .30) 70%, rgba(7, 26, 46, .18) 100%),
     linear-gradient(180deg, rgba(7, 26, 46, .30) 0%, rgba(7, 26, 46, .10) 45%, rgba(7, 26, 46, .40) 100%),
-    url("/images/hero-eye-screen.webp") !important;
+    url("/images/hero-eye-screen-v2.webp") !important;
   background-size: cover, cover, cover !important;
   background-position: center, center, center center !important;
   background-repeat: no-repeat !important;
@@ -1371,4 +1371,13 @@ html body .review-open .review-card::before, html body .review-open .review-card
   html body main .why-panel.why-panel .why-list.why-list.why-list:nth-child(n),
   html body main .mosaic-tile .mosaic-image.mosaic-image:nth-child(n),
   html body main .review-more .review-more-icon.review-more-icon { box-shadow: none !important; }
+}
+
+/* Browse by category: each tile slowly crossfades between 2-3 of its own
+   product photos (driven by useTilePhotoCycle; one tile at a time). */
+html.js-motion body .category-mosaic .mosaic-image img.mosaic-photo {
+  transition: opacity 900ms ease, transform .45s cubic-bezier(.2, .7, .2, 1);
+}
+html.js-motion body .category-mosaic .mosaic-image img.mosaic-photo:not(.is-shown) {
+  opacity: 0;
 }

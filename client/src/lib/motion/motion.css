@@ -12,6 +12,10 @@ html:not(.js-motion) :is(.reveal, .m-reveal, .m-stagger, .hero-rise, .home-hero 
   animation: none !important;
 }
 
+html:not(.js-motion) .m-scroll-progress {
+  display: none !important;
+}
+
 /* Override static global.css .reveal when motion system controls visibility */
 html.js-motion .reveal {
   opacity: 1;
@@ -58,10 +62,11 @@ html.js-motion .word.is-word-done {
 }
 
 /* ---------- 2. Page Transitions (<main> only; header & footer stay solid) [phone ok] ---------- */
-html.js-motion .header { view-transition-name: site-header; }
-html.js-motion .footer { view-transition-name: site-footer; }
-html.js-motion .to-top { view-transition-name: site-top; }
-html.js-motion main { view-transition-name: page-main; }
+/* Scoped to `.m-vt-active` so `<main>` does not hold an idle view-transition layer during normal scrolling */
+html.js-motion.m-vt-active .header { view-transition-name: site-header; }
+html.js-motion.m-vt-active .footer { view-transition-name: site-footer; }
+html.js-motion.m-vt-active .to-top { view-transition-name: site-top; }
+html.js-motion.m-vt-active main { view-transition-name: page-main; }
 
 ::view-transition-group(site-header),
 ::view-transition-group(site-footer),
@@ -102,7 +107,7 @@ html.js-motion main.m-page-enter {
 
 /* ---------- 3. Header Shrink & Hide-on-Scroll ---------- */
 html.js-motion body .header.header {
-  transition: transform 240ms var(--ease-in-out), border-color .35s ease, box-shadow .35s ease;
+  transition: transform 240ms var(--ease-in-out), border-color .24s ease, box-shadow .24s ease;
 }
 
 html.js-motion body .header.header::before {
@@ -113,17 +118,17 @@ html.js-motion body .header.header::before {
     opacity 240ms var(--ease-in-out);
 }
 
-/* Secondary opaque glass backing fades in after 80px scroll without changing layout height */
+/* Secondary opaque backing fades in at >80px; carries hairline border + shadow so
+   scaling the bar by 64/72 produces zero 8px gap below the backdrop. */
 html.js-motion .header.header::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: rgba(255, 255, 255, .86);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: 0 1px 0 rgba(13, 71, 121, .10), 0 12px 32px -12px rgba(13, 71, 121, .24);
+  background: rgba(255, 255, 255, .90);
+  border-bottom: 1px solid rgba(13, 71, 121, .10);
+  box-shadow: 0 10px 30px -12px rgba(13, 71, 121, .20);
   opacity: 0;
   transform: scaleY(1);
   transform-origin: top center;
@@ -133,11 +138,17 @@ html.js-motion .header.header::after {
 }
 
 html.js-motion .header.header .nav {
-  transform-origin: center center;
+  transform: translate3d(0, 0, 0);
   transition: transform 240ms var(--ease-in-out);
 }
 
-/* After 80px scroll: visually 8px shorter bar (72px -> 64px via scaleY) & slightly more opaque */
+/* After 80px scroll: visually 8px shorter bar (72px -> 64px via scaleY) & slightly more opaque.
+   Hide outer .header bottom border/shadow in compact state so nothing floats 8px below. */
+html.js-motion body .header.header.header.is-compact {
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+}
+
 html.js-motion .header.header.is-compact::before,
 html.js-motion .header.header.is-compact::after {
   transform: scaleY(calc(64 / 72));
@@ -147,8 +158,9 @@ html.js-motion .header.header.is-compact::after {
   opacity: 1;
 }
 
+/* Translate -4px without scaling text so menu typography stays razor sharp */
 html.js-motion .header.header.is-compact .nav {
-  transform: translate3d(0, -4px, 0) scale(0.985);
+  transform: translate3d(0, -4px, 0);
 }
 
 @media (max-width: 640px) {
@@ -157,30 +169,14 @@ html.js-motion .header.header.is-compact .nav {
     transform: scaleY(calc(56 / 64));
   }
   html.js-motion .header.header.is-compact .nav {
-    transform: translate3d(0, -4px, 0) scale(0.98);
+    transform: translate3d(0, -4px, 0);
   }
 }
 
-/* Desktop & tablet only: slide out past 160px downward scroll; phones never hide */
+/* Desktop & tablet only (> 640px): slide out past 160px downward scroll; phones never hide */
 @media (min-width: 641px) {
-  html.js-motion .header.header.is-hidden {
+  html.js-motion body .header.header.is-hidden {
     transform: translate3d(0, -100%, 0);
-  }
-}
-
-/* Keep transparent top-of-page headers untouched until compact threshold */
-@media (max-width: 900px) {
-  html.js-motion .header.header:has(.nav-links.shown),
-  html.js-motion .header.header:has(.mobile-search-bar) {
-    transform: none !important;
-  }
-  html.js-motion .header.header:has(.nav-links.shown)::before,
-  html.js-motion .header.header:has(.nav-links.shown)::after,
-  html.js-motion .header.header:has(.mobile-search-bar)::before,
-  html.js-motion .header.header:has(.mobile-search-bar)::after,
-  html.js-motion .header.header:has(.nav-links.shown) .nav,
-  html.js-motion .header.header:has(.mobile-search-bar) .nav {
-    transform: none !important;
   }
 }
 
@@ -646,6 +642,17 @@ html.js-motion .job-form-panel :is(input, select, textarea):focus {
   border-color: #1d74bd !important;
 }
 
+/* Keep keyboard focus rings visible on Contact (dark card) & Careers (light card) */
+html.js-motion .contact-layout .contact-form-panel :is(input, select, textarea):focus-visible {
+  outline: 2px solid #9ec9f0;
+  outline-offset: 2px;
+}
+
+html.js-motion .job-form-panel :is(input, select, textarea):focus-visible {
+  outline: 2px solid rgba(13, 71, 121, .45);
+  outline-offset: 2px;
+}
+
 /* Back-to-top fade/rise & press pop */
 html.js-motion .to-top.to-top {
   transition:
@@ -705,8 +712,21 @@ html.js-motion img.m-img-ready {
   html.js-motion .home-hero h1.is-sweeping::after,
   html.js-motion .header .nav > a.button[href*="contact"]::before,
   html.js-motion .cta-band .cta-content a.button-light::before,
-  html.js-motion .m-cursor-glow {
+  html.js-motion .m-cursor-glow,
+  html.js-motion .m-scroll-progress {
     display: none !important;
+  }
+
+  html.js-motion :is(
+    .home-hero .hc-slides,
+    .home-hero .hero-center,
+    .why-panel .home-image-slot,
+    .welcome-video,
+    .review-open .rating-big,
+    .cta-band .cta-content
+  ) {
+    transform: none !important;
+    opacity: 1 !important;
   }
 
   html.js-motion .steps-line,
@@ -737,19 +757,6 @@ html body .fact .m-count-wrap { display: inline-block; }
 html body .fact .m-count-wrap .m-count-sizer { display: inline; }
 html body .fact .m-count-wrap .m-count-live { display: block; position: absolute; inset: 0; }
 
-/* Fix: header steady while scrolling. No hide/slide, no squashed background
-   (it left an 8px see-through strip), no shrunken menu text (it blurred).
-   Only the frosted backing fades in after 80px. */
-html.js-motion body .header.header,
-html.js-motion body .header.header.is-hidden { transform: none !important; transition: border-color .35s ease, box-shadow .35s ease; }
-html.js-motion body .header.header::before,
-html.js-motion body .header.header::after,
-html.js-motion body .header.header.is-compact::before,
-html.js-motion body .header.header.is-compact::after { transform: none !important; }
-html.js-motion body .header.header .nav,
-html.js-motion body .header.header.is-compact .nav { transform: none !important; transition: none; }
-html.js-motion body .header.header::after { transition: opacity 240ms var(--ease-in-out); }
-
 /* Steps line: a short beat after the circles arrive before drawing. */
 .steps-section.is-steps-in .steps-line { transition-delay: 180ms; }
 
@@ -759,11 +766,18 @@ html.js-motion body .header.header::after { transition: opacity 240ms var(--ease
    redraw. They are kept only where nothing moves behind or inside them.
    ===================================================================== */
 
-/* 1. Heading words: rise and fade only (no animated blur). */
-/* Same name as the original, so it replaces it (this file loads later). */
+/* 1. Section headings already reveal as one unified block via .m-reveal;
+   skip redundant per-word transition cascades inside revealed section headings
+   to avoid animating dozens of extra word spans mid-scroll. */
 @keyframes word-in { to { opacity: 1; transform: translate3d(0, 0, 0); } }
 html.js-motion .word { filter: none !important; }
 html.js-motion .scroll-words.reveal:not(.in) .word { filter: none !important; transform: translate3d(0, 16px, 0); }
+html.js-motion .m-reveal .scroll-words .word {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+}
 html.js-motion .intro-words .word { filter: none !important; }
 
 /* 2. Watch band glows: soft gradients need no blur filter; drift stays,
@@ -817,4 +831,61 @@ html.js-motion .hc-slide.is-active .hc-slide-img { will-change: transform; backf
 html.js-motion body .why-panel.why-panel .why-list > div:not(.hero-image):nth-child(n) {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   background: rgba(255, 255, 255, .82) !important;
+}
+
+/* =====================================================================
+   13. Home While-Scrolling Effects (GPU transform & opacity only)
+   Driven cleanly by useHomeScrollEffects.ts without CSS var cascade recalc.
+   ===================================================================== */
+
+/* Global Home reading/scroll progress hairline along very top edge [phone ok] */
+html.js-motion .m-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 45;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0d4779 0%, #1d74bd 58%, #d2601a 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+html.js-motion .welcome-video-section .welcome-video {
+  transform-origin: center center;
+}
+
+html.js-motion .cta-band .cta-content {
+  transform-origin: center bottom;
+}
+
+/* 4-Step Sourcing Timeline: continuous scroll-scrubbed fill on wide desktop (> 1080px) */
+@media (min-width: 1081px) {
+  html.js-motion.has-scroll-steps .steps-section .steps-line {
+    transition: none !important;
+    transition-delay: 0ms !important;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .step > span {
+    transition: opacity var(--dur-base) var(--ease-out);
+    transition-delay: 0ms !important;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .step.is-step-reached > span {
+    opacity: 1 !important;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .step:not(.is-step-reached) > span {
+    opacity: 0.3 !important;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .step .step-circle {
+    animation: none !important;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .step.is-step-reached .step-circle {
+    animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
+  }
 }

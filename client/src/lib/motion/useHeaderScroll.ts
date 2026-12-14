@@ -1,32 +1,56 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
 /**
- * Header scroll state (Effect 3, simplified).
- * - scrolled (> 10px): the see-through top glass switches to the normal bar.
- * - compact (> 80px): a more opaque frosted backing fades in (opacity only).
- * The header never hides, moves or changes size: the earlier hide-on-scroll
- * and scale tricks made it jump and lag while scrolling, so they were removed.
- * `hidden` is kept in the return value (always false) so callers don't break.
+ * Header scroll state (Effect 3):
+ * - scrolled (> 10px): top-of-page see-through glass switches to scrolled state.
+ * - compact (> 80px): visually 8px shorter & more opaque via GPU transform/opacity (no layout shift).
+ * - hidden (> 160px downward, desktop/tablet > 640px only): slides up cleanly; any upward scroll reveals it.
  */
 export function useHeaderScroll(
   _headerRef: RefObject<HTMLElement | null>,
   suspended: boolean
 ) {
-  const read = () => {
-    const y = typeof window === "undefined" ? 0 : window.scrollY;
-    return { scrolled: y > 10, compact: !suspended && y > 80, hidden: false };
-  };
-  const [state, setState] = useState(read);
+  const lastYRef = useRef(0);
+  const [state, setState] = useState(() => ({
+    scrolled: typeof window !== "undefined" ? window.scrollY > 10 : false,
+    compact: false,
+    hidden: false,
+  }));
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    // Read the scroll position directly in the event (cheap), so the state
-    // is never a frame behind; React skips the render when nothing changed.
-    const update = () =>
+    lastYRef.current = window.scrollY;
+
+    const update = () => {
+      const y = window.scrollY;
+      const isPhone = window.matchMedia("(max-width: 640px)").matches;
+      const reduced = prefersReducedMotion();
+      const delta = y - lastYRef.current;
+
       setState(prev => {
-        const next = read();
-        return prev.scrolled === next.scrolled && prev.compact === next.compact ? prev : next;
+        const scrolled = y > 10;
+        const compact = !suspended && y > 80;
+        let hidden = prev.hidden;
+
+        if (suspended || isPhone || reduced || y <= 160) {
+          hidden = false;
+          lastYRef.current = y;
+        } else if (delta > 6) {
+          hidden = true;
+          lastYRef.current = y;
+        } else if (delta < -6) {
+          hidden = false;
+          lastYRef.current = y;
+        }
+
+        if (prev.scrolled === scrolled && prev.compact === compact && prev.hidden === hidden) {
+          return prev;
+        }
+        return { scrolled, compact, hidden };
       });
+    };
+
     update();
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update, { passive: true });
@@ -34,7 +58,6 @@ export function useHeaderScroll(
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [suspended]);
 
   return state;
