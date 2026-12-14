@@ -1,6 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, ArrowUpRight, FlaskConical, Play } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Award,
+  Calendar,
+  FileText,
+  FlaskConical,
+  Globe,
+  Layers,
+  LayoutGrid,
+  Play,
+  ShieldCheck,
+} from "lucide-react";
 import { Link } from "wouter";
+import { catPath } from "@/lib/catalog";
 import { HeroCarousel, heroSlides } from "@/components/HeroCarousel";
 import { ImagePlaceholderSlot } from "@/components/ImagePlaceholderSlot";
 import { Words } from "@/components/Words";
@@ -18,6 +31,15 @@ import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
 import { ReviewSlider } from "@/pages/Home/sections/ReviewSlider";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
 import "./HomePage.css";
+
+const FACT_ICONS = [Calendar, LayoutGrid, ShieldCheck, Globe] as const;
+
+const HERO_QUICK_CATEGORIES: [string, string][] = [
+  ["Elisa Kit", "ELISA Kits"],
+  ["DNA Extraction Kit", "DNA Extraction"],
+  ["Horizontal Gel Electrophoresis Equipment", "Electrophoresis"],
+  ["UV Transilluminator", "UV Transilluminator"],
+];
 
 // The facts stay still: a year or a count ticking up looked wrong ("1870").
 function FactValue({ label }: { label: string }) {
@@ -146,6 +168,13 @@ export function HomePage() {
             </p>
             <div className="hero-rise hero-rise-2">
               <SearchHero />
+              <div className="hero-quick-links" aria-label="Popular product categories">
+                {HERO_QUICK_CATEGORIES.map(([catName, label]) => (
+                  <Link key={catName} href={catPath(catName)} className="hero-quick-pill">
+                    {label}
+                  </Link>
+                ))}
+              </div>
             </div>
             <div className="hero-note hero-rise hero-rise-3">
               <FlaskConical size={15} /> Browse the catalogue. Ask us for a
@@ -154,12 +183,17 @@ export function HomePage() {
           </div>
         </section>
         <section className="facts wrap home-facts">
-          {facts.map((f, i) => (
-            <div className="fact" key={f}>
-              <span>0{i + 1}</span>
-              <FactValue label={f} />
-            </div>
-          ))}
+          {facts.map((f, i) => {
+            const Icon = FACT_ICONS[i % FACT_ICONS.length];
+            return (
+              <div className="fact" key={f}>
+                <span aria-hidden="true">
+                  <Icon size={17} strokeWidth={2.1} />
+                </span>
+                <FactValue label={f} />
+              </div>
+            );
+          })}
         </section>
           <section className="section why-section">
             <div className="wrap">
@@ -185,11 +219,19 @@ export function HomePage() {
                   About the company <ArrowRight size={16} />
                 </Link>
               </div>
-              <ImagePlaceholderSlot slot={homeImageSlots.whyOprlShowcase} />
+              <div className="why-showcase-wrap">
+                <ImagePlaceholderSlot slot={homeImageSlots.whyOprlShowcase} />
+                <div className="why-trust-pill">
+                  <ShieldCheck size={14} aria-hidden="true" />
+                  <span>IndiaMART TrustSeal Verified · Est. 2012</span>
+                </div>
+              </div>
             </div>
             <div className="why-list">
               <div>
-                <span>01</span>
+                <span aria-hidden="true">
+                  <Layers size={19} strokeWidth={2} />
+                </span>
                 <b>Product range</b>
                 <p>
                   46 categories, from molecular biology to electrophoresis
@@ -197,14 +239,18 @@ export function HomePage() {
                 </p>
               </div>
               <div>
-                <span>02</span>
+                <span aria-hidden="true">
+                  <Award size={19} strokeWidth={2} />
+                </span>
                 <b>Made in India</b>
                 <p>
                   Country of origin is shown in product data where supplied.
                 </p>
               </div>
               <div>
-                <span>03</span>
+                <span aria-hidden="true">
+                  <FileText size={19} strokeWidth={2} />
+                </span>
                 <b>Quote-led supply</b>
                 <p>
                   Share the product and requirements to request a quotation.
@@ -398,7 +444,7 @@ export function HomePage() {
           <ReviewSlider starsReady={starsReady} />
         </section>
         <section className="cta-band">
-          <div className="wrap cta-content">
+          <div className="wrap cta-content home-cta-card">
             <div>
               <div className="eyebrow light">
                 <span />

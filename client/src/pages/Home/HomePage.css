@@ -1411,3 +1411,293 @@ html.js-motion body .category-mosaic .mosaic-image img.mosaic-photo:not(.is-show
   .after-why-video { padding: 4px 0 20px; }
   .after-why-video-media { border-radius: 16px; }
 }
+
+/* =====================================================================
+   Home aesthetic polish (hero images unchanged)
+   ===================================================================== */
+
+/* 1. Hero headline emphasis + Search CTA + quick-jump category pills */
+.home-hero.home-hero[data-tone="dark"] h1 em,
+.home-hero.home-hero[data-tone="dark"] h1 em .word {
+  background: linear-gradient(120deg, #e0f2fe 0%, #7dd3fc 48%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  text-shadow: none !important;
+}
+.home-hero.home-hero[data-tone="light"] h1 em,
+.home-hero.home-hero[data-tone="light"] h1 em .word {
+  background: linear-gradient(120deg, #0d4779 0%, #1d74bd 65%, #2f7fc1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  text-shadow: none !important;
+}
+
+.home-hero .hero-search .button {
+  background: var(--quote, #d96b27);
+  border-color: var(--quote, #d96b27);
+  box-shadow: 0 10px 22px -10px rgba(217, 107, 39, .72);
+}
+.home-hero .hero-search .button:hover {
+  background: var(--quote-dark, #b85419);
+  border-color: var(--quote-dark, #b85419);
+}
+
+.hero-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.hero-quick-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: rgba(240, 247, 255, .94);
+  background: rgba(8, 28, 52, .42);
+  border: 1px solid rgba(186, 224, 255, .30);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
+}
+.hero-quick-pill:hover {
+  color: #fff;
+  background: rgba(13, 71, 121, .68);
+  border-color: rgba(186, 224, 255, .62);
+  transform: translateY(-1px);
+}
+.home-hero[data-tone="light"] .hero-quick-pill {
+  color: #0d4779;
+  background: rgba(255, 255, 255, .74);
+  border-color: rgba(13, 71, 121, .20);
+}
+.home-hero[data-tone="light"] .hero-quick-pill:hover {
+  background: rgba(255, 255, 255, .94);
+  border-color: rgba(13, 71, 121, .42);
+}
+@media (max-width: 640px) {
+  .hero-quick-links { display: none; }
+}
+
+/* 2. Frosted porcelain-glass fact strip with icons */
+html body .home-facts .fact.fact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, .80) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, .94) !important;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px -16px rgba(10, 42, 71, .26) !important;
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+html body .home-facts .fact.fact:hover {
+  transform: translateY(-2px);
+  border-color: rgba(29, 116, 189, .40) !important;
+}
+html body .home-facts .fact > span {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  color: var(--quote, #d96b27);
+  background: rgba(217, 107, 39, .10);
+}
+html body .home-facts .fact:nth-child(even) > span {
+  color: #0d4779;
+  background: rgba(13, 71, 121, .10);
+}
+@media (max-width: 640px) {
+  html body .home-facts .fact.fact:nth-child(n) {
+    background: rgba(255, 255, 255, .86) !important;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  html body .home-facts .fact > span { width: 32px; height: 32px; border-radius: 9px; }
+}
+
+/* 3. Why OPRL showcase photo + floating TrustSeal badge + consistent pillars */
+.why-showcase-wrap {
+  position: relative;
+}
+.why-trust-pill {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  color: #0a2a47;
+  background: rgba(255, 255, 255, .90);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, .96);
+  border-radius: 999px;
+  box-shadow: 0 8px 20px -10px rgba(10, 42, 71, .32);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+.why-trust-pill svg {
+  flex: 0 0 auto;
+  color: var(--quote, #d96b27);
+}
+@media (max-width: 640px) {
+  .why-trust-pill {
+    top: 10px;
+    right: 10px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+  }
+}
+
+html body .why-panel .why-list > div:not(.hero-image):nth-child(n) {
+  background: rgba(255, 255, 255, .74) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(255, 255, 255, .92) !important;
+}
+html body .why-panel .why-list > div:not(.hero-image):nth-child(n) b { color: var(--heading) !important; }
+html body .why-panel .why-list > div:not(.hero-image):nth-child(n) p { color: var(--text) !important; }
+html body .why-panel .why-list > div:not(.hero-image):nth-child(n) > span {
+  color: #0d4779 !important;
+  background: rgba(13, 71, 121, .10) !important;
+}
+html body .why-panel .why-list > div:not(.hero-image):first-child > span {
+  color: var(--quote, #d96b27) !important;
+  background: rgba(217, 107, 39, .12) !important;
+}
+html body .why-panel .why-list > div:not(.hero-image):hover {
+  background: rgba(255, 255, 255, .92) !important;
+  border-color: rgba(29, 116, 189, .45) !important;
+}
+
+/* 4. Unified frosted porcelain-glass cards across Featured Shelf & Reviews */
+html body .shelf-track > .shelf-card.shelf-card:nth-child(n),
+html body .review-open .review-card.review-card:nth-child(n) {
+  background: rgba(255, 255, 255, .76) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4) !important;
+  backdrop-filter: blur(14px) saturate(1.4) !important;
+  border: 1px solid rgba(255, 255, 255, .92) !important;
+  box-shadow: 0 12px 28px -18px rgba(13, 71, 121, .28) !important;
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease, background-color .24s ease;
+}
+@media (hover: hover) {
+  html body .shelf-track > .shelf-card.shelf-card:nth-child(n):hover,
+  html body .review-open .review-card.review-card:nth-child(n):hover {
+    background: rgba(255, 255, 255, .92) !important;
+    border-color: rgba(29, 116, 189, .45) !important;
+    box-shadow: 0 20px 38px -18px rgba(13, 71, 121, .35) !important;
+    transform: translateY(-4px);
+  }
+}
+html body .shelf-card .shelf-visual {
+  background: #fff !important;
+  border-bottom: 1px solid rgba(13, 71, 121, .08);
+}
+html body .shelf-card .shelf-body {
+  background: transparent !important;
+}
+.shelf-card .shelf-quote {
+  color: #fff !important;
+  background: var(--quote, #d96b27) !important;
+  border-color: var(--quote, #d96b27) !important;
+  box-shadow: 0 8px 16px -10px rgba(217, 107, 39, .68) !important;
+}
+.shelf-card .shelf-quote:hover {
+  background: var(--quote-dark, #b85419) !important;
+  border-color: var(--quote-dark, #b85419) !important;
+}
+
+.review-open .review-stars span,
+.review-open .rating-big span {
+  color: var(--quote, #d96b27) !important;
+}
+.review-open .review-card.review-more:nth-child(n) {
+  background: rgba(232, 242, 252, .78) !important;
+  border: 1px dashed rgba(29, 116, 189, .40) !important;
+}
+.review-open .review-more-icon {
+  background: var(--quote, #d96b27) !important;
+  box-shadow: 0 10px 22px -10px rgba(217, 107, 39, .68) !important;
+}
+
+/* 5. Harmonized deep biotech navy (#061830) for all dark video bands */
+.after-why-video-media {
+  background: #061830;
+  border: 1px solid rgba(158, 201, 240, .20);
+  box-shadow: 0 24px 60px -24px rgba(6, 24, 48, .55), 0 0 48px -18px rgba(56, 189, 248, .22);
+}
+html body .welcome-video-section.open-band .welcome-media.welcome-video.welcome-video,
+html body .welcome-video-section.open-band .welcome-video video {
+  background: #061830 !important;
+  border-color: #061830 !important;
+}
+html body main > section.watch-band.watch-band {
+  background:
+    radial-gradient(56% 60% at 82% 18%, rgba(56, 189, 248, .14), transparent 65%),
+    linear-gradient(160deg, #0a2b4d 0%, #061830 52%, #040e1f 100%) !important;
+}
+
+/* 6. Deep-navy molecular glass CTA card right above the footer */
+html body main .cta-band .cta-content.home-cta-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin-top: var(--g-34, 34px);
+  margin-bottom: var(--g-55, 55px);
+  padding: 40px 44px;
+  border-radius: 28px;
+  background:
+    radial-gradient(58% 90% at 88% 20%, rgba(56, 189, 248, .18), transparent 60%),
+    linear-gradient(135deg, #0b2d52 0%, #061830 100%) !important;
+  border: 1px solid rgba(158, 201, 240, .24) !important;
+  box-shadow: 0 24px 54px -26px rgba(6, 24, 48, .65), inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+}
+html body main .cta-band .cta-content.home-cta-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(158, 201, 240, .22) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 20%, #000 85%);
+  mask-image: linear-gradient(90deg, transparent 20%, #000 85%);
+}
+html body main .cta-band .cta-content.home-cta-card .eyebrow {
+  color: #9ec9f0;
+}
+html body main .cta-band .cta-content.home-cta-card .eyebrow span {
+  background: #38bdf8;
+}
+html body main .cta-band .cta-content.home-cta-card h2 {
+  color: #fff !important;
+}
+html body main .cta-band .cta-content.home-cta-card p {
+  color: #cfe0f2;
+}
+html body main .cta-band .cta-content.home-cta-card .button-light {
+  color: #fff !important;
+  background: var(--quote, #d96b27) !important;
+  border-color: var(--quote, #d96b27) !important;
+  box-shadow: 0 12px 26px -10px rgba(217, 107, 39, .75) !important;
+}
+html body main .cta-band .cta-content.home-cta-card .button-light:hover {
+  background: var(--quote-dark, #b85419) !important;
+  border-color: var(--quote-dark, #b85419) !important;
+}
+@media (max-width: 640px) {
+  html body main .cta-band .cta-content.home-cta-card {
+    padding: 28px 20px;
+    border-radius: 22px;
+  }
+}

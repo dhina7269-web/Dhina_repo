@@ -666,9 +666,9 @@ body { background: var(--bg); }
   --card-line: rgba(13, 71, 121, .07);
   --card-shadow: 0 1px 2px rgba(13, 71, 121, .04), 0 14px 34px -18px rgba(13, 71, 121, .22);
   --photo-bg: linear-gradient(180deg, #fafbfd 0%, #eef2f7 100%);
-  --quote: #c4520f;
-  --quote-dark: #a8440c;
-  --star: #c99a3a;
+  --quote: #d96b27;
+  --quote-dark: #b85419;
+  --star: #d96b27;
 }
 /* 1. one card look */
 .fact, .why-panel .why-list > div:not(.hero-image), .category-mosaic .mosaic-tile,
