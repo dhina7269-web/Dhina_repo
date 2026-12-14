@@ -877,12 +877,12 @@
 /* ===== Home page: hero images run up behind a glass header =====
    Only while the page is at the top (header without .scrolled).
    Once scrolled, the header goes back to its frosted white. */
-body:has(main > .home-hero:first-child) { --hdr-h: 72px; }
-main > .home-hero.home-hero:first-child {
+body:has(main .home-hero) { --hdr-h: 72px; }
+main .home-hero.home-hero {
   margin-top: calc(-1 * var(--hdr-h));
   padding-top: calc(var(--hdr-h) + var(--hero-pad-top, 72px));
 }
-body:has(main > .home-hero:first-child) .header::before { transition: background-color .35s ease, -webkit-backdrop-filter .35s ease, backdrop-filter .35s ease, box-shadow .35s ease; }
+body:has(main .home-hero) .header::before { transition: background-color .35s ease, -webkit-backdrop-filter .35s ease, backdrop-filter .35s ease, box-shadow .35s ease; }
 body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a,
 body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-text,
 body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-text *,
@@ -891,25 +891,25 @@ body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-link
 body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a[aria-current="page"]::after,
 body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a[aria-current="page"]::before { background: #fff; }
 body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { border-color: rgba(255, 255, 255, .5); }
-body:has(main > .home-hero:first-child) .header { transition: border-color .35s ease, box-shadow .35s ease; }
-body:has(main > .home-hero:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { background: rgba(255, 255, 255, .92); }
+body:has(main .home-hero) .header { transition: border-color .35s ease, box-shadow .35s ease; }
+body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { background: rgba(255, 255, 255, .92); }
 @media (max-width: 640px) {
-  body:has(main > .home-hero:first-child) { --hdr-h: 64px; }
-  main > .home-hero.home-hero:first-child { --hero-pad-top: 26px; }
+  body:has(main .home-hero) { --hdr-h: 64px; }
+  main .home-hero.home-hero { --hero-pad-top: 26px; }
 }
 /* Glass header over the hero: frosted, tinted to the slide, with a fine edge. */
-body:has(main > .home-hero:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
+body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
   background-color: rgba(255, 255, 255, .28);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .04));
   -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .45), 0 8px 32px rgba(8, 28, 50, .10);
 }
-body:has(main > .home-hero[data-tone="dark"]:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
+body:has(main .home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
   background-color: rgba(8, 30, 54, .22);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02));
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .22), 0 8px 32px rgba(4, 16, 30, .25);
 }
-body:has(main > .home-hero:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) { border-bottom-color: transparent; box-shadow: none; }
+body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) { border-bottom-color: transparent; box-shadow: none; }
 @media (max-width: 640px) {/* ===== Home page on phones (<= 640px): compact single-card sections ===== */
   /* 1. Hero: no big search box (the header search stays). */
   .home-hero .hero-rise-2 { display: none; }
@@ -1149,6 +1149,13 @@ html body .open-section.open-section {
 html body .welcome-video-section.open-band {
   margin: var(--g-section) 0 0; padding: 0;
 }
+/* Right after the Browse by category sheet: no gap, the video band meets the
+   sheet's bottom edge; the sheet keeps its own breathing room inside. */
+html body .why-cat-stack + .welcome-video-section.open-band { margin-top: 0; }
+html body .why-cat-stack > .home-categories-section.home-categories-section { padding-bottom: var(--g-55); }
+@media (max-width: 640px) {
+  html body .why-cat-stack > .home-categories-section.home-categories-section { padding-bottom: var(--g-34); }
+}
 html body .welcome-video-section.open-band .welcome-media.welcome-video.welcome-video {
   width: 100%; height: min(38.2vw, 610px); margin: 0;
   background: #020c1f; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
@@ -1380,4 +1387,27 @@ html.js-motion body .category-mosaic .mosaic-image img.mosaic-photo {
 }
 html.js-motion body .category-mosaic .mosaic-image img.mosaic-photo:not(.is-shown) {
   opacity: 0;
+}
+
+/* ── Video after Why OPRL (inside the pinned .home-pin frame) ─────────────
+   Full 16:9 frame, never cropped: it shrinks to fit the screen height so the
+   whole video is visible before the category sheet starts to cover it. */
+.after-why-video {
+  position: relative;
+  padding: 6px 0 28px;
+}
+.after-why-video .wrap { display: flex; justify-content: center; }
+.after-why-video-media {
+  display: block;
+  width: min(100%, calc((100svh - var(--hdr-h, 72px) - 56px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+  border-radius: 24px;
+  background: #071b38;
+  box-shadow: 0 24px 60px -28px rgba(13, 42, 68, .45);
+}
+@media (max-width: 640px) {
+  .after-why-video { padding: 4px 0 20px; }
+  .after-why-video-media { border-radius: 16px; }
 }

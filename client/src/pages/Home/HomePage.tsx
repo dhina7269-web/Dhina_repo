@@ -77,16 +77,27 @@ export function HomePage() {
   useLayoutEffect(() => {
     const grid = stepsGridRef.current;
     if (!grid) return;
+    const layoutCenter = (el: HTMLElement) => {
+      let x = el.offsetWidth / 2;
+      let y = el.offsetHeight / 2;
+      let cur: HTMLElement | null = el;
+      while (cur && cur !== grid) {
+        x += cur.offsetLeft;
+        y += cur.offsetTop;
+        cur = cur.offsetParent as HTMLElement | null;
+      }
+      return { x, y };
+    };
     const measure = () => {
       const circles = grid.querySelectorAll<HTMLElement>(".step-circle");
       if (circles.length < 2) return;
-      const gr = grid.getBoundingClientRect();
-      const first = circles[0].getBoundingClientRect();
-      const last = circles[circles.length - 1].getBoundingClientRect();
-      const left = first.left - gr.left + first.width / 2;
-      const width = Math.max(0, last.left - gr.left + last.width / 2 - left);
-      const top = first.top - gr.top + first.height / 2;
-      setLineStyle({ left: `${left}px`, width: `${width}px`, top: `${top}px` });
+      const first = layoutCenter(circles[0]);
+      const last = layoutCenter(circles[circles.length - 1]);
+      setLineStyle({
+        left: `${first.x}px`,
+        width: `${Math.max(0, last.x - first.x)}px`,
+        top: `${first.y}px`,
+      });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -111,6 +122,11 @@ export function HomePage() {
       <HomeIntro />
       <div className="m-scroll-progress" aria-hidden="true" />
       <main>
+        {/* Hero, facts and Why OPRL pin together as one frame (bottom-aligned once
+            Why OPRL is fully visible); Browse by category then slides over it. */}
+        <div className="why-cat-stack">
+        <div className="home-pin">
+          <div className="why-dim" aria-hidden="true" />
         <section className="hero home-hero">
           <HeroCarousel onChange={handleSlideChange} />
           <MoleculeField />
@@ -145,9 +161,10 @@ export function HomePage() {
             </div>
           ))}
         </section>
-        <section className="section wrap">
-          <div className="why-panel" data-tint="sky">
-            <DotField variant="panel" ambient />
+          <section className="section why-section">
+            <div className="wrap">
+              <div className="why-panel" data-tint="sky">
+                <DotField variant="panel" ambient />
             <div className="why-top">
               <div className="panel-head">
                 <div className="eyebrow">
@@ -194,9 +211,31 @@ export function HomePage() {
                 </p>
               </div>
             </div>
-          </div>
-        </section>
-        <HomeCategories />
+              </div>
+            </div>
+          </section>
+          {/* Video after Why OPRL: part of the pinned frame, so the category
+              sheet only slides over once this video is fully on screen. */}
+          <section className="after-why-video" aria-label="Oprl Biosciences film">
+            <div className="wrap">
+              <video
+                className="after-why-video-media"
+                src="/videos/home-after-why.mp4"
+                autoPlay={
+                  typeof window === "undefined" ||
+                  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                }
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                aria-label="Oprl Biosciences film"
+              />
+            </div>
+          </section>
+        </div>
+          <HomeCategories />
+        </div>
         <section className="welcome-video-section open-band">
           <div className="welcome-media welcome-video">
             <video
@@ -278,58 +317,58 @@ export function HomePage() {
         </section>
         <section className="watch-band">
           <div className="wrap">
-          <div className="section-head">
-            <div>
-              <div className="eyebrow light">
-                <span />
-                WATCH · PRODUCT VIDEOS
-              </div>
-              <h2 className="scroll-words">
-                <Words text="See selected products" />
-              </h2>
-            </div>
-          </div>
-          <div className="video-grid">
-            {[
-              [
-                "oRfK85gPAVA",
-                "Pro TechEx-Genomic DNA Extraction from Plant Teaching Kit",
-                "/images/video-plant-dna.jpg",
-              ],
-              [
-                "G-H0NQVkXig",
-                "Pro TechEx-Genomic DNA Extraction from Plant Using CTAB Method Teaching Kit",
-                "/images/video-ctab-dna.jpg",
-              ],
-              [
-                "n7Z5-mRB_gI",
-                "Pro TechEx-Study of Calf Intestine Alkaline Phosphatase Activity Teaching Kit",
-                "/images/video-alkaline-phosphatase.jpg",
-              ],
-            ].map(([id, name, thumb]) => (
-              <a
-                href={`https://www.youtube.com/watch?v=${id}`}
-                target="_blank"
-                rel="noreferrer"
-                className="video-card"
-                key={id}
-              >
-                <div className="video-thumb">
-                  <img src={thumb} alt={name} loading="lazy" decoding="async" />
-                  <div className="video-badge" aria-hidden="true">
-                    YouTube Demo
-                  </div>
-                  <div className="video-play" aria-hidden="true">
-                    <Play size={18} fill="currentColor" />
-                  </div>
+            <div className="section-head">
+              <div>
+                <div className="eyebrow light">
+                  <span />
+                  WATCH · PRODUCT VIDEOS
                 </div>
-                <span>
-                  <b>{name}</b>
-                  <ArrowUpRight size={15} />
-                </span>
-              </a>
-            ))}
-          </div>
+                <h2 className="scroll-words">
+                  <Words text="See selected products" />
+                </h2>
+              </div>
+            </div>
+            <div className="video-grid">
+              {[
+                [
+                  "oRfK85gPAVA",
+                  "Pro TechEx-Genomic DNA Extraction from Plant Teaching Kit",
+                  "/images/video-plant-dna.jpg",
+                ],
+                [
+                  "G-H0NQVkXig",
+                  "Pro TechEx-Genomic DNA Extraction from Plant Using CTAB Method Teaching Kit",
+                  "/images/video-ctab-dna.jpg",
+                ],
+                [
+                  "n7Z5-mRB_gI",
+                  "Pro TechEx-Study of Calf Intestine Alkaline Phosphatase Activity Teaching Kit",
+                  "/images/video-alkaline-phosphatase.jpg",
+                ],
+              ].map(([id, name, thumb]) => (
+                <a
+                  href={`https://www.youtube.com/watch?v=${id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="video-card"
+                  key={id}
+                >
+                  <div className="video-thumb">
+                    <img src={thumb} alt={name} loading="lazy" decoding="async" />
+                    <div className="video-badge" aria-hidden="true">
+                      YouTube Demo
+                    </div>
+                    <div className="video-play" aria-hidden="true">
+                      <Play size={18} fill="currentColor" />
+                    </div>
+                  </div>
+                  <span>
+                    <b>{name}</b>
+                    <ArrowUpRight size={15} />
+                  </span>
+                </a>
+              ))}
+            </div>
           </div>
         </section>
         <section className="section wrap open-section review-callout review-open">

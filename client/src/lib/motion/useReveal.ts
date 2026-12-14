@@ -13,9 +13,9 @@ import { prefersReducedMotion } from "./usePrefersReducedMotion";
  */
 
 const SECTION_HEAD_SELECTOR = [
-  "main > section:not(.home-hero) .section-head",
-  "main > section:not(.home-hero) .panel-head",
-  "main > section:not(.home-hero) .callout-head",
+  ":is(main > section, .why-cat-stack > section, .home-pin > section):not(.home-hero):not(.home-categories-section) .section-head",
+  ":is(main > section, .why-cat-stack > section, .home-pin > section):not(.home-hero) .panel-head",
+  ":is(main > section, .why-cat-stack > section, .home-pin > section):not(.home-hero) .callout-head",
   ".about-lead-head",
   ".about-grid-head",
   ".gst-copy",
@@ -23,14 +23,12 @@ const SECTION_HEAD_SELECTOR = [
   ".section-soft > .wrap > h2",
   ".why-panel > .welcome-copy",
   ".welcome-panel .welcome-copy",
-  ".welcome-video-section",
   ".cta-band .cta-content",
   ".live-video",
 ].join(",");
 
 const STAGGER_GROUPS: Array<{ container: string; child: string; perRowCap?: boolean; rowTrigger?: boolean }> = [
   { container: ".why-panel .why-list", child: ":scope > div" },
-  { container: ".category-mosaic", child: ":scope > .mosaic-tile" },
   { container: ".shelf-track", child: ":scope > .shelf-card", rowTrigger: true },
   { container: ".video-grid", child: ":scope > .video-card", rowTrigger: true },
   { container: ".review-slider .review-strip", child: ":scope > .review-card", rowTrigger: true },
@@ -153,7 +151,7 @@ export function useReveal(pageKey: string) {
     });
 
     const looseWords = Array.from(document.querySelectorAll<HTMLElement>(".scroll-words"))
-      .filter(w => !w.closest(".m-reveal"))
+      .filter(w => !w.closest(".m-reveal") && !w.closest(".home-categories-section"))
       .map(w => ({ w, visible: isAlreadyVisibleOrAbove(w) }));
 
     // Write phase after all geometry measurements (avoids mount layout thrashing)

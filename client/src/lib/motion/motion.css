@@ -63,10 +63,21 @@ html.js-motion .word.is-word-done {
 
 /* ---------- 2. Page Transitions (<main> only; header & footer stay solid) [phone ok] ---------- */
 /* Scoped to `.m-vt-active` so `<main>` does not hold an idle view-transition layer during normal scrolling */
-html.js-motion.m-vt-active .header { view-transition-name: site-header; }
-html.js-motion.m-vt-active .footer { view-transition-name: site-footer; }
-html.js-motion.m-vt-active .to-top { view-transition-name: site-top; }
-html.js-motion.m-vt-active main { view-transition-name: page-main; }
+html.js-motion.m-vt-active .header {
+  view-transition-name: site-header;
+}
+
+html.js-motion.m-vt-active .footer {
+  view-transition-name: site-footer;
+}
+
+html.js-motion.m-vt-active .to-top {
+  view-transition-name: site-top;
+}
+
+html.js-motion.m-vt-active main {
+  view-transition-name: page-main;
+}
 
 ::view-transition-group(site-header),
 ::view-transition-group(site-footer),
@@ -91,13 +102,25 @@ html.js-motion.m-vt-active main { view-transition-name: page-main; }
 }
 
 @keyframes m-vt-fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes m-vt-fade-in {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 /* Fallback for browsers without View Transitions API */
@@ -164,10 +187,12 @@ html.js-motion .header.header.is-compact .nav {
 }
 
 @media (max-width: 640px) {
+
   html.js-motion .header.header.is-compact::before,
   html.js-motion .header.header.is-compact::after {
     transform: scaleY(calc(56 / 64));
   }
+
   html.js-motion .header.header.is-compact .nav {
     transform: translate3d(0, -4px, 0);
   }
@@ -196,13 +221,25 @@ html.js-motion .hc-slide.is-active .hc-slide-img {
 }
 
 @keyframes m-hero-zoom {
-  from { transform: scale(1); }
-  to { transform: scale(1.06); }
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.06);
+  }
 }
 
 @keyframes m-hero-swap-in {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 html.js-motion .home-hero .hero-rise.hero-swap {
@@ -221,26 +258,37 @@ html.js-motion .home-hero .hero-rise.hero-swap {
     position: absolute;
     inset: -12% -24%;
     pointer-events: none;
-    background: linear-gradient(
-      108deg,
-      transparent 34%,
-      rgba(255, 255, 255, .36) 49%,
-      rgba(255, 255, 255, .58) 50%,
-      rgba(255, 255, 255, .36) 51%,
-      transparent 66%
-    );
+    background: linear-gradient(108deg,
+        transparent 34%,
+        rgba(255, 255, 255, .36) 49%,
+        rgba(255, 255, 255, .58) 50%,
+        rgba(255, 255, 255, .36) 51%,
+        transparent 66%);
     mix-blend-mode: overlay;
     -webkit-mask-image: radial-gradient(88% 78% at 50% 50%, #000 46%, transparent 100%);
-            mask-image: radial-gradient(88% 78% at 50% 50%, #000 46%, transparent 100%);
+    mask-image: radial-gradient(88% 78% at 50% 50%, #000 46%, transparent 100%);
     animation: m-hero-sweep 1100ms var(--ease-in-out) 400ms 1 both;
   }
 }
 
 @keyframes m-hero-sweep {
-  0% { opacity: 0; transform: translate3d(-85%, 0, 0); }
-  18% { opacity: 1; }
-  82% { opacity: 1; }
-  100% { opacity: 0; transform: translate3d(85%, 0, 0); }
+  0% {
+    opacity: 0;
+    transform: translate3d(-85%, 0, 0);
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  82% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(85%, 0, 0);
+  }
 }
 
 /* ---------- 5. Count-Up Numbers [phone ok] & Review Star Fill ---------- */
@@ -308,48 +356,100 @@ html.js-motion .review-slider.is-stars-ready .rv-star {
   }
 }
 
-html.js-motion .steps-section .step > span {
+html.js-motion .steps-section .step>span {
   opacity: 0.3 !important;
   transition: opacity var(--dur-base) var(--ease-out);
 }
 
-html.js-motion .steps-section.is-steps-in .step > span {
+html.js-motion .steps-section.is-steps-in .step>span {
   opacity: 1 !important;
 }
 
 @keyframes m-step-pop {
-  0% { transform: scale(1); }
-  55% { transform: scale(1.06); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+
+  55% {
+    transform: scale(1.06);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 @media (min-width: 1081px) {
-  html.js-motion .steps-section.is-steps-in .step:nth-child(1) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 0ms 1 both; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(2) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 380ms 1 both; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(3) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 760ms 1 both; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(4) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 1140ms 1 both; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(1) .step-circle {
+    animation: m-step-pop 240ms var(--ease-spring) 0ms 1 both;
+  }
 
-  html.js-motion .steps-section.is-steps-in .step:nth-child(1) > span { transition-delay: 0ms; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(2) > span { transition-delay: 380ms; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(3) > span { transition-delay: 760ms; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(4) > span { transition-delay: 1140ms; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(2) .step-circle {
+    animation: m-step-pop 240ms var(--ease-spring) 380ms 1 both;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(3) .step-circle {
+    animation: m-step-pop 240ms var(--ease-spring) 760ms 1 both;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(4) .step-circle {
+    animation: m-step-pop 240ms var(--ease-spring) 1140ms 1 both;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(1)>span {
+    transition-delay: 0ms;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(2)>span {
+    transition-delay: 380ms;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(3)>span {
+    transition-delay: 760ms;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(4)>span {
+    transition-delay: 1140ms;
+  }
 }
 
 /* Tablet 2x2 & Phones (<= 1080px / <= 640px): sequential circle pops 120ms apart, no line */
 @media (max-width: 1080px) {
-  html.js-motion .steps-section.is-steps-in .step:nth-child(1) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 0ms 1 both; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(2) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 120ms 1 both; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(3) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 240ms 1 both; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(4) .step-circle { animation: m-step-pop 240ms var(--ease-spring) 360ms 1 both; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(1) .step-circle {
+    animation: m-step-pop 240ms var(--ease-spring) 0ms 1 both;
+  }
 
-  html.js-motion .steps-section.is-steps-in .step:nth-child(1) > span { transition-delay: 0ms; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(2) > span { transition-delay: 120ms; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(3) > span { transition-delay: 240ms; }
-  html.js-motion .steps-section.is-steps-in .step:nth-child(4) > span { transition-delay: 360ms; }
+  html.js-motion .steps-section.is-steps-in .step:nth-child(2) .step-circle {
+    animation: m-step-pop 240ms var(--ease-spring) 120ms 1 both;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(3) .step-circle {
+    animation: m-step-pop 240ms var(--ease-spring) 240ms 1 both;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(4) .step-circle {
+    animation: m-step-pop 240ms var(--ease-spring) 360ms 1 both;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(1)>span {
+    transition-delay: 0ms;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(2)>span {
+    transition-delay: 120ms;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(3)>span {
+    transition-delay: 240ms;
+  }
+
+  html.js-motion .steps-section.is-steps-in .step:nth-child(4)>span {
+    transition-delay: 360ms;
+  }
 }
 
 /* ---------- 7. Featured Shelf Motion (.shelf) ---------- */
-html.js-motion .shelf-track > .shelf-card.shelf-card {
+html.js-motion .shelf-track>.shelf-card.shelf-card {
   transition:
     border-color var(--dur-fast) var(--ease-out),
     transform 120ms var(--ease-out);
@@ -359,6 +459,7 @@ html.js-motion .shelf-track > .shelf-card.shelf-card {
   html.js-motion .shelf-visual img {
     transition: transform 400ms var(--ease-out);
   }
+
   html.js-motion .shelf-card:hover .shelf-visual img {
     transform: scale(1.05);
   }
@@ -387,6 +488,7 @@ html.js-motion .shelf-quote::after {
 }
 
 @media (hover: hover) {
+
   html.js-motion .shelf-card:hover .shelf-quote::after,
   html.js-motion .shelf-quote:hover::after {
     opacity: 1;
@@ -412,19 +514,19 @@ html.js-motion .shelf-nav .slider-arrow:disabled {
 }
 
 /* ---------- 8. Watch Band Ambient Glow & Video Hover ---------- */
-html.js-motion main > section.watch-band.watch-band {
+html.js-motion main>section.watch-band.watch-band {
   position: relative;
   overflow: hidden;
   isolation: isolate;
 }
 
-html.js-motion main > section.watch-band.watch-band > .wrap {
+html.js-motion main>section.watch-band.watch-band>.wrap {
   position: relative;
   z-index: 2;
 }
 
-html.js-motion main > section.watch-band.watch-band::before,
-html.js-motion main > section.watch-band.watch-band::after {
+html.js-motion main>section.watch-band.watch-band::before,
+html.js-motion main>section.watch-band.watch-band::after {
   content: "";
   position: absolute;
   z-index: 0;
@@ -435,14 +537,14 @@ html.js-motion main > section.watch-band.watch-band::after {
   filter: blur(68px);
 }
 
-html.js-motion main > section.watch-band.watch-band::before {
+html.js-motion main>section.watch-band.watch-band::before {
   top: -22%;
   left: -10%;
   background: radial-gradient(circle, rgba(29, 116, 189, .18) 0%, rgba(29, 116, 189, 0) 70%);
   animation: m-watch-drift-a 24s ease-in-out infinite alternate;
 }
 
-html.js-motion main > section.watch-band.watch-band::after {
+html.js-motion main>section.watch-band.watch-band::after {
   bottom: -24%;
   right: -8%;
   background: radial-gradient(circle, rgba(31, 138, 138, .12) 0%, rgba(31, 138, 138, 0) 70%);
@@ -450,32 +552,46 @@ html.js-motion main > section.watch-band.watch-band::after {
 }
 
 @keyframes m-watch-drift-a {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(8%, 10%, 0); }
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(8%, 10%, 0);
+  }
 }
 
 @keyframes m-watch-drift-b {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-8%, -9%, 0); }
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-8%, -9%, 0);
+  }
 }
 
 /* Phones (<= 640px): glow stays static without drifting */
 @media (max-width: 640px) {
-  html.js-motion main > section.watch-band.watch-band::before,
-  html.js-motion main > section.watch-band.watch-band::after {
+
+  html.js-motion main>section.watch-band.watch-band::before,
+  html.js-motion main>section.watch-band.watch-band::after {
     animation: none;
   }
 }
 
 @media (hover: hover) {
+
   html.js-motion .video-thumb img,
   html.js-motion .live-player-poster img {
     transition: transform 400ms var(--ease-out);
   }
+
   html.js-motion .video-card:hover .video-thumb img,
   html.js-motion .live-player-poster:hover img {
     transform: scale(1.04);
   }
+
   html.js-motion .video-card:hover .video-play,
   html.js-motion .live-player-poster:hover .video-play {
     transform: translate(-50%, -50%) scale(1.08);
@@ -505,40 +621,54 @@ html.js-motion .button:active {
 
 /* Thin diagonal shine every 8s on Header "Request quote" & CTA "Request a quote" (desktop/tablet) */
 @media (min-width: 641px) {
-  html.js-motion .header .nav > a.button[href*="contact"],
+
+  html.js-motion .header .nav>a.button[href*="contact"],
   html.js-motion .cta-band .cta-content a.button-light {
     position: relative;
     overflow: hidden;
   }
 
-  html.js-motion .header .nav > a.button[href*="contact"]::before,
+  html.js-motion .header .nav>a.button[href*="contact"]::before,
   html.js-motion .cta-band .cta-content a.button-light::before {
     content: "";
     position: absolute;
     inset: -25% 0;
     width: 44%;
     pointer-events: none;
-    background: linear-gradient(
-      105deg,
-      transparent 0%,
-      rgba(255, 255, 255, .32) 50%,
-      transparent 100%
-    );
+    background: linear-gradient(105deg,
+        transparent 0%,
+        rgba(255, 255, 255, .32) 50%,
+        transparent 100%);
     transform: translate3d(-170%, 0, 0) skewX(-20deg);
     animation: m-btn-shine 8s var(--ease-in-out) infinite;
   }
 
-  html.js-motion .header .nav > a.button[href*="contact"]:hover::before,
+  html.js-motion .header .nav>a.button[href*="contact"]:hover::before,
   html.js-motion .cta-band .cta-content a.button-light:hover::before {
     animation-play-state: paused;
   }
 }
 
 @keyframes m-btn-shine {
-  0% { opacity: 0; transform: translate3d(-170%, 0, 0) skewX(-20deg); }
-  2% { opacity: 1; }
-  10% { opacity: 1; transform: translate3d(330%, 0, 0) skewX(-20deg); }
-  11.5%, 100% { opacity: 0; transform: translate3d(330%, 0, 0) skewX(-20deg); }
+  0% {
+    opacity: 0;
+    transform: translate3d(-170%, 0, 0) skewX(-20deg);
+  }
+
+  2% {
+    opacity: 1;
+  }
+
+  10% {
+    opacity: 1;
+    transform: translate3d(330%, 0, 0) skewX(-20deg);
+  }
+
+  11.5%,
+  100% {
+    opacity: 0;
+    transform: translate3d(330%, 0, 0) skewX(-20deg);
+  }
 }
 
 /* Forward arrow nudge on hover (excluding ChevronDown toggle icons) */
@@ -546,6 +676,7 @@ html.js-motion .button:active {
   html.js-motion :is(.text-link, .pill-link, .related-link, .map-box a, .mosaic-tile small, a.button:not([aria-controls="all-home-categories"])) svg {
     transition: transform var(--dur-fast) var(--ease-out);
   }
+
   html.js-motion :is(.text-link, .pill-link, .related-link, .map-box a):hover svg,
   html.js-motion .mosaic-tile:hover small svg,
   html.js-motion a.button:not([aria-controls="all-home-categories"]):hover svg {
@@ -598,16 +729,14 @@ html.js-motion .button:active {
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background: radial-gradient(
-      320px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(158, 201, 240, .10) 0%,
-      rgba(158, 201, 240, 0) 70%
-    );
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(158, 201, 240, .10) 0%,
+        rgba(158, 201, 240, 0) 70%);
     opacity: 0;
     transition: opacity 220ms var(--ease-out);
   }
 
-  html.js-motion .has-cursor-glow.is-glow-active > .m-cursor-glow {
+  html.js-motion .has-cursor-glow.is-glow-active>.m-cursor-glow {
     opacity: 1;
   }
 }
@@ -700,31 +829,32 @@ html.js-motion img.m-img-ready {
 
   html.js-motion .hc-slide.is-active .hc-slide-img,
   html.js-motion .home-hero h1.is-sweeping::after,
-  html.js-motion .header .nav > a.button[href*="contact"]::before,
+  html.js-motion .header .nav>a.button[href*="contact"]::before,
   html.js-motion .cta-band .cta-content a.button-light::before,
-  html.js-motion main > section.watch-band.watch-band::before,
-  html.js-motion main > section.watch-band.watch-band::after,
+  html.js-motion main>section.watch-band.watch-band::before,
+  html.js-motion main>section.watch-band.watch-band::after,
   html.js-motion .steps-section.is-steps-in .step-circle,
   html.js-motion main.m-page-enter {
     animation: none !important;
   }
 
   html.js-motion .home-hero h1.is-sweeping::after,
-  html.js-motion .header .nav > a.button[href*="contact"]::before,
+  html.js-motion .header .nav>a.button[href*="contact"]::before,
   html.js-motion .cta-band .cta-content a.button-light::before,
   html.js-motion .m-cursor-glow,
   html.js-motion .m-scroll-progress {
     display: none !important;
   }
 
-  html.js-motion :is(
-    .home-hero .hc-slides,
+  html.js-motion :is(.home-hero .hc-slides,
     .home-hero .hero-center,
+    .home-categories-section .hc-parallax-head,
+    .home-categories-section .hc-parallax-body,
     .why-panel .home-image-slot,
-    .welcome-video,
+    .steps-section .step .step-circle,
+    .steps-section .step .step-circle :is(h3, p),
     .review-open .rating-big,
-    .cta-band .cta-content
-  ) {
+    .cta-band .cta-content) {
     transform: none !important;
     opacity: 1 !important;
   }
@@ -748,17 +878,41 @@ html.js-motion img.m-img-ready {
    Reset every count-up span back to plain inline text. */
 html body .fact .m-count-wrap,
 html body .fact .m-count-wrap span {
-  width: auto !important; height: auto !important; min-width: 0; padding: 0; margin: 0;
-  background: none !important; border: 0; border-radius: 0; box-shadow: none;
-  color: inherit !important; font: inherit; line-height: inherit; letter-spacing: inherit;
-  place-items: initial; flex: initial;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  background: none !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit !important;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  place-items: initial;
+  flex: initial;
 }
-html body .fact .m-count-wrap { display: inline-block; }
-html body .fact .m-count-wrap .m-count-sizer { display: inline; }
-html body .fact .m-count-wrap .m-count-live { display: block; position: absolute; inset: 0; }
+
+html body .fact .m-count-wrap {
+  display: inline-block;
+}
+
+html body .fact .m-count-wrap .m-count-sizer {
+  display: inline;
+}
+
+html body .fact .m-count-wrap .m-count-live {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
 
 /* Steps line: a short beat after the circles arrive before drawing. */
-.steps-section.is-steps-in .steps-line { transition-delay: 180ms; }
+.steps-section.is-steps-in .steps-line {
+  transition-delay: 180ms;
+}
 
 /* =====================================================================
    Smoothness pass
@@ -769,37 +923,56 @@ html body .fact .m-count-wrap .m-count-live { display: block; position: absolute
 /* 1. Section headings already reveal as one unified block via .m-reveal;
    skip redundant per-word transition cascades inside revealed section headings
    to avoid animating dozens of extra word spans mid-scroll. */
-@keyframes word-in { to { opacity: 1; transform: translate3d(0, 0, 0); } }
-html.js-motion .word { filter: none !important; }
-html.js-motion .scroll-words.reveal:not(.in) .word { filter: none !important; transform: translate3d(0, 16px, 0); }
+@keyframes word-in {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+html.js-motion .word {
+  filter: none !important;
+}
+
+html.js-motion .scroll-words.reveal:not(.in) .word {
+  filter: none !important;
+  transform: translate3d(0, 16px, 0);
+}
+
 html.js-motion .m-reveal .scroll-words .word {
   opacity: 1 !important;
   transform: none !important;
   animation: none !important;
   transition: none !important;
 }
-html.js-motion .intro-words .word { filter: none !important; }
+
+html.js-motion .intro-words .word {
+  filter: none !important;
+}
 
 /* 2. Watch band glows: soft gradients need no blur filter; drift stays,
    now a cheap GPU move of a pre-drawn layer. */
-html.js-motion main > section.watch-band.watch-band::before,
-html.js-motion main > section.watch-band.watch-band::after {
+html.js-motion main>section.watch-band.watch-band::before,
+html.js-motion main>section.watch-band.watch-band::after {
   filter: none !important;
   background-size: 100% 100%;
   will-change: transform;
   backface-visibility: hidden;
 }
-html.js-motion main > section.watch-band.watch-band::before {
+
+html.js-motion main>section.watch-band.watch-band::before {
   background: radial-gradient(circle, rgba(29, 116, 189, .16) 0%, rgba(29, 116, 189, .07) 38%, rgba(29, 116, 189, 0) 70%);
 }
-html.js-motion main > section.watch-band.watch-band::after {
+
+html.js-motion main>section.watch-band.watch-band::after {
   background: radial-gradient(circle, rgba(31, 138, 138, .11) 0%, rgba(31, 138, 138, .05) 38%, rgba(31, 138, 138, 0) 70%);
 }
 
 /* 3. Header: one frosted layer, not two stacked. The extra backing is a
    plain near-opaque fill. */
 html.js-motion body .header.header::after {
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   background: rgba(255, 255, 255, .9);
 }
 
@@ -807,29 +980,41 @@ html.js-motion body .header.header::after {
    solid near-white fills look the same here and cost nothing. */
 html.js-motion body .category-mosaic .mosaic-tile.mosaic-tile,
 html.js-motion body :is(.m-reveal, .m-stagger):nth-child(n),
-html.js-motion body .why-panel .why-list > div:nth-child(n) {
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+html.js-motion body .why-panel .why-list>div:nth-child(n) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
+
 html.js-motion body .home-facts .fact.fact:nth-child(n) {
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   background: rgba(255, 255, 255, .9) !important;
 }
+
 html.js-motion body .hc-controls.hc-controls {
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   background: rgba(8, 24, 44, .55) !important;
 }
+
 /* The hero photo zoom is a GPU move; keep it on its own layer. */
-html.js-motion .hc-slide.is-active .hc-slide-img { will-change: transform; backface-visibility: hidden; }
+html.js-motion .hc-slide.is-active .hc-slide-img {
+  will-change: transform;
+  backface-visibility: hidden;
+}
 
 /* 5. Tilt: keep the tile on its own layer only while it tilts. */
 @media (hover: hover) and (pointer: fine) {
-  html.js-motion .category-mosaic .mosaic-tile.mosaic-tile.is-tilting { will-change: transform; }
+  html.js-motion .category-mosaic .mosaic-tile.mosaic-tile.is-tilting {
+    will-change: transform;
+  }
 }
 
 /* 6. "Why OPRL" points slide in on top of an already-frosted panel: a blur
    inside a blur, redrawn every frame of the slide. Plain fill instead. */
-html.js-motion body .why-panel.why-panel .why-list > div:not(.hero-image):nth-child(n) {
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+html.js-motion body .why-panel.why-panel .why-list>div:not(.hero-image):nth-child(n) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   background: rgba(255, 255, 255, .82) !important;
 }
 
@@ -853,39 +1038,164 @@ html.js-motion .m-scroll-progress {
   will-change: transform;
 }
 
-html.js-motion .welcome-video-section .welcome-video {
-  transform-origin: center center;
+/* Always preserve the tighter bottom padding on .why-section after moving .wrap inside */
+html body .why-section {
+  padding-bottom: 28px;
 }
 
-html.js-motion .cta-band .cta-content {
-  transform-origin: center bottom;
+@media (prefers-reduced-motion: reduce) {
+  .why-cat-stack .home-pin {
+    position: relative;
+    top: auto;
+  }
+  .why-cat-stack .why-dim {
+    display: none;
+  }
 }
 
-/* 4-Step Sourcing Timeline: continuous scroll-scrubbed fill on wide desktop (> 1080px) */
-@media (min-width: 1081px) {
-  html.js-motion.has-scroll-steps .steps-section .steps-line {
-    transition: none !important;
-    transition-delay: 0ms !important;
+@media (prefers-reduced-motion: no-preference) {
+
+  /* Hero + facts + Why OPRL (.home-pin) and Browse by category share .why-cat-stack,
+     so the pin ends cleanly once Categories has slid over (no blank scroll space). */
+  html.js-motion body .why-cat-stack {
+    position: relative;
+    display: flow-root;
   }
 
-  html.js-motion.has-scroll-steps .steps-section .step > span {
-    transition: opacity var(--dur-base) var(--ease-out);
-    transition-delay: 0ms !important;
+  /* The whole first screen pins as one frame, bottom-aligned: it stops the moment
+     Why OPRL is fully visible, with the hero and facts still above it, and nothing
+     inside it moves while it is pinned. --why-sticky-top is set by useHomeScrollEffects
+     (screen height - frame height - a small gap, so it is negative). */
+  html.js-motion body .why-cat-stack > .home-pin {
+    position: sticky;
+    top: var(--why-sticky-top, 0px);
+    z-index: 1;
+    isolation: isolate;
   }
 
-  html.js-motion.has-scroll-steps .steps-section .step.is-step-reached > span {
-    opacity: 1 !important;
+  /* Soft shade over the pinned frame that deepens as the sheet covers it */
+  html.js-motion body .home-pin > .why-dim {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    background: rgba(7, 20, 38, 0.34);
+    opacity: 0;
   }
 
-  html.js-motion.has-scroll-steps .steps-section .step:not(.is-step-reached) > span {
-    opacity: 0.3 !important;
+  /* Browse by category slides over the pinned Why OPRL card as a solid sheet */
+  html.js-motion body .why-cat-stack > .home-categories-section.home-categories-section {
+    position: relative;
+    z-index: 2;
+    isolation: isolate;
+    background: #EEF4FA !important;
+    border-radius: 0 !important; /* straight edges, full width */
+    /* Hold: once Why OPRL is pinned and fully in view, it stays like that for
+       this much more scrolling before the sheet reaches it and starts to cover. */
+    margin-top: 30svh;
+    box-shadow: 0 -20px 46px -14px rgba(9, 28, 52, 0.20) !important;
+    overflow-x: clip;
+  }
+
+  @media (max-width: 640px) {
+    html.js-motion body .why-cat-stack > .home-categories-section.home-categories-section {
+      margin-top: 22svh;
+      box-shadow: 0 -14px 34px -10px rgba(9, 28, 52, 0.18) !important;
+    }
+  }
+
+  /* Four Steps ("A clearer way to source"): single central circle splitting out, then line draws */
+  html.js-motion body main>section.steps-section.steps-section {
+    overflow: visible !important;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .steps-grid {
+    position: relative;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .step {
+    z-index: 1;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .step:nth-child(1) {
+    z-index: 4;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .step:nth-child(2) {
+    z-index: 3;
+  }
+
+  html.js-motion.has-scroll-steps .steps-section .step:nth-child(3) {
+    z-index: 2;
   }
 
   html.js-motion.has-scroll-steps .steps-section .step .step-circle {
+    transform-origin: center center;
     animation: none !important;
+    transition: none !important;
   }
 
-  html.js-motion.has-scroll-steps .steps-section .step.is-step-reached .step-circle {
-    animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
+  /* Suppress stacked shadows while merged; keep transition: none so settle never animates blur paints */
+  html.js-motion.has-scroll-steps:not(.has-steps-settled) .steps-section .step:nth-child(n+2) .step-circle.step-circle {
+    box-shadow: none !important;
+  }
+
+  html.js-motion.has-scroll-steps:not(.has-steps-settled) .steps-section .step>span {
+    opacity: 0 !important;
+  }
+
+  @media (min-width: 1081px) {
+    html.js-motion.has-scroll-steps .steps-section .steps-line {
+      transition: none !important;
+      transition-delay: 0ms !important;
+    }
+
+    html.js-motion.has-scroll-steps .steps-section .step>span {
+      transition: opacity var(--dur-base) var(--ease-out);
+      transition-delay: 0ms !important;
+    }
+
+    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:not(.is-step-reached)>span {
+      opacity: 0.3 !important;
+    }
+
+    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached>span {
+      opacity: 1 !important;
+    }
+
+    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached .step-circle {
+      animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
+    }
+  }
+
+  @media (max-width: 1080px) {
+    html.js-motion.has-scroll-steps .steps-section .step>span {
+      transition: opacity var(--dur-base) var(--ease-out);
+      transition-delay: 0ms !important;
+    }
+
+    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step>span {
+      opacity: 1 !important;
+    }
+
+    html.js-motion.has-scroll-steps:not(.has-steps-settled) .steps-section .step-circle {
+      animation: none !important;
+    }
+
+    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(1) .step-circle {
+      animation: m-step-pop 240ms var(--ease-spring) 0ms 1 both !important;
+    }
+
+    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(2) .step-circle {
+      animation: m-step-pop 240ms var(--ease-spring) 120ms 1 both !important;
+    }
+
+    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(3) .step-circle {
+      animation: m-step-pop 240ms var(--ease-spring) 240ms 1 both !important;
+    }
+
+    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(4) .step-circle {
+      animation: m-step-pop 240ms var(--ease-spring) 360ms 1 both !important;
+    }
   }
 }

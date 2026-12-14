@@ -13,25 +13,29 @@ export function HomeCategories() {
   useTilt(mosaicRef, true);
   const photosLive = useTilePhotoCycle(mosaicRef);
   return (
-    <section className="section wrap open-section">
-      <div className="section-head">
-        <div>
-          <div className="eyebrow">
-            <span />
-            FIND YOUR FIELD
+    <section className="section open-section open-band home-categories-section">
+      <div className="wrap">
+        <div className="hc-parallax-head">
+        <div className="section-head">
+          <div>
+            <div className="eyebrow">
+              <span />
+              FIND YOUR FIELD
+            </div>
+            <h2 className="scroll-words">
+              <Words text="Browse by category" />
+            </h2>
           </div>
-          <h2 className="scroll-words">
-            <Words text="Browse by category" />
-          </h2>
+          <Link className="text-link pill-link" href="/products">
+            All {cats.length} categories <ArrowRight size={16} />
+          </Link>
         </div>
-        <Link className="text-link pill-link" href="/products">
-          All {cats.length} categories <ArrowRight size={16} />
-        </Link>
       </div>
-      <div
-        ref={mosaicRef}
-        className={showAll ? "category-mosaic is-expanded" : "category-mosaic"}
-      >
+      <div className="hc-parallax-body">
+        <div
+          ref={mosaicRef}
+          className={showAll ? "category-mosaic is-expanded" : "category-mosaic"}
+        >
         {homeCategoryNames
           .map(n => cats.find(c => c.name === n))
           .filter((c): c is (typeof cats)[number] => !!c)
@@ -128,6 +132,8 @@ export function HomeCategories() {
         <Link className="button" href="/products">
           Explore full catalogue <ArrowRight size={16} />
         </Link>
+      </div>
+      </div>
       </div>
     </section>
   );
