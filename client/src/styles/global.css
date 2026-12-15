@@ -1471,10 +1471,13 @@ html body :is(
 /* =====================================================================
    Site background: cerulean teal-blue (#0f7eab / #117caa / #0973a3)
    sampled from the reference, with crisp contrast for open-canvas text.
+   Home page only; every other page keeps the light background below.
    ===================================================================== */
-html { background: #061830 !important; }
-html body { background: transparent !important; }
-html body::before {
+html, html body { background: #c0d3e6 !important; }
+html body::before { background: #c0d3e6 !important; }
+html:has(main .home-hero) { background: #061830 !important; }
+html:has(main .home-hero) body { background: transparent !important; }
+html:has(main .home-hero) body::before {
   background:
     radial-gradient(62vw 52vw at 14% 12%, rgba(26, 163, 207, .52) 0%, rgba(15, 126, 171, .24) 48%, transparent 74%),
     radial-gradient(50vw 48vw at 88% 24%, rgba(13, 71, 121, .65) 0%, transparent 72%),
@@ -1482,38 +1485,38 @@ html body::before {
     radial-gradient(48vw 46vw at 88% 86%, rgba(4, 18, 38, .72) 0%, transparent 74%),
     linear-gradient(155deg, #1693bf 0%, #0f7eab 26%, #0b4a78 58%, #072242 82%, #041226 100%) !important;
 }
-html body::after {
+html:has(main .home-hero) body::after {
   background-image:
     linear-gradient(rgba(186, 230, 253, .065) 1px, transparent 1px),
     linear-gradient(90deg, rgba(186, 230, 253, .065) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 @media (max-width: 640px) {
-  html body::before {
+  html:has(main .home-hero) body::before {
     background:
       radial-gradient(110% 44% at 14% 8%, rgba(26, 163, 207, .48) 0%, transparent 70%),
       radial-gradient(85vw 85vw at 90% 54%, rgba(7, 34, 66, .65) 0%, transparent 72%),
       linear-gradient(165deg, #1693bf 0%, #0f7eab 32%, #0b4a78 65%, #061b36 100%) !important;
   }
-  html body::after { background-size: 32px 32px; }
+  html:has(main .home-hero) body::after { background-size: 32px 32px; }
 }
 
 /* Keep scrolled header and non-hero page banners bright frosted white,
    and keep bare-background text crisp white across cerulean-blue pages. */
-html body .header.scrolled::before {
+html:has(main .home-hero) body .header.scrolled::before {
   background-color: rgba(255, 255, 255, .88) !important;
 }
-html body .page-intro:not(:has(+ .about-lead)) {
+html:has(main .home-hero) body .page-intro:not(:has(+ .about-lead)) {
   background: rgba(255, 255, 255, .90) !important;
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
 }
-html body :is(.results-count, .all-categories h2, .pagination, .breadcrumbs, .not-found, .not-found h1) {
+html:has(main .home-hero) body :is(.results-count, .all-categories h2, .pagination, .breadcrumbs, .not-found, .not-found h1) {
   color: #fff;
 }
-html body .breadcrumbs a { color: #d8f3ff; }
-html body .breadcrumbs a:hover { color: #fff; }
-html body .results-count span { color: #9ee3ff; }
-html body :is(.section-soft, .gst-certificate-head, .about-grid-head) h2 { color: #fff !important; }
-html body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow { color: #c8f0ff; }
-html body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow span { background: #7dd3fc; }
+html:has(main .home-hero) body .breadcrumbs a { color: #d8f3ff; }
+html:has(main .home-hero) body .breadcrumbs a:hover { color: #fff; }
+html:has(main .home-hero) body .results-count span { color: #9ee3ff; }
+html:has(main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) h2 { color: #fff !important; }
+html:has(main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow { color: #c8f0ff; }
+html:has(main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow span { background: #7dd3fc; }
