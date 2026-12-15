@@ -87,11 +87,15 @@ export function ProductsPage({
         body={
           cat
             ? cats.find(c => c.name === cat)?.items[0]?.categoryDescription ||
-              "Browse products in this category."
+            "Browse products in this category."
             : "Search the product range by name, category, catalogue number or brand."
         }
         banner={{
           file: cat ? "/images/category-hero.webp" : "/images/products-hero.webp",
+          ready: true,
+          tone: cat ? "light" : "dark",
+          position: cat ? "64% 64%" : "50% 50%",
+          mobilePosition: cat ? "72% 70%" : "50% 50%",
         }}
       />
       <section className="wrap catalog-layout">

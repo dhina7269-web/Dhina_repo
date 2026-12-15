@@ -77,8 +77,10 @@ export function useHomeScrollEffects() {
     let whyStickyTop = 24;
     let lastWhyP = -1;
 
-    // Steps unstack + line draw targets
-    const stepsSection = main.querySelector<HTMLElement>(".steps-section");
+    // Steps pin stage + unstack + sequential circle completion targets
+    const stepsStage = main.querySelector<HTMLElement>(".steps-pin-stage");
+    const stepsFrame = stepsStage?.querySelector<HTMLElement>(".steps-pin-frame") ?? null;
+    const stepsSection = stepsStage?.querySelector<HTMLElement>(".steps-section") ?? main.querySelector<HTMLElement>(".steps-section");
     const stepsGrid = stepsSection?.querySelector<HTMLElement>(".steps-grid") ?? null;
     const stepsLine = stepsSection?.querySelector<HTMLElement>(".steps-line") ?? null;
     const stepNodes = Array.from(stepsSection?.querySelectorAll<HTMLElement>(".step") ?? []);
@@ -98,6 +100,9 @@ export function useHomeScrollEffects() {
     let hcTop = 0;
     let hcH = 600;
 
+    let stepsStageTopY = 0;
+    let stepsStickyTop = 108;
+    let stepsRunwayPx = 880;
     let stepsTop = 0;
     let stepsH = 400;
     let stepsGridTop = 0;
@@ -152,8 +157,8 @@ export function useHomeScrollEffects() {
           panelH + 96 <= viewH
             ? Math.round(desiredPanelTop - panelOffsetTop)
             : Math.round(
-                Math.min(desiredPanelTop - panelOffsetTop, viewH - panelOffsetTop - panelH - 12)
-              );
+              Math.min(desiredPanelTop - panelOffsetTop, viewH - panelOffsetTop - panelH - 12)
+            );
         whyStage.style.setProperty("--why-stage-top", `${stageStickyTop}px`);
 
         panelRadius = parseFloat(window.getComputedStyle(whyPanel).borderTopLeftRadius) || (isPhone ? 24 : 32);
@@ -182,8 +187,6 @@ export function useHomeScrollEffects() {
         whyStage.style.setProperty("--why-expand-runway", `${stagePreHold + stageAnimSpan + postHold}px`);
       }
 
-      docMaxY = Math.max(1, document.documentElement.scrollHeight - viewH);
-
       if (homePin) {
         whyH = Math.max(320, homePin.offsetHeight || homePin.getBoundingClientRect().height);
         whyStickyTop =
@@ -195,17 +198,46 @@ export function useHomeScrollEffects() {
 
       if (hcSection) {
         const cr = hcSection.getBoundingClientRect();
-        hcTop = cr.top + y;
+        hcTop =
+          stepsStage && stepsFrame
+            ? stepsStage.getBoundingClientRect().top + y + (cr.top - stepsFrame.getBoundingClientRect().top)
+            : cr.top + y;
         hcH = cr.height;
       }
 
       if (stepsSection && stepsGrid) {
         const sr = stepsSection.getBoundingClientRect();
         const gr = stepsGrid.getBoundingClientRect();
-        stepsTop = sr.top + y;
         stepsH = sr.height;
-        stepsGridTop = gr.top + y;
         stepsGridH = gr.height;
+        if (stepsStage && stepsFrame) {
+          const stRect = stepsStage.getBoundingClientRect();
+          const frRect = stepsFrame.getBoundingClientRect();
+          stepsStageTopY = stRect.top + y;
+          const stepsOffsetInFrame = sr.top - frRect.top;
+          const frameH = frRect.height;
+          stepsTop = stepsStageTopY + stepsOffsetInFrame;
+          stepsGridTop = stepsTop + (gr.top - sr.top);
+
+          // Pin the combined Browse-bottom + Steps frame once Steps sits in the lower
+          // half below the Browse by category bottom bar, leaving no empty void.
+          const desiredBottomPad = isPhone ? 12 : 20;
+          const bottomAnchoredTop = viewH - frameH - desiredBottomPad;
+          const minSafeFrameTop = (isPhone ? 68 : 84) - stepsOffsetInFrame;
+          stepsStickyTop = Math.round(Math.max(minSafeFrameTop, bottomAnchoredTop));
+          stepsFrame.style.setProperty("--steps-frame-top", `${stepsStickyTop}px`);
+
+          // Runway keeps that exact frame pinned while all 4 circles finish (by pinP = 0.78)
+          // before releasing smoothly into Featured products.
+          stepsRunwayPx = isPhone ? 560 : 640;
+          const runwayStr = `${stepsRunwayPx}px`;
+          if (stepsStage.style.getPropertyValue("--steps-pin-runway") !== runwayStr) {
+            stepsStage.style.setProperty("--steps-pin-runway", runwayStr);
+          }
+        } else {
+          stepsTop = sr.top + y;
+          stepsGridTop = gr.top + y;
+        }
         const gridCx = stepsGrid.offsetWidth * 0.5;
         const gridCy = stepsGrid.offsetHeight * 0.5 + (isDesktopSteps ? 16 : 0);
         stepOffsets = stepCircles.map(circle => {
@@ -214,6 +246,8 @@ export function useHomeScrollEffects() {
         });
         stepBigScale = isPhone ? 1.24 : 1.28;
       }
+
+      docMaxY = Math.max(1, document.documentElement.scrollHeight - viewH);
 
       // (no Why OPRL image drift: that section stays still)
       const specs: Array<[HTMLElement | null, SectionKind]> = [
@@ -397,11 +431,11 @@ export function useHomeScrollEffects() {
         lastStepP = lineP;
         if (isDesktopSteps && stepsLine) {
           stepsLine.style.transform = `scaleX(${lineP})`;
-          const thresholds = [0.04, 0.34, 0.67, 0.96];
-          stepNodes.forEach((node, idx) => {
-            node.classList.toggle("is-step-reached", lineP >= thresholds[idx]);
-          });
         }
+        const thresholds = [0.04, 0.33, 0.62, 0.90];
+        stepNodes.forEach((node, idx) => {
+          node.classList.toggle("is-step-reached", lineP >= thresholds[idx]);
+        });
       }
     };
 
@@ -460,22 +494,40 @@ export function useHomeScrollEffects() {
         }
       }
 
-      // 4. Four sourcing steps split from central circle, then progress line draws
+      // 4. "A clearer way to source" (with Browse-bottom above it) stays fixed in place
+      // until the central circle splits into 4 and all 4 circles complete their animations.
       if (stepsSection && stepsGrid) {
-        if (stepsTop + stepsH < y - viewH * 0.25) {
-          applySteps(1, 1);
-        } else if (viewBottom < stepsTop - viewH * 0.25) {
-          applySteps(0, 0);
+        if (stepsStage && stepsFrame) {
+          const pinStartY = stepsStageTopY - stepsStickyTop;
+          if (y + viewH < stepsTop - viewH * 0.25) {
+            applySteps(0, 0);
+          } else if (y > pinStartY + stepsRunwayPx + stepsH + viewH * 0.25) {
+            applySteps(1, 1);
+          } else {
+            const pinP = r3(clamp((y - pinStartY) / Math.max(1, stepsRunwayPx), 0, 1));
+            const splitP = r3(clamp(pinP / 0.34, 0, 1));
+            const seqP =
+              pinP < 0.34
+                ? 0
+                : r3(clamp((pinP - 0.34) / 0.44, 0, 1));
+            applySteps(splitP, seqP);
+          }
         } else {
-          const gridCenter = stepsGridTop + stepsGridH * 0.5;
-          const splitP = r3(
-            clamp((y + viewH * 0.88 - gridCenter) / Math.max(190, viewH * 0.42), 0, 1)
-          );
-          const lineP =
-            splitP < 0.995
-              ? 0
-              : r3(clamp((y + viewH * 0.46 - gridCenter) / Math.max(150, viewH * 0.22), 0, 1));
-          applySteps(splitP, lineP);
+          if (stepsTop + stepsH < y - viewH * 0.25) {
+            applySteps(1, 1);
+          } else if (viewBottom < stepsTop - viewH * 0.25) {
+            applySteps(0, 0);
+          } else {
+            const gridCenter = stepsGridTop + stepsGridH * 0.5;
+            const splitP = r3(
+              clamp((y + viewH * 0.88 - gridCenter) / Math.max(190, viewH * 0.42), 0, 1)
+            );
+            const lineP =
+              splitP < 0.995
+                ? 0
+                : r3(clamp((y + viewH * 0.46 - gridCenter) / Math.max(150, viewH * 0.22), 0, 1));
+            applySteps(splitP, lineP);
+          }
         }
       }
 
@@ -617,6 +669,8 @@ export function useHomeScrollEffects() {
         hcBody.style.willChange = "";
         hcBody.style.transform = "";
       }
+      if (stepsStage) stepsStage.style.removeProperty("--steps-pin-runway");
+      if (stepsFrame) stepsFrame.style.removeProperty("--steps-frame-top");
       if (stepsLine) stepsLine.style.transform = "";
       document.documentElement.classList.remove("has-scroll-steps", "has-steps-settled");
       stepNodes.forEach(node => node.classList.remove("is-step-reached"));

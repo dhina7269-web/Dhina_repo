@@ -1063,6 +1063,16 @@ html body .why-section {
   .why-cat-stack .why-dim {
     display: none;
   }
+
+  .steps-pin-stage>.steps-pin-frame,
+  .steps-pin-stage>.steps-section {
+    position: relative;
+    top: auto;
+  }
+
+  .steps-pin-runway {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1077,7 +1087,7 @@ html body .why-section {
     overflow: visible;
   }
 
-  html.js-motion body .why-expand-stage > .why-expand-runway {
+  html.js-motion body .why-expand-stage>.why-expand-runway {
     height: var(--why-expand-runway, 0px);
     pointer-events: none;
   }
@@ -1169,9 +1179,43 @@ html body .why-section {
     }
   }
 
-  /* Four Steps ("A clearer way to source"): single central circle splitting out, then line draws */
-  html.js-motion body main>section.steps-section.steps-section {
+  /* Four Steps ("A clearer way to source"): pins the combined Browse-bottom +
+     Steps frame at the exact composition where Categories ends above Steps,
+     keeping both fixed in place until all 4 circles finish their animations. */
+  html.js-motion body .steps-pin-stage {
+    position: relative;
+    display: flow-root;
+    overflow: visible;
+    margin: 0 0 28px;
+  }
+
+  @media (max-width: 720px) {
+    html.js-motion body .steps-pin-stage {
+      margin: 0 0 18px;
+    }
+  }
+
+  html.js-motion body .steps-pin-stage>.steps-pin-runway {
+    height: var(--steps-pin-runway, 0px);
+    pointer-events: none;
+  }
+
+  html.js-motion body .steps-pin-stage>.steps-pin-frame {
+    position: sticky;
+    top: var(--steps-frame-top, -1500px);
+    z-index: 2;
+  }
+
+  html.js-motion body main .steps-pin-frame>.steps-section.steps-section {
+    margin-top: 28px !important;
+    margin-bottom: 0 !important;
     overflow: visible !important;
+  }
+
+  @media (max-width: 720px) {
+    html.js-motion body main .steps-pin-frame>.steps-section.steps-section {
+      margin-top: 18px !important;
+    }
   }
 
   html.js-motion.has-scroll-steps .steps-section .steps-grid {
@@ -1197,7 +1241,7 @@ html body .why-section {
   html.js-motion.has-scroll-steps .steps-section .step .step-circle {
     transform-origin: center center;
     animation: none !important;
-    transition: none !important;
+    transition: opacity 280ms var(--ease-out) !important;
   }
 
   /* Suppress stacked shadows while merged; keep transition: none so settle never animates blur paints */
@@ -1209,58 +1253,30 @@ html body .why-section {
     opacity: 0 !important;
   }
 
-  @media (min-width: 1081px) {
-    html.js-motion.has-scroll-steps .steps-section .steps-line {
-      transition: none !important;
-      transition-delay: 0ms !important;
-    }
-
-    html.js-motion.has-scroll-steps .steps-section .step>span {
-      transition: opacity var(--dur-base) var(--ease-out);
-      transition-delay: 0ms !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:not(.is-step-reached)>span {
-      opacity: 0.3 !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached>span {
-      opacity: 1 !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
-    }
+  html.js-motion.has-scroll-steps .steps-section .steps-line {
+    transition: none !important;
+    transition-delay: 0ms !important;
   }
 
-  @media (max-width: 1080px) {
-    html.js-motion.has-scroll-steps .steps-section .step>span {
-      transition: opacity var(--dur-base) var(--ease-out);
-      transition-delay: 0ms !important;
-    }
+  html.js-motion.has-scroll-steps .steps-section .step>span {
+    transition: opacity var(--dur-base) var(--ease-out);
+    transition-delay: 0ms !important;
+  }
 
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step>span {
-      opacity: 1 !important;
-    }
+  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:not(.is-step-reached)>span {
+    opacity: 0.3 !important;
+  }
 
-    html.js-motion.has-scroll-steps:not(.has-steps-settled) .steps-section .step-circle {
-      animation: none !important;
-    }
+  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:not(.is-step-reached) .step-circle {
+    opacity: 0.56 !important;
+  }
 
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(1) .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 0ms 1 both !important;
-    }
+  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached>span {
+    opacity: 1 !important;
+  }
 
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(2) .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 120ms 1 both !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(3) .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 240ms 1 both !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(4) .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 360ms 1 both !important;
-    }
+  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached .step-circle {
+    opacity: 1 !important;
+    animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
   }
 }

@@ -265,76 +265,81 @@ export function HomePage() {
           </section>
           <div className="why-expand-runway" aria-hidden="true" />
         </div>
-        {/* Video after Why OPRL pins until Browse by category slides over it. */}
-        <div className="why-cat-stack">
-        <div className="home-pin">
-          <div className="why-dim" aria-hidden="true" />
-          <section className="after-why-video" aria-label="Oprl Biosciences film">
+        <div className="steps-pin-stage">
+          <div className="steps-pin-frame">
+            {/* Video after Why OPRL pins until Browse by category slides over it. */}
+            <div className="why-cat-stack">
+            <div className="home-pin">
+              <div className="why-dim" aria-hidden="true" />
+              <section className="after-why-video" aria-label="Oprl Biosciences film">
+                <div className="wrap">
+                  <video
+                    className="after-why-video-media"
+                    src="/videos/home-after-why.mp4"
+                    autoPlay={
+                      typeof window === "undefined" ||
+                      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                    }
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    aria-label="Oprl Biosciences film"
+                  />
+                </div>
+              </section>
+              <div className="why-expand-runway" aria-hidden="true" />
+            </div>
+              <HomeCategories />
+            </div >
+            <section
+              ref={stepsRef}
+              className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
+              data-tint="lavender"
+            >
             <div className="wrap">
-              <video
-                className="after-why-video-media"
-                src="/videos/home-after-why.mp4"
-                autoPlay={
-                  typeof window === "undefined" ||
-                  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                }
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                aria-label="Oprl Biosciences film"
-              />
+              <div className="panel-head">
+                <div className="eyebrow">
+                  <span />A CLEARER WAY TO SOURCE
+                </div>
+                <h2 className="scroll-words">
+                  <Words text="Search. Compare. Connect. Quote." />
+                </h2>
+              </div>
+              <div ref={stepsGridRef} className="steps-grid">
+                {[
+                  [
+                    "01",
+                    "Search",
+                    "Find products by name, category or catalogue number.",
+                  ],
+                  [
+                    "02",
+                    "Compare",
+                    "Review the specifications and available product information.",
+                  ],
+                  ["03", "Connect", "Tell us your application and requirements."],
+                  [
+                    "04",
+                    "Quote",
+                    "Request pricing and supply details from our team.",
+                  ],
+                ].map(s => (
+                  <div className="step" key={s[0]}>
+                    <span>{s[0]}</span>
+                    <div className="step-circle">
+                      <h3>{s[1]}</h3>
+                      <p>{s[2]}</p>
+                    </div>
+                  </div>
+                ))}
+                <div className="steps-line" aria-hidden="true" style={lineStyle} />
+              </div>
             </div>
           </section>
-          <div className="why-expand-runway" aria-hidden="true" />
-        </div>
-          <HomeCategories />
-        </div >
-        <section
-          ref={stepsRef}
-          className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
-          data-tint="lavender"
-        >
-          <div className="wrap">
-            <div className="panel-head">
-              <div className="eyebrow">
-                <span />A CLEARER WAY TO SOURCE
-              </div>
-              <h2 className="scroll-words">
-                <Words text="Search. Compare. Connect. Quote." />
-              </h2>
-            </div>
-            <div ref={stepsGridRef} className="steps-grid">
-              {[
-                [
-                  "01",
-                  "Search",
-                  "Find products by name, category or catalogue number.",
-                ],
-                [
-                  "02",
-                  "Compare",
-                  "Review the specifications and available product information.",
-                ],
-                ["03", "Connect", "Tell us your application and requirements."],
-                [
-                  "04",
-                  "Quote",
-                  "Request pricing and supply details from our team.",
-                ],
-              ].map(s => (
-                <div className="step" key={s[0]}>
-                  <span>{s[0]}</span>
-                  <div className="step-circle">
-                    <h3>{s[1]}</h3>
-                    <p>{s[2]}</p>
-                  </div>
-                </div>
-              ))}
-              <div className="steps-line" aria-hidden="true" style={lineStyle} />
-            </div>
           </div>
-        </section>
+          <div className="steps-pin-runway" aria-hidden="true" />
+        </div>
         <section className="section wrap open-section featured-open">
           <div className="section-head">
             <div>
