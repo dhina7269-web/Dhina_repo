@@ -39,31 +39,9 @@ export const cardImage = (p: {
   const c = cardImages[String(p.id)];
   return c && ownImages(p).includes(c) ? c : p.mainImage;
 };
-export const localOverrides = (): Record<string, Partial<Product>> => {
-  try {
-    return typeof window === "undefined"
-      ? {}
-      : JSON.parse(window.localStorage.getItem("oprl-product-edits") || "{}");
-  } catch {
-    return {};
-  }
-};
-export const localAdditions = (): Product[] => {
-  try {
-    return typeof window === "undefined"
-      ? []
-      : JSON.parse(
-          window.localStorage.getItem("oprl-product-additions") || "[]"
-        );
-  } catch {
-    return [];
-  }
-};
-export const initialOverrides = localOverrides();
-export const initialAdditions = localAdditions();
-export const products: Product[] = sourceProducts
-  .map((p, i) => ({ ...p, ...initialOverrides[String(i + 1)], id: i + 1 }))
-  .concat(initialAdditions);
+// The catalogue is published from the admin panel (products.json is generated
+// from the database on "Publish changes"); ids stay positional, id = index + 1.
+export const products: Product[] = sourceProducts.map((p, i) => ({ ...p, id: i + 1 }));
 export const cats = [...new Set(products.map(p => p.category))].map(name => ({
   name,
   slug: slug(name),

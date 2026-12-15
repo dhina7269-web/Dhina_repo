@@ -6,6 +6,7 @@ import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { enquiryRoutes } from "../enquiries/http";
+import { productImageRoutes } from "../products/http";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
@@ -35,6 +36,8 @@ async function startServer() {
   });
   // Website forms (with CV upload) and staff file downloads.
   app.use(enquiryRoutes);
+  // Staff product photo uploads.
+  app.use(productImageRoutes);
   // tRPC API
   app.use(
     "/api/trpc",

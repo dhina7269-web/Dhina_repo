@@ -1,6 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, ArrowUpRight, FlaskConical, Play } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Award,
+  Calendar,
+  FileText,
+  FlaskConical,
+  Globe,
+  Layers,
+  LayoutGrid,
+  Play,
+  ShieldCheck,
+} from "lucide-react";
 import { Link } from "wouter";
+import { catPath } from "@/lib/catalog";
 import { HeroCarousel, heroSlides } from "@/components/HeroCarousel";
 import { ImagePlaceholderSlot } from "@/components/ImagePlaceholderSlot";
 import { Words } from "@/components/Words";
@@ -18,6 +31,15 @@ import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
 import { ReviewSlider } from "@/pages/Home/sections/ReviewSlider";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
 import "./HomePage.css";
+
+const FACT_ICONS = [Calendar, LayoutGrid, ShieldCheck, Globe] as const;
+
+const HERO_QUICK_CATEGORIES: [string, string][] = [
+  ["Elisa Kit", "ELISA Kits"],
+  ["DNA Extraction Kit", "DNA Extraction"],
+  ["Horizontal Gel Electrophoresis Equipment", "Electrophoresis"],
+  ["UV Transilluminator", "UV Transilluminator"],
+];
 
 // The facts stay still: a year or a count ticking up looked wrong ("1870").
 function FactValue({ label }: { label: string }) {
@@ -77,16 +99,27 @@ export function HomePage() {
   useLayoutEffect(() => {
     const grid = stepsGridRef.current;
     if (!grid) return;
+    const layoutCenter = (el: HTMLElement) => {
+      let x = el.offsetWidth / 2;
+      let y = el.offsetHeight / 2;
+      let cur: HTMLElement | null = el;
+      while (cur && cur !== grid) {
+        x += cur.offsetLeft;
+        y += cur.offsetTop;
+        cur = cur.offsetParent as HTMLElement | null;
+      }
+      return { x, y };
+    };
     const measure = () => {
       const circles = grid.querySelectorAll<HTMLElement>(".step-circle");
       if (circles.length < 2) return;
-      const gr = grid.getBoundingClientRect();
-      const first = circles[0].getBoundingClientRect();
-      const last = circles[circles.length - 1].getBoundingClientRect();
-      const left = first.left - gr.left + first.width / 2;
-      const width = Math.max(0, last.left - gr.left + last.width / 2 - left);
-      const top = first.top - gr.top + first.height / 2;
-      setLineStyle({ left: `${left}px`, width: `${width}px`, top: `${top}px` });
+      const first = layoutCenter(circles[0]);
+      const last = layoutCenter(circles[circles.length - 1]);
+      setLineStyle({
+        left: `${first.x}px`,
+        width: `${Math.max(0, last.x - first.x)}px`,
+        top: `${first.y}px`,
+      });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -130,6 +163,13 @@ export function HomePage() {
             </p>
             <div className="hero-rise hero-rise-2">
               <SearchHero />
+              <div className="hero-quick-links" aria-label="Popular product categories">
+                {HERO_QUICK_CATEGORIES.map(([catName, label]) => (
+                  <Link key={catName} href={catPath(catName)} className="hero-quick-pill">
+                    {label}
+                  </Link>
+                ))}
+              </div>
             </div>
             <div className="hero-note hero-rise hero-rise-3">
               <FlaskConical size={15} /> Browse the catalogue. Ask us for a
@@ -138,82 +178,118 @@ export function HomePage() {
           </div>
         </section>
         <section className="facts wrap home-facts">
-          {facts.map((f, i) => (
-            <div className="fact" key={f}>
-              <span>0{i + 1}</span>
-              <FactValue label={f} />
-            </div>
-          ))}
+          {facts.map((f, i) => {
+            const Icon = FACT_ICONS[i % FACT_ICONS.length];
+            return (
+              <div className="fact" key={f}>
+                <span aria-hidden="true">
+                  <Icon size={17} strokeWidth={2.1} />
+                </span>
+                <FactValue label={f} />
+              </div>
+            );
+          })}
         </section>
-        <section className="section wrap">
-          <div className="why-panel" data-tint="sky">
-            <DotField variant="panel" ambient />
-            <div className="why-top">
-              <div className="panel-head">
-                <div className="eyebrow">
-                  <span />
-                  WHY OPRL
+        <div className="why-expand-stage">
+          <section className="section why-section">
+            <div className="wrap">
+              <div className="why-panel" data-tint="sky">
+                <DotField variant="panel" ambient />
+                <div className="why-expand-media" aria-hidden="true">
+                  <img
+                    src={homeImageSlots.whyOprlShowcase.src || homeImageSlots.whyOprlShowcase.targetPath}
+                    alt=""
+                    decoding="async"
+                  />
                 </div>
-                <h2 className="scroll-words">
-                  <Words text="Built around your" />
-                  <br />
-                  <Words text="laboratory needs." start={3} />
-                </h2>
-                <p>
-                  Oprl Biosciences supplies research and laboratory products to
-                  institutional buyers. The catalogue brings together teaching
-                  kits, assay kits, reagents and lab equipment.
-                </p>
-                <Link className="text-link" href="/about">
-                  About the company <ArrowRight size={16} />
-                </Link>
+                <div className="why-top">
+                  <div className="panel-head">
+                    <div className="eyebrow">
+                      <span />
+                      WHY OPRL
+                    </div>
+                    <h2 className="scroll-words">
+                      <Words text="Built around your" />
+                      <br />
+                      <Words text="laboratory needs." start={3} />
+                    </h2>
+                    <p>
+                      Oprl Biosciences supplies research and laboratory products to
+                      institutional buyers. The catalogue brings together teaching
+                      kits, assay kits, reagents and lab equipment.
+                    </p>
+                    <Link className="text-link" href="/about">
+                      About the company <ArrowRight size={16} />
+                    </Link>
+                  </div>
+                  <div className="why-showcase-wrap">
+                    <ImagePlaceholderSlot slot={homeImageSlots.whyOprlShowcase} />
+                    <div className="why-trust-pill">
+                      <ShieldCheck size={14} aria-hidden="true" />
+                      <span>IndiaMART TrustSeal Verified · Est. 2012</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="why-list">
+                  <div>
+                    <span aria-hidden="true">
+                      <Layers size={19} strokeWidth={2} />
+                    </span>
+                    <b>Product range</b>
+                    <p>
+                      46 categories, from molecular biology to electrophoresis
+                      equipment.
+                    </p>
+                  </div>
+                  <div>
+                    <span aria-hidden="true">
+                      <Award size={19} strokeWidth={2} />
+                    </span>
+                    <b>Made in India</b>
+                    <p>
+                      Country of origin is shown in product data where supplied.
+                    </p>
+                  </div>
+                  <div>
+                    <span aria-hidden="true">
+                      <FileText size={19} strokeWidth={2} />
+                    </span>
+                    <b>Quote-led supply</b>
+                    <p>
+                      Share the product and requirements to request a quotation.
+                    </p>
+                  </div>
+                </div>
               </div>
-              <ImagePlaceholderSlot slot={homeImageSlots.whyOprlShowcase} />
             </div>
-            <div className="why-list">
-              <div>
-                <span>01</span>
-                <b>Product range</b>
-                <p>
-                  46 categories, from molecular biology to electrophoresis
-                  equipment.
-                </p>
-              </div>
-              <div>
-                <span>02</span>
-                <b>Made in India</b>
-                <p>
-                  Country of origin is shown in product data where supplied.
-                </p>
-              </div>
-              <div>
-                <span>03</span>
-                <b>Quote-led supply</b>
-                <p>
-                  Share the product and requirements to request a quotation.
-                </p>
-              </div>
+          </section>
+          <div className="why-expand-runway" aria-hidden="true" />
+        </div>
+        {/* Video after Why OPRL pins until Browse by category slides over it. */}
+        <div className="why-cat-stack">
+        <div className="home-pin">
+          <div className="why-dim" aria-hidden="true" />
+          <section className="after-why-video" aria-label="Oprl Biosciences film">
+            <div className="wrap">
+              <video
+                className="after-why-video-media"
+                src="/videos/home-after-why.mp4"
+                autoPlay={
+                  typeof window === "undefined" ||
+                  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                }
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                aria-label="Oprl Biosciences film"
+              />
             </div>
-          </div>
-        </section>
-        <HomeCategories />
-        <section className="welcome-video-section open-band">
-          <div className="welcome-media welcome-video">
-            <video
-              src="/videos/home-welcome.mp4"
-              poster="/videos/home-welcome-poster.webp"
-              autoPlay={
-                typeof window === "undefined" ||
-                !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-              }
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              aria-label="Orange, Oprl Biosciences: reliable, ready, built for real labs"
-            />
-          </div>
-        </section>
+          </section>
+          <div className="why-expand-runway" aria-hidden="true" />
+        </div>
+          <HomeCategories />
+        </div >
         <section
           ref={stepsRef}
           className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
@@ -278,58 +354,58 @@ export function HomePage() {
         </section>
         <section className="watch-band">
           <div className="wrap">
-          <div className="section-head">
-            <div>
-              <div className="eyebrow light">
-                <span />
-                WATCH · PRODUCT VIDEOS
-              </div>
-              <h2 className="scroll-words">
-                <Words text="See selected products" />
-              </h2>
-            </div>
-          </div>
-          <div className="video-grid">
-            {[
-              [
-                "oRfK85gPAVA",
-                "Pro TechEx-Genomic DNA Extraction from Plant Teaching Kit",
-                "/images/video-plant-dna.jpg",
-              ],
-              [
-                "G-H0NQVkXig",
-                "Pro TechEx-Genomic DNA Extraction from Plant Using CTAB Method Teaching Kit",
-                "/images/video-ctab-dna.jpg",
-              ],
-              [
-                "n7Z5-mRB_gI",
-                "Pro TechEx-Study of Calf Intestine Alkaline Phosphatase Activity Teaching Kit",
-                "/images/video-alkaline-phosphatase.jpg",
-              ],
-            ].map(([id, name, thumb]) => (
-              <a
-                href={`https://www.youtube.com/watch?v=${id}`}
-                target="_blank"
-                rel="noreferrer"
-                className="video-card"
-                key={id}
-              >
-                <div className="video-thumb">
-                  <img src={thumb} alt={name} loading="lazy" decoding="async" />
-                  <div className="video-badge" aria-hidden="true">
-                    YouTube Demo
-                  </div>
-                  <div className="video-play" aria-hidden="true">
-                    <Play size={18} fill="currentColor" />
-                  </div>
+            <div className="section-head">
+              <div>
+                <div className="eyebrow light">
+                  <span />
+                  WATCH · PRODUCT VIDEOS
                 </div>
-                <span>
-                  <b>{name}</b>
-                  <ArrowUpRight size={15} />
-                </span>
-              </a>
-            ))}
-          </div>
+                <h2 className="scroll-words">
+                  <Words text="See selected products" />
+                </h2>
+              </div>
+            </div>
+            <div className="video-grid">
+              {[
+                [
+                  "oRfK85gPAVA",
+                  "Pro TechEx-Genomic DNA Extraction from Plant Teaching Kit",
+                  "/images/video-plant-dna.jpg",
+                ],
+                [
+                  "G-H0NQVkXig",
+                  "Pro TechEx-Genomic DNA Extraction from Plant Using CTAB Method Teaching Kit",
+                  "/images/video-ctab-dna.jpg",
+                ],
+                [
+                  "n7Z5-mRB_gI",
+                  "Pro TechEx-Study of Calf Intestine Alkaline Phosphatase Activity Teaching Kit",
+                  "/images/video-alkaline-phosphatase.jpg",
+                ],
+              ].map(([id, name, thumb]) => (
+                <a
+                  href={`https://www.youtube.com/watch?v=${id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="video-card"
+                  key={id}
+                >
+                  <div className="video-thumb">
+                    <img src={thumb} alt={name} loading="lazy" decoding="async" />
+                    <div className="video-badge" aria-hidden="true">
+                      YouTube Demo
+                    </div>
+                    <div className="video-play" aria-hidden="true">
+                      <Play size={18} fill="currentColor" />
+                    </div>
+                  </div>
+                  <span>
+                    <b>{name}</b>
+                    <ArrowUpRight size={15} />
+                  </span>
+                </a>
+              ))}
+            </div>
           </div>
         </section>
         <section className="section wrap open-section review-callout review-open">
@@ -359,7 +435,7 @@ export function HomePage() {
           <ReviewSlider starsReady={starsReady} />
         </section>
         <section className="cta-band">
-          <div className="wrap cta-content">
+          <div className="wrap cta-content home-cta-card">
             <div>
               <div className="eyebrow light">
                 <span />
@@ -377,7 +453,7 @@ export function HomePage() {
             </Link>
           </div>
         </section>
-      </main>
+      </main >
     </>
   );
 }

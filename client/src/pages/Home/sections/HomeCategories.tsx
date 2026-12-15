@@ -13,29 +13,33 @@ export function HomeCategories() {
   useTilt(mosaicRef, true);
   const photosLive = useTilePhotoCycle(mosaicRef);
   return (
-    <section className="section wrap open-section">
-      <div className="section-head">
-        <div>
-          <div className="eyebrow">
-            <span />
-            FIND YOUR FIELD
+    <section className="section open-section open-band home-categories-section">
+      <div className="wrap">
+        <div className="hc-parallax-head">
+        <div className="section-head">
+          <div>
+            <div className="eyebrow">
+              <span />
+              FIND YOUR FIELD
+            </div>
+            <h2 className="scroll-words">
+              <Words text="Browse by category" />
+            </h2>
           </div>
-          <h2 className="scroll-words">
-            <Words text="Browse by category" />
-          </h2>
+          <Link className="text-link pill-link" href="/products">
+            All {cats.length} categories <ArrowRight size={16} />
+          </Link>
         </div>
-        <Link className="text-link pill-link" href="/products">
-          All {cats.length} categories <ArrowRight size={16} />
-        </Link>
       </div>
-      <div
-        ref={mosaicRef}
-        className={showAll ? "category-mosaic is-expanded" : "category-mosaic"}
-      >
+      <div className="hc-parallax-body">
+        <div
+          ref={mosaicRef}
+          className={showAll ? "category-mosaic is-expanded" : "category-mosaic"}
+        >
         {homeCategoryNames
           .map(n => cats.find(c => c.name === n))
           .filter((c): c is (typeof cats)[number] => !!c)
-          .map(c => {
+          .map((c, idx) => {
             const pick = categoryPhoto[c.name];
             const img =
               (pick &&
@@ -57,6 +61,9 @@ export function HomeCategories() {
             return (
               <Link className="mosaic-tile" href={catPath(c.name)} key={c.name}>
                 <span className="mosaic-image">
+                  <i className="mosaic-index" aria-hidden="true">
+                    {String(idx + 1).padStart(2, "0")}
+                  </i>
                   {img ? (
                     <>
                       <img
@@ -128,6 +135,8 @@ export function HomeCategories() {
         <Link className="button" href="/products">
           Explore full catalogue <ArrowRight size={16} />
         </Link>
+      </div>
+      </div>
       </div>
     </section>
   );

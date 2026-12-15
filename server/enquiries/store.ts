@@ -31,7 +31,7 @@ function where(f: EnquiryFilter): SQL | undefined {
 
 export async function insertEnquiry(values: InsertEnquiry): Promise<Enquiry> {
   const db = await requireDb();
-  const [{ id }] = await db.insert(enquiries).values(values).$returningId();
+  const [{ id }] = await db.insert(enquiries).values(values).returning({ id: enquiries.id });
   return (await getEnquiry(id))!;
 }
 

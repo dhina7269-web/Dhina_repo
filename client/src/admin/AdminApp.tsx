@@ -3,6 +3,7 @@ import { Link, Redirect, Route, Switch, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { ChangePassword } from "./Account";
 import { EnquiryDetail, EnquiryList } from "./Enquiries";
+import { ProductEdit, ProductList } from "./Products";
 import "./admin.css";
 
 function Brand() {
@@ -132,7 +133,7 @@ function Shell({ children }: { children: ReactNode }) {
             <NavLink href="/admin/enquiries" match={p => p === "/admin" || p.startsWith("/admin/enquiries")}>
               Enquiries{newCount > 0 && <span className="adm-count">{newCount}</span>}
             </NavLink>
-            <span className="adm-nav-link off" title="Coming in the next stage">Products</span>
+            <NavLink href="/admin/products" match={p => p.startsWith("/admin/products")}>Products</NavLink>
             <NavLink href="/admin/account" match={p => p.startsWith("/admin/account")}>Account</NavLink>
           </nav>
         </div>
@@ -174,6 +175,9 @@ export default function AdminApp() {
             </Route>
             <Route path="/admin/enquiries" component={EnquiryList} />
             <Route path="/admin/enquiries/:id">{p => <EnquiryDetail id={Number(p.id)} />}</Route>
+            <Route path="/admin/products/new">{() => <ProductEdit id="new" />}</Route>
+            <Route path="/admin/products">{() => <ProductList />}</Route>
+            <Route path="/admin/products/:id">{p => <ProductEdit id={p.id} />}</Route>
             <Route path="/admin/account" component={AccountPage} />
             <Route>
               <h1>Page not found</h1>

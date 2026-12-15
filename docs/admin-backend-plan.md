@@ -12,7 +12,7 @@ Decisions so far:
 Visitor ──> Website (same design, same content)
               │  quote / contact / job form
               ▼
-           Server (Node.js) ──> MySQL database
+           Server (Node.js) ──> PostgreSQL database
               │                    ├─ enquiries
               │                    ├─ products, categories, photos
               │                    └─ admin users
@@ -34,7 +34,7 @@ pages from the database in a few seconds.
 2. Database tables: admin users, enquiries, job applications (with the CV
    file), products, product photos, categories.
 3. Command to create the first admin account.
-4. A local MySQL database on this computer for testing.
+4. A local PostgreSQL database on this computer for testing.
 
 ## Phase 1b: enquiries
 1. Quote, contact and job forms send to the server, where they are checked
@@ -48,17 +48,28 @@ pages from the database in a few seconds.
 5. The thank-you messages on the forms stay as they are now. Only the
    sending is new.
 
-## Phase 1c: products
-1. Import all 554 products, exactly as they are now: no text, price or
-   photo changes. A check confirms the imported data matches the current
-   file field by field.
-2. Admin panel, Products screen: search and filter; add, edit, hide or
-   remove; prices, specs, description, category, brochure link; upload
-   and reorder photos.
-3. "Publish changes" rebuilds the site pages from the database.
+## Phase 1c: products — implemented
+
+- `pnpm products:import` loads all 554 products and 46 categories from
+  `client/src/data/products.json` into Postgres (`--force` re-imports,
+  `--verify` diffs the database export against the file field by field).
+- Admin panel → Products: search, category and visibility filters,
+  pagination; add, edit, hide or remove products; edit price, unit, specs,
+  description, additional information, YouTube IDs, brochure and source
+  links. `extraTables` are kept but not editable in the form.
+- Product pictures: upload (auto-resized to WebP, max 1000px), reorder and
+  choose the main picture. Uploads land in `client/public/images/`.
+- "Publish changes" (admin role) rewrites `products.json`,
+  `card-images.json` and remaps `photos.json`, then runs the Vite build and
+  `scripts/prerender.mjs` so the static pages, bundle, sitemap and robots
+  file all match the database. Product ids on the site stay positional, so
+  hiding or deleting a product renumbers the products after it — their
+  URLs change, as they always have on this static catalogue.
+- Note: publish needs the dev dependencies installed (`pnpm install`) since
+  it runs `vite build` on the server.
 
 ## Phase 1d: go live (needs hosting chosen)
-1. Choose hosting: a server that runs Node.js and MySQL (for example, a
+1. Choose hosting: a server that runs Node.js and PostgreSQL (for example, a
    small VPS in Mumbai).
 2. Set up the domain, HTTPS, automatic database backups and restart on
    crash.
@@ -75,18 +86,23 @@ pages from the database in a few seconds.
   password. You enter this yourself on the server; I never type it.
 - The names and emails of staff who need admin logins.
 
-## Running it on this computer (phase 1a)
+## Running it on this computer
 
-Needs Docker Desktop running.
+The database is PostgreSQL. On this computer it is the local PostgreSQL 18
+install (the `postgresql-x64-18` service); any PostgreSQL server works.
 
-1. Start the test database (first time it is created automatically):
-   `docker start oprl-mysql`
-2. Create or update the tables: `npx drizzle-kit migrate` (reads `DATABASE_URL` from `.env`)
-3. Create a staff login:
+1. Create the database and a login (once, as the `postgres` user):
+   `psql -U postgres -c "CREATE USER oprl WITH PASSWORD 'choose-a-password';"`
+   `psql -U postgres -c "CREATE DATABASE oprl OWNER oprl;"`
+2. Put the connection string in `.env`:
+   `DATABASE_URL=postgres://oprl:choose-a-password@127.0.0.1:5432/oprl`
+3. Create or update the tables: `pnpm db:migrate`
+4. Import the catalogue (first time): `pnpm products:import`
+5. Create a staff login:
    `pnpm admin:create --email you@company.com --name "Your Name"`
    (asks for the password; add `--role staff` for non-admin staff,
    `--reset` to set a new password for an existing login)
-4. Start the site and API, then open http://localhost:3100/admin
+6. Start the site and API, then open http://localhost:3100/admin
    - PowerShell: `$env:NODE_ENV="development"; npx tsx watch server/_core/index.ts`
    - Git Bash / macOS / Linux: `pnpm dev`
 
