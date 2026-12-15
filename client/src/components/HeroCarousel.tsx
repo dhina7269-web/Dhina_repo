@@ -33,6 +33,8 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
   const [paused, setPaused] = useState(false); // paused with the button
   const [busy, setBusy] = useState(false); // focus is inside the hero (e.g. typing a search)
   const [onScreen, setOnScreen] = useState(true);
+  // The home page holds the hero still (is-scroll-held) while the Why OPRL photo zooms.
+  const [held, setHeld] = useState(false);
   // Only load a slide's photo once it is shown or next up.
   const [loaded, setLoaded] = useState<Set<number>>(() => new Set([0, 1 % n]));
 
@@ -64,20 +66,23 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
     hero.addEventListener("focusout", onOut);
     const io = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { threshold: 0.2 });
     io.observe(hero);
+    const mo = new MutationObserver(() => setHeld(hero.classList.contains("is-scroll-held")));
+    mo.observe(hero, { attributes: true, attributeFilter: ["class"] });
     return () => {
       hero.removeEventListener("focusin", onIn);
       hero.removeEventListener("focusout", onOut);
       io.disconnect();
+      mo.disconnect();
     };
   }, []);
 
   useEffect(() => {
-    if (paused || busy || !onScreen) return;
+    if (paused || busy || !onScreen || held) return;
     const t = window.setTimeout(() => {
       if (document.visibilityState === "visible") go(index + 1);
     }, INTERVAL);
     return () => window.clearTimeout(t);
-  }, [index, paused, busy, onScreen]);
+  }, [index, paused, busy, onScreen, held]);
 
   return (
     <div ref={root} className="hero-carousel">

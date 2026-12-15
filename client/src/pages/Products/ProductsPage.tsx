@@ -90,13 +90,17 @@ export function ProductsPage({
             "Browse products in this category."
             : "Search the product range by name, category, catalogue number or brand."
         }
-        banner={{
-          file: cat ? "/images/category-hero.webp" : "/images/products-hero.webp",
-          ready: true,
-          tone: cat ? "light" : "dark",
-          position: cat ? "64% 64%" : "50% 50%",
-          mobilePosition: cat ? "72% 70%" : "50% 50%",
-        }}
+        banner={
+          cat
+            ? { file: "/images/category-hero.webp" }
+            : {
+                file: "/images/products-hero.webp",
+                ready: true,
+                tone: "dark",
+                position: "68% 48%",
+                mobilePosition: "58% 48%",
+              }
+        }
       />
       <section className="wrap catalog-layout">
         <aside className={filtersOpen ? "filters open" : "filters"}>

@@ -13,7 +13,9 @@
   .review-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .rating-big b { font-size: 54px; }
+  .rating-big b { font-size: 48px; }
+  .rating-bars > div { grid-template-columns: 50px 1fr 36px; gap: 8px; font-size: 12px; }
+  .review-list { padding-top: 16px; padding-bottom: 48px; }
 }
 .rating-satisfaction { display: grid; gap: 10px; align-self: center; padding-left: 28px; border-left: 1px solid var(--line); }
 .rating-satisfaction h3 { color: var(--heading); font-size: 15px; font-weight: 700; }

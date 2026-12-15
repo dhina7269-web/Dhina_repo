@@ -4,5 +4,7 @@
 .legal-copy h2 { margin-top: 26px !important; font-size: clamp(20px, 2.2vw, 24px) !important; }
 .legal-copy p { color: var(--text); font-size: 15px; line-height: 1.75; }
 @media (max-width: 640px) {
-  .legal-copy { padding: 4px 18px 20px; margin-bottom: 52px; }
+  .legal-copy { padding: 16px 14px 20px; margin-bottom: 48px; }
+  .legal-copy h2 { font-size: 20px; }
+  .legal-copy p { font-size: 14px; }
 }

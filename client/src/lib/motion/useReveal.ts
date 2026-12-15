@@ -13,9 +13,9 @@ import { prefersReducedMotion } from "./usePrefersReducedMotion";
  */
 
 const SECTION_HEAD_SELECTOR = [
-  ":is(main > section, .why-cat-stack > section, .home-pin > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero):not(.home-categories-section) .section-head",
-  ":is(main > section, .why-cat-stack > section, .home-pin > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero) .panel-head",
-  ":is(main > section, .why-cat-stack > section, .home-pin > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero) .callout-head",
+  ":is(main > section, .why-cat-stack > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero):not(.home-categories-section) .section-head",
+  ":is(main > section, .why-cat-stack > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero) .panel-head",
+  ":is(main > section, .why-cat-stack > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero) .callout-head",
   ".about-lead-head",
   ".about-grid-head",
   ".gst-copy",

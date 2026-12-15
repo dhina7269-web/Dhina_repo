@@ -55,13 +55,15 @@
   .catalog-results .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .catalog-layout { padding-top: 20px; }
-  .filters { grid-template-columns: 1fr; padding: 16px; }
+  .catalog-layout { padding-top: 16px; }
+  .filters { grid-template-columns: 1fr; padding: 14px; }
   .filter-list { max-height: 180px; }
-  .catalog-toolbar { flex-direction: column; align-items: stretch; }
-  .catalog-toolbar select { width: 100%; }
+  .catalog-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .catalog-toolbar select { width: 100%; min-height: 48px; }
+  .catalog-search { min-height: 48px; }
   .product-grid, .catalog-results .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .all-categories { padding-top: 40px; padding-bottom: 52px; }
+  .all-categories { padding-top: 36px; padding-bottom: 48px; }
+  .filter-list button { min-height: 44px; }
 }
 .filter-list button { font-size: 13px; padding: 6px; }
 /* ---------- Catalogue on phones: products first ---------- */
