@@ -22,6 +22,7 @@ import { meta } from "@/lib/meta";
 import { CountUpValue } from "@/lib/motion/CountUpValue";
 import { MOTION } from "@/lib/motion/tokens";
 import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
+import { usePlayInView } from "@/lib/motion/usePlayInView";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { facts } from "@/lib/site";
 import { homeImageSlots } from "@/pages/Home/homeData";
@@ -59,6 +60,8 @@ export function HomePage() {
   const [stepsIn, setStepsIn] = useState(reduced);
   const stepsRef = useRef<HTMLElement>(null);
   const stepsGridRef = useRef<HTMLDivElement>(null);
+  const filmRef = useRef<HTMLVideoElement>(null);
+  usePlayInView(filmRef, { disabled: reduced });
   const [lineStyle, setLineStyle] = useState<CSSProperties>({});
   useHomeScrollEffects();
 
@@ -276,10 +279,7 @@ export function HomePage() {
                   <video
                     className="after-why-video-media"
                     src="/videos/home-after-why.mp4"
-                    autoPlay={
-                      typeof window === "undefined" ||
-                      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                    }
+                    ref={filmRef}
                     muted
                     loop
                     playsInline
