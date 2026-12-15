@@ -1,4 +1,6 @@
 import "dotenv/config";
+import fs from "node:fs";
+import path from "node:path";
 import express from "express";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
@@ -7,9 +9,17 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { enquiryRoutes } from "../enquiries/http";
 import { productImageRoutes } from "../products/http";
+import { contentImageRoutes } from "../content/http";
+import { backupRoutes } from "../backup/http";
+import { projectRoot } from "../products/paths";
+import { markInterruptedPublishes } from "../products/publish";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
+  // A publish cut short by a restart is recorded as failed, not left "running".
+  if (process.env.DATABASE_URL) {
+    await markInterruptedPublishes().catch(err => console.error("[Publish] Start-up check failed:", err.message));
+  }
   const app = express();
   const server = createServer(app);
   app.disable("x-powered-by");
@@ -38,6 +48,9 @@ async function startServer() {
   app.use(enquiryRoutes);
   // Staff product photo uploads.
   app.use(productImageRoutes);
+  app.use(contentImageRoutes);
+  // Admin database backup download.
+  app.use(backupRoutes);
   // tRPC API
   app.use(
     "/api/trpc",
@@ -46,6 +59,27 @@ async function startServer() {
       createContext,
     })
   );
+  // Product URLs that changed at the last publish 301 to their slug.
+  // The map is rewritten by "Publish changes"; reload it when it changes.
+  const redirectsFile = path.join(projectRoot(), "client", "src", "data", "legacy-redirects.json");
+  let redirectsCache: { mtimeMs: number; map: Record<string, string> } | null = null;
+  app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    try {
+      const { mtimeMs } = fs.statSync(redirectsFile);
+      if (!redirectsCache || redirectsCache.mtimeMs !== mtimeMs) {
+        redirectsCache = { mtimeMs, map: JSON.parse(fs.readFileSync(redirectsFile, "utf8")) };
+      }
+      const to = redirectsCache.map[req.path];
+      if (to) {
+        res.redirect(301, to);
+        return;
+      }
+    } catch {
+      // No redirects file yet.
+    }
+    next();
+  });
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);

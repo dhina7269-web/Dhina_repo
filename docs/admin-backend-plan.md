@@ -60,13 +60,181 @@ pages from the database in a few seconds.
 - Product pictures: upload (auto-resized to WebP, max 1000px), reorder and
   choose the main picture. Uploads land in `client/public/images/`.
 - "Publish changes" (admin role) rewrites `products.json`,
-  `card-images.json` and remaps `photos.json`, then runs the Vite build and
-  `scripts/prerender.mjs` so the static pages, bundle, sitemap and robots
-  file all match the database. Product ids on the site stay positional, so
-  hiding or deleting a product renumbers the products after it — their
-  URLs change, as they always have on this static catalogue.
+  `card-images.json`, `legacy-redirects.json` and remaps `photos.json`,
+  then runs the Vite build and `scripts/prerender.mjs` so the static
+  pages, bundle, sitemap, robots file and `_redirects` all match the
+  database.
+- Product URLs are stable slugs (`/products/<slug>`), generated once and
+  never changed by renames, reorders, hides or deletes. Every URL change
+  a publish causes is added to `legacy-redirects.json`, which produces
+  Netlify `_redirects` 301s, redirect stub pages for other static hosts,
+  an Express 301 middleware when the app runs as a server, and a
+  client-side redirect in the SPA. Products hidden or deleted keep no
+  redirect — their old URLs correctly return 404.
 - Note: publish needs the dev dependencies installed (`pnpm install`) since
   it runs `vite build` on the server.
+
+## Admin backlog items — implemented so far
+
+- **Staff management** (Users screen, admin role): add logins with a
+  generated temporary password, change roles, activate/deactivate (which
+  signs the user out everywhere), reset passwords. Self-demotion and
+  self-deactivation are blocked.
+- **Forgot password**: `/admin/forgot` emails a single-use reset link
+  (1 hour expiry, hashed token in `password_resets`); `/admin/reset`
+  sets the new password and kills all sessions. Rate-limited, and always
+  shows the same confirmation so emails can't be enumerated.
+- **Dashboard** (`/admin`): enquiries today / this week / unanswered over
+  24h, top requested products, catalogue health (live, hidden, missing
+  photos, missing price), unpublished-changes count, last publish, and
+  the publish history table.
+- **Publish history + rollback**: every publish writes a `publishes` row
+  (running → success / failed / rollback) with a jsonb snapshot of the
+  four catalogue files. The dashboard diffs the current database export
+  against the newest snapshot to show "N unpublished changes". Rollback
+  restores the files from a snapshot and rebuilds; snapshots are pruned
+  after the newest 15 publishes.
+- **Activity log**: every product, enquiry status change, user update,
+  category change, login, password reset, and publish/rollback is recorded
+  in an `activity_log` table with who, what, and when. View it under
+  Admin → Activity with filters by entity type and user.
+- **Category management** (Admin → Categories, admin role): add, edit,
+  delete (only if no products), and reorder categories. Changes affect
+  the site after publish.
+- **Enquiry assignment + follow-ups**: assign enquiries to staff, set
+  follow-up dates, filter by assignee or overdue follow-ups, bulk
+  update/delete selected enquiries. WhatsApp link on phone numbers.
+  All changes are logged to the activity log.
+
+## Review fixes (admin panel hardening)
+
+- **Publishing is a background job.** "Publish changes" returns at once;
+  the panel polls `products.publishState` and shows progress. The site is
+  built into `dist/.build-<id>` and swapped in for `dist/public` only when
+  the build succeeds, so the live site never goes blank. On failure the
+  catalogue files are put back and the live site is untouched. A publish
+  cut short by a server restart is marked failed at the next start.
+- **Rollback** restores the site files only; the products in the database
+  are not changed, so later edits show as unpublished changes again.
+- **Published data and git.** `pnpm build` first runs
+  `pnpm catalogue:restore`, which writes the catalogue files from the newest
+  publish in the database, so a deploy from git cannot undo what was
+  published. It also prerenders the static pages now.
+- **Orphan pictures**: after each successful publish, uploaded pictures
+  that no product or kept snapshot uses are deleted once a day old.
+- **Security**: reset links use `SITE_URL` only (required in production;
+  localhost allowed in development); forgot-password answers immediately
+  for every email; deleting enquiries is admin-only and removes the CV
+  file; the activity log is admin-only; staff see only names in the
+  logins list.
+- **Enquiries**: opening one marks it read (`seenAt`), shown separately
+  from its status; unread ones are highlighted and counted on the dashboard.
+- **Products**: sort (site order, recently edited, name, price), filters for
+  products without a picture or price, bulk hide/show/move, several
+  pictures per upload, a warning before leaving with unsaved changes, and a
+  check that stops two people overwriting each other's edits.
+- **Activity log**: records which product fields changed, one entry per
+  item for bulk actions, links to the item, "Show older" paging; a logging
+  failure no longer turns a successful save into an error.
+- **Dashboard**: "today" uses `SITE_TIMEZONE` (default Asia/Kolkata); every
+  tile links to the matching filtered list; the unpublished-changes count
+  is cached until a product, category or publish changes.
+
+## Enhancements (admin panel)
+
+- **Email health**: every send attempt (enquiry alerts, password resets,
+  staff replies) is recorded in `email_log`; the dashboard warns when the
+  most recent sends failed, so broken SMTP is visible.
+- **Duplicate product**: a "Duplicate" button on the product editor copies
+  every field into a new hidden product with its own slug, as a starting
+  point for a similar item.
+- **Product SEO fields**: optional page title and meta description per
+  product (Admin → product → "Search listing"). They flow into
+  `products.json` at publish and are used for the prerendered page's
+  `<title>`/meta tags and the SPA fallback; empty means auto-generated.
+- **Duplicate enquiry detection**: the enquiry page lists earlier
+  enquiries with the same email (case-insensitive) or phone (last 10
+  digits), so repeat customers are spotted before replying twice.
+- **Reply by email**: staff can email the visitor from the enquiry page.
+  The subject defaults to a "Re: your … enquiry" line, the body is stored
+  in `email_log` and shown as a reply thread on the enquiry, and a still-"new"
+  enquiry is marked "Contacted" automatically.
+
+## Site content screens (admin panel → Content)
+
+Site content moved from committed JSON files into database tables, edited
+in the admin panel, and exported to the same JSON files at publish (so
+rollback and publish history cover content too). Until a type is edited its
+committed file is used; the first time the admin opens a screen its rows
+are seeded from that file, so the panel always shows what is live.
+
+- **Site settings** (`/admin/content/settings`, admins edit): phone,
+  display phone, WhatsApp, email, address lines, and the enquiry-alert
+  recipient (overrides `ALERT_TO`). Feeds `settings.json`, the footer and
+  the Contact page; the alert recipient is read live by the mailer.
+- **Home page** (`/admin/content/home`): hero carousel slides (image
+  upload, headline, italic ending, subtitle, dark/light text, focus
+  point), the featured-products shelf (ordered product picks), and the
+  three section image slots.
+- **Photo gallery** (`/admin/content/gallery`): the Photos page rows —
+  product, one of its images, optional price text, show/hide, order.
+- **Job openings** (`/admin/content/jobs`): Careers page vacancies with
+  bullet points, open/hidden toggle, ordering.
+- **Customer reviews** (`/admin/content/reviews`): name, place, date,
+  rating, product, text, optional reply, show/hide, ordering.
+
+Content images upload through `POST /api/admin/content/image` (same
+WebP pipeline as product images) and are protected from orphan cleanup.
+
+## Product power tools
+
+- **URL slug editing**: the product form has a slug field
+  (`products.slug`, validated lowercase/dashes, unique). Changing it is
+  safe — `buildLegacyRedirects` already maps the old `/products/<old>`
+  URL to the new one at publish.
+- **Bulk price update**: select products → enter a percent (+10 / -5) →
+  `products.bulkPrice`. Prices are parsed from the display text and
+  re-formatted with Indian digit grouping; products without a readable
+  price are skipped and counted. Each change is logged.
+- **CSV export/import**: `GET /api/admin/products.csv` downloads the whole
+  catalogue (opens in Excel); `POST /api/admin/products/import` applies an
+  edited file. Rows match by id → slug → exact name; **empty cells mean
+  "unchanged"**, so partial updates are safe. Complex fields (specs,
+  description, images…) travel as JSON in their cell for a lossless round
+  trip. Every applied row is activity-logged (`via: csv-import`).
+- **Media library** (`/admin/media`): every image on the server with a
+  usage count (products + hero/section slots). Unused *uploaded* images
+  can be deleted from the panel; imported catalogue photos are protected.
+- **Preview before publish**: the Preview button on a product opens
+  `/products/<slug>?preview=<id>` — the public page renders the
+  unpublished database version (staff session required; a banner marks it
+  as a preview).
+
+## Security & accounts (admin panel → Account)
+
+- **Signed-in devices**: every session for the account (browser/OS guess,
+  IP, last activity) with per-device sign-out, "sign out other devices"
+  and "sign out everywhere".
+- **Two-factor (TOTP)**: optional authenticator-app second step. Setup
+  shows a QR code + manual key; the account is only protected once a code
+  verifies. Sign-in becomes password → 6-digit code via a 5-minute
+  `login_tickets` row (max 5 attempts). Any staff account can enable it.
+- **Database backup**: `GET /api/admin/backup` (admin only) downloads a
+  `pg_dump` .sql when the Postgres tools exist, else a JSON snapshot of
+  every table. Each download is activity-logged and the Account page shows
+  the last download time.
+
+## Polish (dashboard, activity, mobile)
+
+- **Dashboard extras**: a 14-day enquiry bar chart (site time zone, spam
+  excluded, zero-filled) and an email-delivery card (sent/failed last 7
+  days, last successful send).
+- **Activity filters**: filter by action type and a from/to date range
+  (calendar dates in the site's time zone). New entity types (content,
+  system) and the backup action are labelled.
+- **Mobile admin**: the top navigation becomes a horizontally scrollable
+  strip on small screens instead of wrapping into rows; filters, bulk bar,
+  forms and tables already collapse.
 
 ## Phase 1d: go live (needs hosting chosen)
 1. Choose hosting: a server that runs Node.js and PostgreSQL (for example, a

@@ -12,9 +12,9 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { count } from "drizzle-orm";
+import { count, sql } from "drizzle-orm";
 import { categories, products } from "../drizzle/schema";
-import { loadCatalogueEntries, type CatalogueEntry } from "../server/products/catalogue";
+import { loadCatalogueEntries, slugify, uniqueSlug, type CatalogueEntry } from "../server/products/catalogue";
 import { requireDb } from "../server/db";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -79,7 +79,13 @@ async function importAll() {
     catId.set(name, id);
   }
 
+  // Ids are written explicitly so they always equal the catalogue position
+  // (seed file) or the id stored in a published file — product URLs depend on
+  // them never changing. Slugs come from the file when present.
+  const usedSlugs = new Set<string>();
   const rows = source.map((p, i) => ({
+    id: p.id ?? i + 1,
+    slug: uniqueSlug(p.slug?.trim() || slugify(p.name), usedSlugs),
     categoryId: catId.get(p.category)!,
     position: i,
     name: p.name,
@@ -100,6 +106,11 @@ async function importAll() {
   for (let i = 0; i < rows.length; i += 50) {
     await db.insert(products).values(rows.slice(i, i + 50));
   }
+  // Explicit ids do not advance the serial sequence; resync it so products
+  // created later in the admin panel cannot collide.
+  await db.execute(
+    sql`SELECT setval(pg_get_serial_sequence('products', 'id'), (SELECT MAX(id) FROM products))`
+  );
   return { categories: catOrder.size, products: rows.length };
 }
 

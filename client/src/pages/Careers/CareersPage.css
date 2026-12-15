@@ -3,3 +3,4 @@
 .job-card p, .job-card li { color: var(--text); font-size: 15px; }
 .job-card ul { margin: 12px 0 20px; padding-left: 20px; }
 .job-points { list-style: decimal; }
+.job-location { color: #0c477a; font-weight: 600; margin: -6px 0 10px; }

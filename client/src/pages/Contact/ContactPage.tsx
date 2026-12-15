@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
 import { PageIntro } from "@/components/PageIntro";
+import { phoneHref, siteSettings } from "@/lib/settings";
 import { meta } from "@/lib/meta";
 import "./ContactPage.css";
 
@@ -29,17 +30,23 @@ export function ContactPage() {
             Nagajothi <span>Manager</span>
           </p>
           <p>
-            2nd, 3/5, 3rd Cross Street,
-            <br />
-            Vigneshwara Nagar, Ullagaram,
-            <br />
-            Madipakkam, Chennai – 600091,
-            <br />
-            Tamil Nadu, India
+            {siteSettings.address.map((line, i) => (
+              <span key={i}>
+                {i > 0 && <br />}
+                {line}
+              </span>
+            ))}
           </p>
-          <a className="contact-phone" href="tel:+918047643705">
-            08047643705 <ArrowUpRight size={16} />
-          </a>
+          {siteSettings.phone && (
+            <a className="contact-phone" href={phoneHref}>
+              {siteSettings.phone} <ArrowUpRight size={16} />
+            </a>
+          )}
+          {siteSettings.email && (
+            <a className="contact-phone" href={`mailto:${siteSettings.email}`}>
+              {siteSettings.email} <ArrowUpRight size={16} />
+            </a>
+          )}
           <p className="response-rate">90% Response Rate</p>
           <div className="map-box">
             <span>12.9703, 80.18997</span>

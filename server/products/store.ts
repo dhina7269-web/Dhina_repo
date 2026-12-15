@@ -1,7 +1,9 @@
-import { and, asc, count, eq, like, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { categories, products, type Category, type Product } from "../../drizzle/schema";
 import { requireDb } from "../db";
+import { diffFields, logActivities, logActivity } from "../activity/store";
+import { slugify, uniqueSlug } from "./catalogue";
 
 const text = (max: number) => z.string().max(max);
 const stringList = (maxItems: number, maxLen = 5000) =>
@@ -20,6 +22,10 @@ export const productInput = z.object({
   url: text(500).default(""),
   brochure: text(500).default(""),
   mainImage: text(255).default(""),
+  seoTitle: text(300).default(""),
+  seoDescription: text(500).default(""),
+  /** URL segment. Empty = auto from name (create) / keep current (update). */
+  slug: text(300).default(""),
   specs: z.array(z.tuple([text(300), text(2000)])).max(100).default([]),
   description: stringList(100).default([]),
   additional: stringList(100).default([]),
@@ -34,19 +40,44 @@ export const listInput = z.object({
   q: z.string().trim().max(200).optional(),
   categoryId: z.number().int().positive().optional(),
   visibility: z.enum(["all", "live", "hidden"]).default("all"),
+  /** Products with a gap to fill (the dashboard links here). */
+  missing: z.enum(["images", "price"]).optional(),
+  sort: z.enum(["site", "updated", "name", "price"]).default("site"),
   page: z.number().int().min(1).max(10_000).default(1),
 });
 export type ListInput = z.infer<typeof listInput>;
+
+/** SQL for "no picture" and "no price", shared with the dashboard counts. */
+export const missingImagesSql = sql`(${products.images} = '[]'::jsonb and (${products.mainImage} is null or ${products.mainImage} = ''))`;
+export const missingPriceSql = sql`(${products.price} is null or btrim(${products.price}) = '')`;
+
+/** Prices are stored as shown ("4,850"); sort on the number inside. */
+const priceNumber = sql`nullif(regexp_replace(coalesce(${products.price}, ''), '[^0-9.]', '', 'g'), '')::numeric`;
+
+function listOrder(sort: ListInput["sort"]) {
+  switch (sort) {
+    case "updated":
+      return [desc(products.updatedAt), desc(products.id)];
+    case "name":
+      return [asc(products.name), asc(products.id)];
+    case "price":
+      return [sql`${priceNumber} asc nulls last`, asc(products.id)];
+    default:
+      return [asc(products.position), asc(products.id)];
+  }
+}
 
 function listWhere(f: ListInput): SQL | undefined {
   const parts: SQL[] = [];
   if (f.categoryId) parts.push(eq(products.categoryId, f.categoryId));
   if (f.visibility === "live") parts.push(eq(products.hidden, false));
   if (f.visibility === "hidden") parts.push(eq(products.hidden, true));
+  if (f.missing === "images") parts.push(missingImagesSql);
+  if (f.missing === "price") parts.push(missingPriceSql);
   const q = f.q?.trim();
   if (q) {
     const pat = `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%`;
-    parts.push(like(products.name, pat));
+    parts.push(ilike(products.name, pat));
   }
   return parts.length ? and(...parts) : undefined;
 }
@@ -82,7 +113,7 @@ export async function listProducts(f: ListInput, pageSize = 25) {
       .from(products)
       .innerJoin(categories, eq(categories.id, products.categoryId))
       .where(w)
-      .orderBy(asc(products.position), asc(products.id))
+      .orderBy(...listOrder(f.sort))
       .limit(pageSize)
       .offset((f.page - 1) * pageSize),
     db.select({ total: count() }).from(products).where(w),
@@ -104,6 +135,25 @@ export async function visibilityCounts() {
 
 export type ProductWithCategory = Product & { category: Category };
 
+export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Resolve the slug to store. `wanted` empty keeps `fallback` (the current
+ * slug on update, auto-generated on create). Throws on a bad or taken slug.
+ */
+async function resolveSlug(wanted: string, fallback: string | undefined, excludeId?: number): Promise<string> {
+  const slug = (wanted.trim() || fallback || "").toLowerCase();
+  if (!slug) return uniqueSlug(slugify("product"), new Set());
+  if (!SLUG_RE.test(slug) || slug.length > 300) {
+    throw new Error("Slug must be lowercase letters, numbers and dashes only.");
+  }
+  const db = await requireDb();
+  const rows = await db.select({ id: products.id }).from(products).where(eq(products.slug, slug)).limit(1);
+  const taken = rows[0] && rows[0].id !== excludeId;
+  if (taken) throw new Error(`Slug "${slug}" is already used by another product.`);
+  return slug;
+}
+
 export async function getProduct(id: number): Promise<ProductWithCategory | undefined> {
   const db = await requireDb();
   const rows = await db
@@ -116,23 +166,56 @@ export async function getProduct(id: number): Promise<ProductWithCategory | unde
   return row ? { ...row.product, category: row.category } : undefined;
 }
 
-export async function createProduct(input: ProductInput): Promise<number> {
+export async function createProduct(input: ProductInput, userId: number): Promise<number> {
   const db = await requireDb();
   const [{ next }] = await db
     .select({ next: sql<number>`coalesce(max(${products.position}), -1) + 1` })
     .from(products);
+  const used = new Set((await db.select({ slug: products.slug }).from(products)).map(r => r.slug));
+  const slug = input.slug.trim()
+    ? await resolveSlug(input.slug, undefined)
+    : uniqueSlug(slugify(input.name), used);
   const [{ id }] = await db
     .insert(products)
-    .values({ ...input, position: Number(next) })
+    .values({
+      ...input,
+      seoTitle: input.seoTitle || null,
+      seoDescription: input.seoDescription || null,
+      slug,
+      position: Number(next),
+    })
     .returning({ id: products.id });
+  await logActivity({ action: "created", entityType: "product", entityId: id, userId, changes: { name: input.name, categoryId: input.categoryId } });
   return id;
 }
 
-export async function updateProduct(id: number, input: ProductInput) {
+/** Fields compared for the activity log. */
+const LOGGED_FIELDS = [
+  "name", "slug", "categoryId", "price", "unit", "url", "brochure", "mainImage", "seoTitle", "seoDescription", "hidden",
+  "specs", "description", "additional", "images", "youtube",
+] as const;
+
+/**
+ * Save a product. With `expectedUpdatedAt` the save only goes through if
+ * nobody else saved the product since the editor loaded it.
+ */
+export async function updateProduct(
+  id: number,
+  input: ProductInput,
+  userId: number,
+  expectedUpdatedAt?: Date
+): Promise<ProductWithCategory | "not_found" | "conflict"> {
   const db = await requireDb();
-  await db
+  const before = (await db.select().from(products).where(eq(products.id, id)).limit(1))[0];
+  if (!before) return "not_found";
+  const sameVersion = expectedUpdatedAt
+    ? sql`date_trunc('milliseconds', ${products.updatedAt}) = ${expectedUpdatedAt.toISOString()}::timestamptz`
+    : undefined;
+  const slug = await resolveSlug(input.slug, before.slug, id);
+  const saved = await db
     .update(products)
     .set({
+      slug,
       categoryId: input.categoryId,
       name: input.name,
       price: input.price || null,
@@ -140,6 +223,8 @@ export async function updateProduct(id: number, input: ProductInput) {
       url: input.url || null,
       brochure: input.brochure || null,
       mainImage: input.mainImage || null,
+      seoTitle: input.seoTitle || null,
+      seoDescription: input.seoDescription || null,
       specs: input.specs,
       description: input.description,
       additional: input.additional,
@@ -148,12 +233,142 @@ export async function updateProduct(id: number, input: ProductInput) {
       extraTables: input.extraTables,
       hidden: input.hidden,
     })
-    .where(eq(products.id, id));
-  return getProduct(id);
+    .where(sameVersion ? and(eq(products.id, id), sameVersion) : eq(products.id, id))
+    .returning({ id: products.id });
+  if (!saved.length) return "conflict";
+  const norm = (v: string) => v || null;
+  const after = {
+    ...input,
+    price: norm(input.price),
+    unit: norm(input.unit),
+    url: norm(input.url),
+    brochure: norm(input.brochure),
+    mainImage: norm(input.mainImage),
+    seoTitle: norm(input.seoTitle),
+    seoDescription: norm(input.seoDescription),
+  };
+  const changes = diffFields(before as unknown as Record<string, unknown>, after, [...LOGGED_FIELDS]);
+  await logActivity({ action: "updated", entityType: "product", entityId: id, userId, changes: Object.keys(changes).length ? changes : undefined });
+  return (await getProduct(id))!;
 }
 
-export async function deleteProduct(id: number) {
+/** Hide, show or move several products; returns how many changed. */
+export async function bulkUpdateProducts(ids: number[], patch: { hidden?: boolean; categoryId?: number }, userId: number) {
   const db = await requireDb();
+  if (patch.categoryId !== undefined) {
+    const cat = await db.select({ id: categories.id }).from(categories).where(eq(categories.id, patch.categoryId)).limit(1);
+    if (!cat[0]) throw new Error("Category not found.");
+  }
+  const set: Partial<typeof products.$inferInsert> = {};
+  if (patch.hidden !== undefined) set.hidden = patch.hidden;
+  if (patch.categoryId !== undefined) set.categoryId = patch.categoryId;
+  const updated = await db.update(products).set(set).where(inArray(products.id, ids)).returning({ id: products.id });
+  await logActivities(updated.map(r => ({ action: "updated" as const, entityType: "product" as const, entityId: r.id, userId, changes: { bulk: true, ...patch } })));
+  return { count: updated.length };
+}
+
+/**
+ * Copy a product as a starting point for a similar one. The copy is hidden
+ * so it can't reach the site before someone reviews and publishes it.
+ */
+export async function duplicateProduct(id: number, userId: number): Promise<number | "not_found"> {
+  const p = await getProduct(id);
+  if (!p) return "not_found";
+  const newId = await createProduct(
+    {
+      name: `${p.name} (copy)`.slice(0, 300),
+      slug: "",
+      categoryId: p.categoryId,
+      price: p.price ?? "",
+      unit: p.unit ?? "",
+      url: p.url ?? "",
+      brochure: p.brochure ?? "",
+      mainImage: p.mainImage ?? "",
+      seoTitle: p.seoTitle ?? "",
+      seoDescription: p.seoDescription ?? "",
+      specs: p.specs ?? [],
+      description: p.description ?? [],
+      additional: p.additional ?? [],
+      images: p.images ?? [],
+      youtube: p.youtube ?? [],
+      extraTables: p.extraTables ?? [],
+      hidden: true,
+    },
+    userId
+  );
+  await logActivity({ action: "created", entityType: "product", entityId: newId, userId, changes: { duplicatedFrom: id } });
+  return newId;
+}
+
+/** "4,850" / "Rs. 1,20,000" → 4850 / 120000; null when no number. */
+export function parsePriceNumber(s: string | null | undefined): number | null {
+  const n = Number(String(s ?? "").replace(/[^\d.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Indian digit grouping: 53350 → "53,350", 1200000 → "12,00,000". */
+export function formatPriceIN(n: number): string {
+  const r = Math.round(n * 100) / 100;
+  const neg = r < 0 ? "-" : "";
+  const [i, d] = Math.abs(r).toString().split(".");
+  const grouped =
+    i.length <= 3 ? i : `${i.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${i.slice(-3)}`;
+  return neg + grouped + (d ? `.${d}` : "");
+}
+
+/**
+ * Raise or lower the price of several products by a percentage
+ * (+10 = 10% increase, -5 = 5% decrease). Products without a readable
+ * price are skipped and reported back.
+ */
+export async function bulkPriceUpdate(ids: number[], percent: number, userId: number) {
+  const db = await requireDb();
+  const rows = await db
+    .select({ id: products.id, name: products.name, price: products.price })
+    .from(products)
+    .where(inArray(products.id, ids));
+  const factor = 1 + percent / 100;
+  let updated = 0;
+  let skipped = 0;
+  for (const r of rows) {
+    const n = parsePriceNumber(r.price);
+    const next = n == null ? null : formatPriceIN(n * factor);
+    if (next == null || next === r.price) {
+      skipped++;
+      continue;
+    }
+    await db.update(products).set({ price: next }).where(eq(products.id, r.id));
+    await logActivity({
+      action: "updated",
+      entityType: "product",
+      entityId: r.id,
+      userId,
+      changes: { bulk: "price", percent, from: r.price, to: next },
+    });
+    updated++;
+  }
+  return { updated, skipped, total: rows.length };
+}
+
+export async function deleteProduct(id: number, userId: number) {
+  const db = await requireDb();
+  const before = await db.select({ name: products.name }).from(products).where(eq(products.id, id)).limit(1);
   await db.delete(products).where(eq(products.id, id));
+  await logActivity({ action: "deleted", entityType: "product", entityId: id, userId, changes: before[0] ? { name: before[0].name } : undefined });
+}
+
+/** Lightweight suggestions for autocomplete: id, name, slug (for links). */
+export async function searchSuggestions(q: string, limit = 10) {
+  const db = await requireDb();
+  const trimmed = q.trim();
+  if (!trimmed) return [];
+  const pat = `%${trimmed.replace(/[\\%_]/g, m => `\\${m}`)}%`;
+  return db
+    .select({ id: products.id, name: products.name, slug: products.slug, hidden: products.hidden })
+    .from(products)
+    // Hidden products are included: staff often need to find them to bring them back.
+    .where(ilike(products.name, pat))
+    .orderBy(asc(products.position), asc(products.id))
+    .limit(limit);
 }
 

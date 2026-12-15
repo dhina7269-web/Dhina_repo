@@ -6,7 +6,9 @@ import {
   ChevronRight,
   FlaskConical,
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, Redirect, useSearch } from "wouter";
+import { trpc } from "@/lib/trpc";
+import type { Product } from "@/lib/catalog";
 import {
   cardImage,
   products,
@@ -17,18 +19,70 @@ import {
   bySlug,
   catPath,
   productPath,
+  legacyProductTarget,
 } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
 import { NotFound } from "@/pages/NotFound/NotFound";
 import "./ProductDetail.css";
 
+/** ?preview=<id> renders the unpublished database version (staff only). */
 export function ProductDetail({ slug: routeSlug }: { slug: string }) {
-  const product = bySlug.get(routeSlug),
-    [active, setActive] = useState(0);
-  if (!product) return <NotFound />;
+  const [active, setActive] = useState(0);
+  const search = useSearch();
+  const previewId = Math.floor(Number(new URLSearchParams(search).get("preview"))) || 0;
+  const draft = trpc.products.get.useQuery({ id: previewId }, { enabled: previewId > 0, retry: false });
+
+  let product = bySlug.get(routeSlug);
+  let previewing = false;
+  if (previewId) {
+    if (draft.isLoading) {
+      return (
+        <main className="wrap">
+          <p className="adm-muted">Loading preview…</p>
+        </main>
+      );
+    }
+    const d = draft.data;
+    if (!d) {
+      return (
+        <main className="wrap">
+          <p className="adm-error">Preview unavailable — sign in to the admin panel in this browser first.</p>
+        </main>
+      );
+    }
+    product = {
+      id: d.id,
+      slug: d.slug,
+      name: d.name,
+      category: d.category.name,
+      categoryPage: "",
+      categoryDescription: "",
+      url: d.url ?? "",
+      price: d.price ?? "",
+      unit: d.unit ?? "",
+      specs: d.specs ?? [],
+      description: d.description ?? [],
+      extraTables: d.extraTables ?? [],
+      additional: d.additional ?? [],
+      images: d.images ?? [],
+      youtube: d.youtube ?? [],
+      brochure: d.brochure ?? "",
+      mainImage: d.mainImage ?? "",
+      seoTitle: d.seoTitle ?? undefined,
+      seoDescription: d.seoDescription ?? undefined,
+    } satisfies Product;
+    previewing = true;
+  }
+  if (!product) {
+    const target = legacyProductTarget(routeSlug);
+    return target ? <Redirect to={target} /> : <NotFound />;
+  }
+  const seoTitle = product.seoTitle?.trim();
   meta(
-    product.name,
-    `${product.name} from Oprl Biosciences. View available specifications and request a quotation.`
+    seoTitle || product.name,
+    product.seoDescription?.trim() ||
+      `${product.name} from Oprl Biosciences. View available specifications and request a quotation.`,
+    Boolean(seoTitle)
   );
   const baseImages = product.images?.length ? product.images : [];
   const firstImage = cardImage(product);
@@ -40,6 +94,12 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
   const extras = product.extraTables || [];
   return (
     <main>
+      {previewing && (
+        <div className="preview-banner" role="status">
+          Preview — this is the unpublished version from the admin panel. It is not what visitors see yet.{" "}
+          <Link href={`/admin/products/${product.id}`}>Back to editing</Link>
+        </div>
+      )}
       <div className="wrap breadcrumbs">
         <Link href="/">Home</Link>
         <ChevronRight size={14} />

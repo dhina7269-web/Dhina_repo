@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { CookieOptions, Request, Response } from "express";
+import type { CookieOptions, NextFunction, Request, Response } from "express";
 import { parse as parseCookies } from "cookie";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { COOKIE_NAME } from "@shared/const";
@@ -12,7 +12,7 @@ const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
 /** Extend a session's expiry at most once an hour while it is used. */
 const TOUCH_EVERY_MS = 60 * 60 * 1000;
 
-const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export function sessionCookieOptions(): CookieOptions {
   return {
@@ -45,7 +45,7 @@ export async function createSession(req: Request, res: Response, userId: number)
   res.cookie(COOKIE_NAME, token, { ...sessionCookieOptions(), maxAge: SESSION_MS });
 }
 
-function readToken(req: Request): string | null {
+export function readToken(req: Request): string | null {
   const header = req.headers.cookie;
   if (!header) return null;
   const token = parseCookies(header)[COOKIE_NAME];
@@ -89,4 +89,18 @@ export async function endSession(req: Request, res: Response) {
 export async function endAllSessions(userId: number) {
   const db = await getDb();
   if (db) await db.delete(sessions).where(eq(sessions.userId, userId));
+}
+
+/**
+ * Express guard for staff-only routes that return files rather than JSON
+ * (CV downloads, CSV export, image uploads). Responses are never cached.
+ */
+export async function requireStaff(req: Request, res: Response, next: NextFunction) {
+  const user = await userFromRequest(req).catch(() => null);
+  if (!user) {
+    res.status(401).send("Please sign in.");
+    return;
+  }
+  res.setHeader("Cache-Control", "no-store");
+  next();
 }

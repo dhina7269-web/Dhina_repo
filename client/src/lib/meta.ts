@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 
-export function meta(title: string, description: string) {
+export function meta(title: string, description: string, rawTitle = false) {
   useEffect(() => {
-    document.title = `${title} | Oprl Biosciences`;
+    const fullTitle = rawTitle ? title : `${title} | Oprl Biosciences`;
+    document.title = fullTitle;
     let d = document.querySelector('meta[name="description"]');
     if (!d) {
       d = document.createElement("meta");
@@ -20,7 +21,7 @@ export function meta(title: string, description: string) {
     };
     upsert('meta[property="og:title"]', {
       property: "og:title",
-      content: `${title} | Oprl Biosciences`,
+      content: fullTitle,
     });
     upsert('meta[property="og:description"]', {
       property: "og:description",
@@ -36,7 +37,7 @@ export function meta(title: string, description: string) {
     });
     upsert('meta[name="twitter:title"]', {
       name: "twitter:title",
-      content: `${title} | Oprl Biosciences`,
+      content: fullTitle,
     });
     upsert('meta[name="twitter:description"]', {
       name: "twitter:description",
@@ -51,5 +52,5 @@ export function meta(title: string, description: string) {
       document.head.appendChild(c);
     }
     c.href = `https://www.orangeindia.co.in${window.location.pathname}`;
-  }, [title, description]);
+  }, [title, description, rawTitle]);
 }

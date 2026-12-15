@@ -25,3 +25,5 @@ export function projectRoot(): string {
 export const dataDir = () => path.join(projectRoot(), "client", "src", "data");
 export const publicImagesDir = () =>
   path.join(projectRoot(), "client", "public", "images");
+/** Names given to admin uploads; imported catalogue images never match. */
+export const UPLOADED_IMAGE = /^\d{13}-[a-f0-9]{24}\.webp$/;

@@ -7,6 +7,12 @@ import { requireDb } from "../db";
  * the admin edits the database and "Publish changes" writes this shape back.
  */
 export type CatalogueEntry = {
+  /** Stable database id. Present in published files; absent in the seed file,
+   *  where position + 1 plays the same role. */
+  id?: number;
+  /** Public URL segment (/products/<slug>). Written by publish; the seed file
+   *  has none and consumers fall back to the old name-position format. */
+  slug?: string;
   category: string;
   categoryPage: string;
   categoryDescription: string;
@@ -22,6 +28,9 @@ export type CatalogueEntry = {
   youtube: string[];
   brochure: string;
   mainImage: string;
+  /** Optional SEO overrides written by the admin; absent = auto-generated. */
+  seoTitle?: string;
+  seoDescription?: string;
 };
 
 /** The catalogue as the site consumes it: visible products in position order. */
@@ -43,6 +52,8 @@ export async function loadCatalogueEntries(): Promise<CatalogueEntry[]> {
       categoryPage: c?.page ?? "",
       categoryDescription: c?.description ?? "",
       name: r.name,
+      id: r.id,
+      slug: r.slug,
       url: r.url ?? "",
       price: r.price ?? "",
       unit: r.unit ?? "",
@@ -54,11 +65,103 @@ export async function loadCatalogueEntries(): Promise<CatalogueEntry[]> {
       youtube: r.youtube ?? [],
       brochure: r.brochure ?? "",
       mainImage: r.mainImage ?? "",
+      ...(r.seoTitle ? { seoTitle: r.seoTitle } : {}),
+      ...(r.seoDescription ? { seoDescription: r.seoDescription } : {}),
     };
   });
 }
 
 // --- Pure helpers (unit-tested, shared by publish and the import check) ---
+
+/** Same slug rules as client/src/lib/catalog.ts. */
+export const slugify = (s: string) =>
+  s
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** First free slug: base, base-2, base-3, … */
+export function uniqueSlug(base: string, used: Set<string>): string {
+  const root = base || "product";
+  let slug = root;
+  for (let n = 2; used.has(slug); n++) slug = `${root}-${n}`;
+  used.add(slug);
+  return slug;
+}
+
+/** The public path a catalogue entry had before slugs existed. */
+export const legacyProductPath = (e: CatalogueEntry, index: number) =>
+  e.slug ? `/products/${e.slug}` : `/products/${slugify(e.name)}-${e.id ?? index + 1}`;
+
+export const productPathOf = (e: CatalogueEntry) => `/products/${e.slug ?? slugify(e.name)}`;
+
+/**
+ * old-path → new-path map accumulated across publishes. Each publish adds a
+ * row for every product whose URL changed since the previous file; rows are
+ * never removed, so links shared years ago keep working. Chains are
+ * compressed (A→B plus B→C becomes A→C).
+ */
+export function buildLegacyRedirects(
+  previous: CatalogueEntry[],
+  next: CatalogueEntry[],
+  existing: Record<string, string> = {}
+): Record<string, string> {
+  const nextById = new Map<number, CatalogueEntry>();
+  next.forEach((e, i) => nextById.set(e.id ?? i + 1, e));
+  const out: Record<string, string> = { ...existing };
+  previous.forEach((e, i) => {
+    const prod = nextById.get(e.id ?? i + 1);
+    if (!prod) return; // deleted or hidden: the old URL correctly 404s
+    const from = legacyProductPath(e, i);
+    const to = productPathOf(prod);
+    if (from !== to) out[from] = to;
+  });
+  for (const [from, to] of Object.entries(out)) {
+    if (out[to]) out[from] = out[to];
+  }
+  return out;
+}
+
+/** Key-order-insensitive stringify: jsonb does not preserve object key order. */
+function canon(v: unknown): string {
+  if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
+  if (Array.isArray(v)) return `[${v.map(canon).join(",")}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o)
+    .filter(k => o[k] !== undefined)
+    .sort()
+    .map(k => `${JSON.stringify(k)}:${canon(o[k])}`)
+    .join(",")}}`;
+}
+
+const withoutIds = (e: CatalogueEntry) => {
+  const { id: _id, slug: _slug, ...rest } = e;
+  return rest;
+};
+
+/**
+ * How far the database catalogue has drifted from the last published files.
+ * Matches entries by stable id; hidden products are absent from both sides
+ * (exports only contain live products), so hiding one counts as "removed".
+ */
+export function countCatalogueDiff(
+  current: CatalogueEntry[],
+  published: CatalogueEntry[]
+): { changed: number; added: number; removed: number; total: number } {
+  const pubById = new Map(published.map(e => [e.id ?? -1, canon(withoutIds(e))]));
+  const curIds = new Set(current.map(e => e.id ?? -1));
+  let changed = 0;
+  for (const e of current) {
+    const id = e.id ?? -1;
+    const p = pubById.get(id);
+    if (p !== undefined && p !== canon(withoutIds(e))) changed++;
+  }
+  const added = current.filter(e => !pubById.has(e.id ?? -1)).length;
+  const removed = published.filter(e => !curIds.has(e.id ?? -1)).length;
+  return { changed, added, removed, total: current.length };
+}
 
 const nameWords = (s: string) =>
   s
@@ -94,7 +197,7 @@ export function pickCardImage(e: { name: string; images?: string[]; mainImage?: 
 }
 
 /**
- * card-images.json maps the 1-based catalogue id to a card photo. Reuse the
+ * card-images.json maps the stable product id to a card photo. Reuse the
  * previous pick whenever the product is unchanged (same category, name and
  * image set), so the curated neighbour-dedup work survives a publish; only
  * new or re-imaged products get a fresh pick.
@@ -119,11 +222,11 @@ export function mergeCardImages(
         (o.mainImage || "") === (e.mainImage || "");
       if (!same) continue;
       used.add(j);
-      const old = previous.picks[String(j + 1)];
+      const old = previous.picks[String(o.id ?? j + 1)];
       if (old && own.includes(old)) pick = old;
       break;
     }
-    out[String(i + 1)] = pick ?? pickCardImage(e)!;
+    out[String(e.id ?? i + 1)] = pick ?? pickCardImage(e)!;
   });
   return out;
 }

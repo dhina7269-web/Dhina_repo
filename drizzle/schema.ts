@@ -4,6 +4,8 @@ export const userRoleEnum = pgEnum("user_role", ["admin", "staff"]);
 export const enquiryKindEnum = pgEnum("enquiry_kind", ["quote", "contact", "job"]);
 export const enquirySourceEnum = pgEnum("enquiry_source", ["website", "indiamart"]);
 export const enquiryStatusEnum = pgEnum("enquiry_status", ["new", "contacted", "closed", "spam"]);
+export const activityActionEnum = pgEnum("activity_action", ["created", "updated", "deleted", "status_changed", "published", "rollback", "login", "password_reset", "backup"]);
+export const activityEntityEnum = pgEnum("activity_entity", ["product", "enquiry", "user", "category", "publish", "content", "system"]);
 
 const createdAt = () => timestamp("createdAt", { withTimezone: true }).defaultNow().notNull();
 const updatedAt = () =>
@@ -17,6 +19,9 @@ export const users = pgTable("users", {
   // admin: manage accounts; staff: handle enquiries and products
   role: userRoleEnum("role").default("staff").notNull(),
   active: boolean("active").default(true).notNull(),
+  // Two-factor (TOTP): secret is set at setup, enabled once a code verifies.
+  totpSecret: varchar("totpSecret", { length: 64 }),
+  totpEnabled: boolean("totpEnabled").default(false).notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   lastSignedIn: timestamp("lastSignedIn", { withTimezone: true }),
@@ -40,6 +45,36 @@ export const sessions = pgTable(
   table => [index("sessions_user_idx").on(table.userId)],
 );
 
+/**
+ * Short-lived ticket created after the password check passes for an account
+ * with two-factor on. The second step (auth.login2fa) trades it for a session.
+ */
+export const loginTickets = pgTable(
+  "login_tickets",
+  {
+    id: serial("id").primaryKey(),
+    tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+    userId: integer("userId").notNull(),
+    attempts: integer("attempts").default(0).notNull(),
+    expiresAt: timestamp("expiresAt", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  table => [index("login_tickets_user_idx").on(table.userId)],
+);
+
+export const passwordResets = pgTable(
+  "password_resets",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("userId").notNull(),
+    tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+    expiresAt: timestamp("expiresAt", { withTimezone: true }).notNull(),
+    usedAt: timestamp("usedAt", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [index("password_resets_userId_idx").on(table.userId)],
+);
+
 export const enquiries = pgTable(
   "enquiries",
   {
@@ -61,6 +96,10 @@ export const enquiries = pgTable(
     fileSize: integer("fileSize"),
     status: enquiryStatusEnum("status").default("new").notNull(),
     notes: text("notes"),
+    assignedTo: integer("assignedTo"),
+    followUpDate: timestamp("followUpDate", { withTimezone: true }),
+    // When a staff member first opened it; null shows the enquiry as unread.
+    seenAt: timestamp("seenAt", { withTimezone: true }),
     pageUrl: varchar("pageUrl", { length: 500 }),
     ip: varchar("ip", { length: 64 }),
     userAgent: varchar("userAgent", { length: 255 }),
@@ -71,6 +110,8 @@ export const enquiries = pgTable(
     index("enquiries_created_idx").on(table.createdAt),
     index("enquiries_status_idx").on(table.status),
     index("enquiries_kind_idx").on(table.kind),
+    index("enquiries_assignedTo_idx").on(table.assignedTo),
+    index("enquiries_followUpDate_idx").on(table.followUpDate),
   ],
 );
 
@@ -96,6 +137,8 @@ export const products = pgTable(
     categoryId: integer("categoryId").notNull(),
     position: integer("position").default(0).notNull(),
     name: varchar("name", { length: 300 }).notNull(),
+    // Public URL segment (/products/<slug>). Stable: renames do not change it.
+    slug: varchar("slug", { length: 300 }).notNull().unique(),
     url: varchar("url", { length: 500 }),
     price: varchar("price", { length: 40 }),
     unit: varchar("unit", { length: 40 }),
@@ -107,6 +150,9 @@ export const products = pgTable(
     youtube: jsonb("youtube").$type<string[]>().notNull(),
     brochure: varchar("brochure", { length: 500 }),
     mainImage: varchar("mainImage", { length: 255 }),
+    // Optional SEO overrides for the product's public page; empty = auto-generated.
+    seoTitle: varchar("seoTitle", { length: 300 }),
+    seoDescription: varchar("seoDescription", { length: 500 }),
     hidden: boolean("hidden").default(false).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -116,3 +162,226 @@ export const products = pgTable(
 
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = typeof products.$inferInsert;
+
+/** One row per "Publish changes" run (and per rollback). snapshot holds the
+ *  four catalogue files as they were left on disk, so any past publish can
+ *  be restored. Null on rows pruned for age. */
+export const publishes = pgTable(
+  "publishes",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("userId").notNull(),
+    // running | success | failed | rollback
+    status: varchar("status", { length: 20 }).notNull(),
+    productCount: integer("productCount"),
+    error: text("error"),
+    snapshot: jsonb("snapshot").$type<{
+      products: CatalogueSnapshotEntry[];
+      cardImages: Record<string, string>;
+      photos: [number, string, string][];
+      redirects: Record<string, string>;
+      settings?: SiteSettingsJson;
+      jobs?: JobJson[];
+      reviews?: string[][];
+      heroSlides?: HeroSlideJson[];
+      homeFeatured?: string[];
+      homeImages?: Record<string, HomeImageSlotJson>;
+    }>(),
+    createdAt: createdAt(),
+    finishedAt: timestamp("finishedAt", { withTimezone: true }),
+  },
+  table => [index("publishes_createdAt_idx").on(table.createdAt)],
+);
+
+export type Publish = typeof publishes.$inferSelect;
+
+/** Published shapes of the site-content files (client/src/data/*.json). */
+export type SiteSettingsJson = {
+  phone: string;
+  phoneIntl: string;
+  whatsapp: string;
+  email: string;
+  address: string[];
+  alertTo: string;
+};
+export type JobJson = { title: string; location: string; points: string[] };
+export type HeroSlideJson = {
+  image: string | null;
+  tone: string;
+  position?: string;
+  title: string;
+  em: string;
+  subtitle: string;
+};
+export type HomeImageSlotJson = Record<string, unknown> & { src?: string; targetPath?: string };
+
+/** Site-wide contact details shown in the footer and on the Contact page.
+ *  One row (id = 1); empty fields fall back to the published settings.json. */
+export const siteSettings = pgTable("site_settings", {
+  id: serial("id").primaryKey(),
+  phone: varchar("phone", { length: 60 }),
+  phoneIntl: varchar("phoneIntl", { length: 60 }),
+  whatsapp: varchar("whatsapp", { length: 60 }),
+  email: varchar("email", { length: 320 }),
+  address: jsonb("address").$type<string[]>(),
+  alertTo: varchar("alertTo", { length: 500 }),
+  updatedAt: updatedAt(),
+});
+
+/** Job openings on the Careers page. Only active rows are published. */
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: serial("id").primaryKey(),
+    title: varchar("title", { length: 200 }).notNull(),
+    location: varchar("location", { length: 300 }),
+    points: jsonb("points").$type<string[]>().notNull(),
+    active: boolean("active").default(true).notNull(),
+    position: integer("position").default(0).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index("jobs_position_idx").on(table.position)],
+);
+
+/** Customer reviews. Exported to reviews.json as tuples for visible rows. */
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: serial("id").primaryKey(),
+    name: varchar("name", { length: 160 }).notNull(),
+    place: varchar("place", { length: 200 }),
+    reviewDate: varchar("reviewDate", { length: 40 }),
+    rating: integer("rating").default(5).notNull(),
+    product: varchar("product", { length: 300 }),
+    comment: text("comment"),
+    reply: text("reply"),
+    visible: boolean("visible").default(true).notNull(),
+    position: integer("position").default(0).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index("reviews_position_idx").on(table.position)],
+);
+
+/** Home-page hero carousel slides. Only active rows are published. */
+export const heroSlides = pgTable(
+  "hero_slides",
+  {
+    id: serial("id").primaryKey(),
+    image: varchar("image", { length: 255 }),
+    tone: varchar("tone", { length: 10 }).default("dark").notNull(),
+    position: varchar("position", { length: 60 }),
+    title: varchar("title", { length: 300 }).notNull(),
+    em: varchar("em", { length: 300 }).default("").notNull(),
+    subtitle: varchar("subtitle", { length: 500 }).default("").notNull(),
+    active: boolean("active").default(true).notNull(),
+    sortOrder: integer("sortOrder").default(0).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index("hero_slides_order_idx").on(table.sortOrder)],
+);
+
+/** Ordered product picks for the home "Featured products" shelf. */
+export const homeFeatured = pgTable(
+  "home_featured",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("productId").notNull(),
+    position: integer("position").default(0).notNull(),
+  },
+  table => [index("home_featured_position_idx").on(table.position)],
+);
+
+/** Image overrides for the fixed home-page image slots (why-oprl, facility, quality). */
+export const homeImageSlots = pgTable("home_image_slots", {
+  key: varchar("key", { length: 60 }).primaryKey(),
+  image: varchar("image", { length: 255 }),
+  updatedAt: updatedAt(),
+});
+
+/** Curated rows for the Photos page (photos.json): product + one of its images. */
+export const galleryPhotos = pgTable(
+  "gallery_photos",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("productId").notNull(),
+    image: varchar("image", { length: 255 }).notNull(),
+    priceText: varchar("priceText", { length: 120 }),
+    visible: boolean("visible").default(true).notNull(),
+    position: integer("position").default(0).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index("gallery_photos_position_idx").on(table.position)],
+);
+
+/** Every email the server attempts: enquiry alerts, password resets, staff
+ *  replies. Powers the dashboard's "email is broken" warning and the reply
+ *  history shown on an enquiry. `ok=false` rows carry the SMTP error. */
+export const emailLog = pgTable(
+  "email_log",
+  {
+    id: serial("id").primaryKey(),
+    // enquiry_alert | password_reset | enquiry_reply
+    kind: varchar("kind", { length: 30 }).notNull(),
+    enquiryId: integer("enquiryId"),
+    toAddress: varchar("toAddress", { length: 320 }).notNull(),
+    subject: varchar("subject", { length: 300 }).notNull(),
+    // Only enquiry replies keep the body; alerts/resets are not stored.
+    body: text("body"),
+    userId: integer("userId"),
+    ok: boolean("ok").notNull(),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  table => [index("email_log_created_idx").on(table.createdAt), index("email_log_enquiry_idx").on(table.enquiryId)],
+);
+
+export type EmailLog = typeof emailLog.$inferSelect;
+
+/** Audit trail: who changed what, when, and what changed. Changes are stored as a
+ * simple jsonb diff (key → old/new) or a compact object specific to the action. */
+export const activityLog = pgTable(
+  "activity_log",
+  {
+    id: serial("id").primaryKey(),
+    action: activityActionEnum("action").notNull(),
+    entityType: activityEntityEnum("entityType").notNull(),
+    entityId: integer("entityId").notNull(),
+    userId: integer("userId").notNull(),
+    changes: jsonb("changes"),
+    createdAt: createdAt(),
+  },
+  table => [
+    index("activity_log_entity_idx").on(table.entityType, table.entityId),
+    index("activity_log_user_idx").on(table.userId),
+    index("activity_log_created_idx").on(table.createdAt),
+  ],
+);
+
+export type ActivityLog = typeof activityLog.$inferSelect;
+
+/** The shape stored inside publishes.snapshot — the published file contents. */
+export type CatalogueSnapshotEntry = {
+  id?: number;
+  slug?: string;
+  category: string;
+  categoryPage: string;
+  categoryDescription: string;
+  name: string;
+  url: string;
+  price: string;
+  unit: string;
+  specs: [string, string][];
+  description: string[];
+  extraTables: string[][][];
+  additional: string[];
+  images: string[];
+  youtube: string[];
+  brochure: string;
+  mainImage: string;
+  seoTitle?: string;
+  seoDescription?: string;
+};

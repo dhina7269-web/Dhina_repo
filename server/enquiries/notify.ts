@@ -1,6 +1,8 @@
 import nodemailer, { type Transporter } from "nodemailer";
-import type { Enquiry } from "../../drizzle/schema";
+import { emailLog, type Enquiry } from "../../drizzle/schema";
+import { requireDb } from "../db";
 import { filePath } from "./files";
+import { alertRecipient } from "../content/store";
 
 /**
  * Email alerts for new enquiries. Configure in .env:
@@ -30,7 +32,7 @@ function getTransporter(): Transporter | null {
   return transporter;
 }
 
-const KIND_LABEL: Record<Enquiry["kind"], string> = { quote: "Quote request", contact: "Contact message", job: "Job application" };
+export const KIND_LABEL: Record<Enquiry["kind"], string> = { quote: "Quote request", contact: "Contact message", job: "Job application" };
 
 /** One line of header text: no line breaks, limited length. */
 const oneLine = (s: string | null | undefined, max = 120) => (s || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, max);
@@ -58,10 +60,81 @@ export function alertText(e: Enquiry): string {
   return lines.join("\n");
 }
 
+/** Record the outcome of a send for the dashboard's email-health check. */
+async function recordEmail(entry: {
+  kind: string;
+  to: string;
+  subject: string;
+  ok: boolean;
+  error?: string;
+  enquiryId?: number;
+  userId?: number;
+  body?: string;
+}) {
+  try {
+    const db = await requireDb();
+    await db.insert(emailLog).values({
+      kind: entry.kind,
+      enquiryId: entry.enquiryId ?? null,
+      toAddress: entry.to.slice(0, 320),
+      subject: entry.subject.slice(0, 300),
+      body: entry.body ?? null,
+      userId: entry.userId ?? null,
+      ok: entry.ok,
+      error: entry.error?.slice(0, 2000) ?? null,
+    });
+  } catch (err) {
+    console.error("[Mail] Could not record send:", (err as Error).message);
+  }
+}
+
+export function mailConfigured(): boolean {
+  return Boolean(process.env.SMTP_HOST);
+}
+
+export type MailKind = "enquiry_alert" | "password_reset" | "enquiry_reply";
+
+/**
+ * Send a plain-text email through the configured SMTP (or log mode).
+ * Returns false when mail is not configured or sending fails — callers
+ * decide whether that matters. Never throws. Every attempt is recorded in
+ * email_log so the dashboard can warn when delivery breaks.
+ */
+export async function sendMail(opts: {
+  to: string;
+  subject: string;
+  text: string;
+  kind?: MailKind;
+  enquiryId?: number;
+  userId?: number;
+  /** Store the body (replies only) so the thread is visible on the enquiry. */
+  keepBody?: boolean;
+}): Promise<boolean> {
+  const t = getTransporter();
+  if (!t) return false;
+  const kind = opts.kind ?? "enquiry_reply";
+  try {
+    const info = await t.sendMail({
+      from: process.env.ALERT_FROM || process.env.SMTP_USER,
+      to: opts.to,
+      subject: opts.subject,
+      text: opts.text,
+    });
+    if (process.env.SMTP_HOST === "log") console.log("[Mail] (log mode)", JSON.stringify(JSON.parse(info.message as string), null, 1));
+    await recordEmail({ kind, to: opts.to, subject: opts.subject, ok: true, enquiryId: opts.enquiryId, userId: opts.userId, body: opts.keepBody ? opts.text : undefined });
+    return true;
+  } catch (error) {
+    const message = (error as Error).message;
+    console.error("[Mail] Send failed:", message);
+    await recordEmail({ kind, to: opts.to, subject: opts.subject, ok: false, error: message, enquiryId: opts.enquiryId, userId: opts.userId, body: opts.keepBody ? opts.text : undefined });
+    return false;
+  }
+}
+
 /** Send the alert. Never throws: a mail problem must not lose the enquiry. */
 export async function sendEnquiryAlert(e: Enquiry): Promise<void> {
   const t = getTransporter();
-  const to = process.env.ALERT_TO;
+  const to = await alertRecipient();
   if (!t || !to) return;
   try {
     const attachment = e.fileKey && filePath(e.fileKey);
@@ -75,7 +148,10 @@ export async function sendEnquiryAlert(e: Enquiry): Promise<void> {
       attachments: attachment ? [{ filename: e.fileName || "cv", path: attachment }] : undefined,
     });
     if (process.env.SMTP_HOST === "log") console.log("[Mail] (log mode)", JSON.stringify(JSON.parse(info.message as string), null, 1));
+    await recordEmail({ kind: "enquiry_alert", to, subject: alertSubject(e), ok: true, enquiryId: e.id });
   } catch (error) {
-    console.error(`[Mail] Alert for enquiry ${e.id} failed:`, (error as Error).message);
+    const message = (error as Error).message;
+    console.error(`[Mail] Alert for enquiry ${e.id} failed:`, message);
+    await recordEmail({ kind: "enquiry_alert", to, subject: alertSubject(e), ok: false, error: message, enquiryId: e.id });
   }
 }

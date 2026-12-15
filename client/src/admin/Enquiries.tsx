@@ -1,9 +1,27 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { useUi } from "./ui";
 
 type Kind = "quote" | "contact" | "job";
 type Status = "new" | "contacted" | "closed" | "spam";
+type EnquiryRow = {
+  id: number;
+  kind: Kind;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  product: string | null;
+  position: string | null;
+  message: string | null;
+  hasFile: boolean;
+  status: Status;
+  assignedTo: number | null;
+  assigneeName: string | null;
+  followUpDate: Date | null;
+  seenAt: Date | null;
+  createdAt: Date;
+};
 
 const KIND_LABEL: Record<Kind, string> = { quote: "Quote", contact: "Contact", job: "Job" };
 const STATUS_LABEL: Record<Status, string> = { new: "New", contacted: "Contacted", closed: "Closed", spam: "Spam" };
@@ -11,6 +29,12 @@ const STATUSES: Status[] = ["new", "contacted", "closed", "spam"];
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 const fmt = (d: Date | string) => dateFmt.format(new Date(d));
+/** A stored UTC time as the value a datetime-local input expects (local time). */
+const toLocalInput = (d: Date | string | null | undefined) => {
+  if (!d) return "";
+  const t = new Date(d);
+  return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
 const readable = (url: string) => {
   try {
     return decodeURIComponent(url);
@@ -25,27 +49,54 @@ function useFilters() {
   const p = new URLSearchParams(search);
   const status = (STATUSES as string[]).includes(p.get("status") || "") ? (p.get("status") as Status) : undefined;
   const kind = ["quote", "contact", "job"].includes(p.get("kind") || "") ? (p.get("kind") as Kind) : undefined;
+  const assignedToParam = p.get("assignedTo");
+  const assignedTo = assignedToParam === "unassigned" ? -1 : assignedToParam ? Number(assignedToParam) : undefined;
+  const followUp = p.get("followUp") === "true" ? true : undefined;
   const q = p.get("q") || "";
   const page = Math.max(1, Number(p.get("page")) || 1);
-  function set(next: Partial<{ status: Status | undefined; kind: Kind | undefined; q: string; page: number }>) {
-    const merged = { status, kind, q, page: 1, ...next };
+  function set(next: Partial<{ status: Status | undefined; kind: Kind | undefined; assignedTo: number | undefined; followUp: boolean | undefined; q: string; page: number }>) {
+    const merged = { status, kind, assignedTo, followUp, q, page: 1, ...next };
     const out = new URLSearchParams();
     if (merged.status) out.set("status", merged.status);
     if (merged.kind) out.set("kind", merged.kind);
+    if (merged.assignedTo === -1) out.set("assignedTo", "unassigned");
+    else if (merged.assignedTo) out.set("assignedTo", String(merged.assignedTo));
+    if (merged.followUp) out.set("followUp", "true");
     if (merged.q) out.set("q", merged.q);
     if (merged.page > 1) out.set("page", String(merged.page));
     const qs = out.toString();
     navigate(`/admin/enquiries${qs ? `?${qs}` : ""}`);
   }
-  return { status, kind, q, page, set };
+  return { status, kind, assignedTo, followUp, q, page, set };
 }
 
 export function EnquiryList() {
-  const { status, kind, q, page, set } = useFilters();
+  const { status, kind, assignedTo, followUp, q, page, set } = useFilters();
   const [text, setText] = useState(q);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [bulkStatus, setBulkStatus] = useState<Status | "">("");
+  const [bulkAssignedTo, setBulkAssignedTo] = useState<string>("");
   useEffect(() => setText(q), [q]);
   const counts = trpc.enquiries.counts.useQuery();
-  const list = trpc.enquiries.list.useQuery({ status, kind, q: q || undefined, page }, { placeholderData: prev => prev });
+  const users = trpc.users.list.useQuery();
+  const list = trpc.enquiries.list.useQuery(
+    { status, kind, q: q || undefined, page, assignedTo, followUp },
+    { placeholderData: prev => prev }
+  );
+  const { toast, confirm } = useUi();
+  const me = trpc.auth.me.useQuery();
+  const isAdmin = me.data?.role === "admin";
+  const utils = trpc.useUtils();
+  const afterBulk = () => {
+    setSelected(new Set());
+    void utils.enquiries.list.invalidate();
+    void utils.enquiries.counts.invalidate();
+  };
+  const bulkUpdate = trpc.enquiries.bulkUpdate.useMutation({ onError: e => toast(e.message, "error") });
+  const bulkDelete = trpc.enquiries.bulkDelete.useMutation({ onError: e => toast(e.message, "error") });
+  // A selection only makes sense for the rows on screen.
+  const viewKey = `${status}|${kind}|${assignedTo}|${followUp}|${q}|${page}`;
+  useEffect(() => setSelected(new Set()), [viewKey]);
   const data = list.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -53,10 +104,70 @@ export function EnquiryList() {
   if (status) exportParams.set("status", status);
   if (kind) exportParams.set("kind", kind);
   if (q) exportParams.set("q", q);
+  if (assignedTo === -1) exportParams.set("assignedTo", "unassigned");
+  else if (assignedTo) exportParams.set("assignedTo", String(assignedTo));
+  if (followUp) exportParams.set("followUp", "true");
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
     set({ q: text.trim() });
+  }
+
+  function toggleSelect(id: number) {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function selectAll() {
+    if (!data) return;
+    if (selected.size === data.rows.length) setSelected(new Set());
+    else setSelected(new Set(data.rows.map(e => e.id)));
+  }
+
+  function onBulkUpdate() {
+    if (!bulkStatus && !bulkAssignedTo) return;
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    bulkUpdate.mutate(
+      {
+        ids,
+        status: bulkStatus || undefined,
+        assignedTo: bulkAssignedTo === "unassign" ? null : bulkAssignedTo ? Number(bulkAssignedTo) : undefined,
+      },
+      {
+        onSuccess: r => {
+          setBulkStatus("");
+          setBulkAssignedTo("");
+          afterBulk();
+          toast(`Updated ${r.count} ${r.count === 1 ? "enquiry" : "enquiries"}.`);
+        },
+      }
+    );
+  }
+
+  async function onBulkDelete() {
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    const ok = await confirm({
+      title: `Delete ${ids.length} ${ids.length === 1 ? "enquiry" : "enquiries"}?`,
+      body: "They are removed for good, together with any attached CV. This cannot be undone.",
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+    bulkDelete.mutate(
+      { ids },
+      {
+        onSuccess: r => {
+          afterBulk();
+          toast(`Deleted ${r.count} ${r.count === 1 ? "enquiry" : "enquiries"}.`);
+        },
+      }
+    );
   }
 
   const c = counts.data;
@@ -97,7 +208,50 @@ export function EnquiryList() {
           <option value="contact">Contact messages</option>
           <option value="job">Job applications</option>
         </select>
+        <select className="adm-select" value={assignedTo ? String(assignedTo) : ""} onChange={e => set({ assignedTo: e.target.value === "unassigned" ? -1 : e.target.value ? Number(e.target.value) : undefined })} aria-label="Assignee">
+          <option value="">All assignees</option>
+          <option value="unassigned">Unassigned</option>
+          {users.data?.filter((u: { id: number; name: string; active: boolean }) => u.active).map((u: { id: number; name: string; active: boolean }) => (
+            <option key={u.id} value={u.id}>{u.name}</option>
+          ))}
+        </select>
+        <label className="adm-check" style={{ margin: 0 }}>
+          <input type="checkbox" checked={followUp} onChange={e => set({ followUp: e.target.checked || undefined })} />
+          Follow-up due
+        </label>
       </div>
+
+      {selected.size > 0 && (
+        <div className="adm-bulkbar" role="region" aria-label="Bulk actions">
+          <strong>{selected.size} selected</strong>
+          <>
+            <select className="adm-select" value={bulkStatus} onChange={e => setBulkStatus(e.target.value as Status | "")}>
+              <option value="">Set status…</option>
+              {STATUSES.map(s => (
+                <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+              ))}
+            </select>
+            <select className="adm-select" value={bulkAssignedTo} onChange={e => setBulkAssignedTo(e.target.value)}>
+              <option value="">Assign to…</option>
+              <option value="unassign">Unassign</option>
+              {users.data?.filter((u: { id: number; name: string; active: boolean }) => u.active).map((u: { id: number; name: string; active: boolean }) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+            <button className="adm-btn adm-btn-sm" onClick={onBulkUpdate} disabled={bulkUpdate.isPending || (!bulkStatus && !bulkAssignedTo)}>
+              Apply
+            </button>
+            {isAdmin && (
+              <button className="adm-btn adm-btn-sm adm-btn-danger" onClick={() => void onBulkDelete()} disabled={bulkDelete.isPending}>
+                Delete
+              </button>
+            )}
+            <button className="adm-btn adm-btn-sm adm-btn-ghost" onClick={() => setSelected(new Set())}>
+              Clear
+            </button>
+          </>
+        </div>
+      )}
 
       {list.isError && <p className="adm-error">{list.error.message}</p>}
       {data && data.rows.length === 0 && (
@@ -109,13 +263,33 @@ export function EnquiryList() {
 
       {data && data.rows.length > 0 && (
         <div className="adm-list" aria-busy={list.isFetching}>
-          {data.rows.map(e => (
-            <Link key={e.id} href={`/admin/enquiries/${e.id}`} className={`adm-row${e.status === "new" ? " is-new" : ""}`}>
+          <label className="adm-select-all">
+            <input
+              type="checkbox"
+              checked={selected.size === data.rows.length && data.rows.length > 0}
+              onChange={selectAll}
+            />
+            Select all on this page
+          </label>
+          {data.rows.map((e: EnquiryRow) => (
+            <div key={e.id} className={`adm-srow${e.seenAt ? "" : " is-new"}${selected.has(e.id) ? " is-selected" : ""}`}>
+              <label className="adm-srow-check">
+                <input
+                  type="checkbox"
+                  checked={selected.has(e.id)}
+                  onChange={() => toggleSelect(e.id)}
+                  aria-label={`Select enquiry from ${e.name}`}
+                />
+              </label>
+              <Link href={`/admin/enquiries/${e.id}`} className="adm-srow-link">
               <div className="adm-row-main">
                 <div className="adm-row-top">
+                  {!e.seenAt && <span className="adm-badge" style={{ background: "#fdf0e6", color: "#a8440c" }}>Unread</span>}
                   <span className={`adm-badge k-${e.kind}`}>{KIND_LABEL[e.kind]}</span>
                   <b>{e.name}</b>
                   {e.hasFile && <span className="adm-clip">CV</span>}
+                  {e.assigneeName && <span className="adm-muted">→ {e.assigneeName}</span>}
+                  {e.followUpDate && new Date(e.followUpDate) < new Date() && <span className="adm-badge" style={{ background: "#fdecec", color: "#a12121" }}>Overdue</span>}
                 </div>
                 <div className="adm-row-about">{e.product || e.position || e.message}</div>
                 <div className="adm-row-contact">{[e.phone, e.email].filter(Boolean).join(" · ")}</div>
@@ -124,7 +298,8 @@ export function EnquiryList() {
                 <span className={`adm-status s-${e.status}`}>{STATUS_LABEL[e.status]}</span>
                 <time>{fmt(e.createdAt)}</time>
               </div>
-            </Link>
+              </Link>
+            </div>
           ))}
         </div>
       )}
@@ -143,19 +318,77 @@ export function EnquiryList() {
 export function EnquiryDetail({ id }: { id: number }) {
   const utils = trpc.useUtils();
   const q = trpc.enquiries.get.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0, retry: false });
+  const users = trpc.users.list.useQuery();
+  const me = trpc.auth.me.useQuery();
+  const isAdmin = me.data?.role === "admin";
+  const { toast, confirm } = useUi();
+  const [, navigate] = useLocation();
   const [notes, setNotes] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [followUpDate, setFollowUpDate] = useState("");
+  const [replyBody, setReplyBody] = useState("");
+  const [replySubject, setReplySubject] = useState("");
   useEffect(() => {
-    if (q.data) setNotes(q.data.notes || "");
+    if (q.data) {
+      setNotes(q.data.notes || "");
+      setFollowUpDate(toLocalInput(q.data.followUpDate));
+    }
   }, [q.data?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opening an enquiry marks it as seen (separate from its status).
+  const markSeen = trpc.enquiries.markSeen.useMutation({
+    onSuccess: () => {
+      void utils.enquiries.list.invalidate();
+      void utils.enquiries.counts.invalidate();
+    },
+  });
+  const seenSent = useRef<number | null>(null);
+  useEffect(() => {
+    if (q.data && !q.data.seenAt && seenSent.current !== q.data.id) {
+      seenSent.current = q.data.id;
+      markSeen.mutate({ id: q.data.id });
+    }
+  }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const update = trpc.enquiries.update.useMutation({
     onSuccess: data => {
       utils.enquiries.get.setData({ id }, data);
-      utils.enquiries.list.invalidate();
-      utils.enquiries.counts.invalidate();
+      void utils.enquiries.list.invalidate();
+      void utils.enquiries.counts.invalidate();
     },
+    onError: e => toast(e.message, "error"),
   });
+  const remove = trpc.enquiries.delete.useMutation({
+    onSuccess: () => {
+      void utils.enquiries.list.invalidate();
+      void utils.enquiries.counts.invalidate();
+      toast("Enquiry deleted.");
+      navigate("/admin/enquiries");
+    },
+    onError: e => toast(e.message, "error"),
+  });
+  const duplicates = trpc.enquiries.duplicates.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0 });
+  const replies = trpc.enquiries.replies.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0 });
+  const reply = trpc.enquiries.reply.useMutation({
+    onSuccess: () => {
+      setReplyBody("");
+      setReplySubject("");
+      void replies.refetch();
+      void utils.enquiries.get.invalidate({ id });
+      void utils.enquiries.list.invalidate();
+      toast("Reply sent.");
+    },
+    onError: e => toast(e.message, "error"),
+  });
+
+  async function onDelete() {
+    const ok = await confirm({
+      title: "Delete this enquiry?",
+      body: "It is removed for good, together with any attached CV. This cannot be undone.",
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (ok) remove.mutate({ id });
+  }
 
   if (q.isLoading) return <p className="adm-muted">Loading…</p>;
   if (!q.data) {
@@ -167,6 +400,10 @@ export function EnquiryDetail({ id }: { id: number }) {
     );
   }
   const e = q.data;
+  const detailsDirty = notes !== (e.notes || "") || followUpDate !== toLocalInput(e.followUpDate);
+
+  const phoneDigits = e.phone?.replace(/[^0-9]/g, "") || "";
+  const whatsappUrl = phoneDigits ? `https://wa.me/${phoneDigits.startsWith("91") ? phoneDigits : "91" + phoneDigits}` : "";
 
   return (
     <>
@@ -184,7 +421,19 @@ export function EnquiryDetail({ id }: { id: number }) {
         <section className="adm-card">
           <dl className="adm-dl">
             <dt>Phone</dt>
-            <dd>{e.phone ? <a href={`tel:${e.phone.replace(/[^0-9+]/g, "")}`}>{e.phone}</a> : "–"}</dd>
+            <dd>
+              {e.phone ? (
+                <>
+                  <a href={`tel:${e.phone.replace(/[^0-9+]/g, "")}`}>{e.phone}</a>
+                  {whatsappUrl && (
+                    <>
+                      {" · "}
+                      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                    </>
+                  )}
+                </>
+              ) : "–"}
+            </dd>
             <dt>Email</dt>
             <dd>{e.email ? <a href={`mailto:${e.email}`}>{e.email}</a> : "–"}</dd>
             {e.product && (<><dt>Product</dt><dd>{e.product}</dd></>)}
@@ -201,6 +450,26 @@ export function EnquiryDetail({ id }: { id: number }) {
           <p className="adm-message">{e.message}</p>
         </section>
 
+        {duplicates.data && duplicates.data.length > 0 && (
+          <section className="adm-card">
+            <h2>Earlier enquiries from this person</h2>
+            <p className="adm-muted adm-small">Same email or phone number — check before replying so you don't send the same answer twice.</p>
+            <ul className="adm-dup-list">
+              {duplicates.data.map(d => (
+                <li key={d.id}>
+                  <Link href={`/admin/enquiries/${d.id}`} className="adm-dup-link">
+                    #{d.id} · {KIND_LABEL[d.kind]} · {STATUS_LABEL[d.status]} · {fmt(d.createdAt)}
+                  </Link>
+                  <span className="adm-muted adm-small">
+                    {" "}— {d.name}
+                    {d.product ? ` · ${d.product}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <aside className="adm-card adm-side">
           <h2>Status</h2>
           <div className="adm-status-buttons">
@@ -210,33 +479,138 @@ export function EnquiryDetail({ id }: { id: number }) {
                 type="button"
                 className={e.status === s ? `on s-${s}` : ""}
                 disabled={update.isPending}
-                onClick={() => update.mutate({ id: e.id, status: s })}
+                onClick={() => update.mutate({ id: e.id, status: s }, { onSuccess: () => toast(`Marked as ${STATUS_LABEL[s].toLowerCase()}.`) })}
               >
                 {STATUS_LABEL[s]}
               </button>
             ))}
           </div>
-          <h2 className="adm-sub">Notes</h2>
-          <textarea
-            className="adm-textarea"
-            rows={6}
-            value={notes}
-            placeholder="Follow-up notes for your team"
-            onChange={ev => {
-              setNotes(ev.target.value);
-              setSaved(false);
-            }}
-          />
-          <button
-            className="adm-btn"
-            type="button"
-            disabled={update.isPending || notes === (e.notes || "")}
-            onClick={() => update.mutate({ id: e.id, notes }, { onSuccess: () => setSaved(true) })}
+
+          <h2 className="adm-sub">Assignment</h2>
+          <select
+            className="adm-select"
+            value={e.assignedTo ? String(e.assignedTo) : ""}
+            onChange={ev =>
+              update.mutate(
+                { id: e.id, assignedTo: ev.target.value ? Number(ev.target.value) : null },
+                { onSuccess: d => toast(d.assigneeName ? `Assigned to ${d.assigneeName}.` : "Unassigned.") }
+              )
+            }
+            disabled={update.isPending}
           >
-            Save notes
-          </button>
-          {saved && <p className="adm-ok adm-inline">Saved.</p>}
-          {update.error && <p className="adm-error adm-inline">{update.error.message}</p>}
+            <option value="">Unassigned</option>
+            {users.data?.filter((u: { id: number; name: string; active: boolean }) => u.active).map((u: { id: number; name: string; active: boolean }) => (
+              <option key={u.id} value={u.id}>{u.name}</option>
+            ))}
+          </select>
+
+          <p className="adm-hint">Status and assignment save as soon as you change them.</p>
+
+          <h2 className="adm-sub">Reply by email</h2>
+          {e.email ? (
+            <form
+              onSubmit={ev => {
+                ev.preventDefault();
+                if (!replyBody.trim()) return;
+                reply.mutate({ id: e.id, subject: replySubject.trim() || undefined, body: replyBody });
+              }}
+            >
+              <input
+                className="adm-input"
+                placeholder={`Subject (default: Re: your ${e.product || e.position || "enquiry"})`}
+                value={replySubject}
+                onChange={ev => setReplySubject(ev.target.value)}
+                maxLength={300}
+              />
+              <textarea
+                className="adm-textarea"
+                rows={5}
+                value={replyBody}
+                onChange={ev => setReplyBody(ev.target.value)}
+                placeholder={`Write your reply to ${e.email}…`}
+                required
+              />
+              <button className="adm-btn adm-btn-sm" type="submit" disabled={reply.isPending || !replyBody.trim()}>
+                {reply.isPending ? "Sending…" : `Send to ${e.email}`}
+              </button>
+              <p className="adm-hint">Sent from the server's mailbox; the enquiry is marked “Contacted” if it was still new.</p>
+            </form>
+          ) : (
+            <p className="adm-muted adm-small">No email address on this enquiry — call or WhatsApp instead.</p>
+          )}
+          {replies.data && replies.data.length > 0 && (
+            <div className="adm-replies">
+              {replies.data.map(r => (
+                <details key={r.id} className="adm-reply">
+                  <summary>
+                    {r.ok ? "✓" : "✗"} {r.userName || "Staff"} → {r.toAddress} · {fmt(r.createdAt)}
+                    {!r.ok && <span className="adm-error adm-small"> failed</span>}
+                  </summary>
+                  {r.body && <pre className="adm-reply-body">{r.body}</pre>}
+                  {!r.ok && r.error && <p className="adm-error adm-small">{r.error}</p>}
+                </details>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={ev => {
+              ev.preventDefault();
+              update.mutate(
+                {
+                  id: e.id,
+                  notes,
+                  // datetime-local is local time; the server stores UTC.
+                  followUpDate: followUpDate ? new Date(followUpDate).toISOString() : null,
+                },
+                { onSuccess: () => toast("Follow-up and notes saved.") }
+              );
+            }}
+          >
+            <h2 className="adm-sub">Follow-up</h2>
+            <div style={{ display: "flex", gap: 6 }}>
+              <input
+                type="datetime-local"
+                className="adm-input"
+                value={followUpDate}
+                onChange={ev => setFollowUpDate(ev.target.value)}
+                aria-label="Follow-up date and time"
+              />
+              {followUpDate && (
+                <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => setFollowUpDate("")}>
+                  Clear
+                </button>
+              )}
+            </div>
+            {e.followUpDate && (
+              <p className="adm-muted adm-small">
+                {new Date(e.followUpDate) < new Date() ? "Overdue: " : "Due: "}
+                {fmt(e.followUpDate)}
+              </p>
+            )}
+
+            <h2 className="adm-sub">Notes</h2>
+            <textarea
+              className="adm-textarea"
+              rows={6}
+              value={notes}
+              placeholder="Follow-up notes for your team"
+              onChange={ev => setNotes(ev.target.value)}
+            />
+            <button className="adm-btn" type="submit" disabled={update.isPending || !detailsDirty}>
+              {update.isPending ? "Saving…" : "Save follow-up & notes"}
+            </button>
+            {detailsDirty && <p className="adm-muted adm-small">Unsaved changes.</p>}
+          </form>
+
+          {isAdmin && (
+            <>
+              <h2 className="adm-sub">Danger zone</h2>
+              <button className="adm-btn adm-btn-danger adm-btn-sm" type="button" disabled={remove.isPending} onClick={() => void onDelete()}>
+                Delete enquiry
+              </button>
+            </>
+          )}
         </aside>
       </div>
     </>

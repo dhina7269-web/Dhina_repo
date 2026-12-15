@@ -1,31 +1,9 @@
-import { randomBytes } from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import multer from "multer";
-import sharp from "sharp";
-import { userFromRequest } from "../auth/session";
+import { requireStaff, userFromRequest } from "../auth/session";
 import { getProduct } from "./store";
-import { publicImagesDir } from "./paths";
-
-/** Same image types the old catalogue used; sharp reads all of these. */
-const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff"];
-const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 10, fieldSize: 10_000 },
-});
-
-async function requireStaff(req: Request, res: Response, next: NextFunction) {
-  const user = await userFromRequest(req).catch(() => null);
-  if (!user) {
-    res.status(401).send("Please sign in.");
-    return;
-  }
-  res.setHeader("Cache-Control", "no-store");
-  next();
-}
+import { imageUpload, saveImageUpload } from "../images/upload";
+import { importProductsCsv, parseCsv, productsCsv } from "./io";
 
 export const productImageRoutes = Router();
 
@@ -38,7 +16,7 @@ productImageRoutes.post(
   "/api/admin/products/:id/images",
   requireStaff,
   (req: Request, res: Response, next: NextFunction) => {
-    upload.single("image")(req, res, err => {
+    imageUpload.single("image")(req, res, err => {
       if (err) {
         const tooBig = err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE";
         res
@@ -60,35 +38,65 @@ productImageRoutes.post(
       res.status(404).json({ ok: false, message: "Product not found." });
       return;
     }
-    const file = req.file;
-    if (!file) {
+    if (!req.file) {
       res.status(400).json({ ok: false, message: "Choose an image to upload." });
       return;
     }
-    const ext = path.extname(file.originalname || "").toLowerCase();
-    if (!IMAGE_EXTENSIONS.includes(ext) || file.size === 0) {
-      res.status(400).json({ ok: false, message: "This file type is not an allowed image." });
-      return;
-    }
-    let webp: Buffer;
-    try {
-      webp = await sharp(file.buffer, { limitInputPixels: 60_000_000 })
-        .rotate()
-        .resize({ width: 1000, height: 1000, fit: "inside", withoutEnlargement: true })
-        .webp({ quality: 85 })
-        .toBuffer();
-    } catch {
-      res.status(400).json({ ok: false, message: "This file could not be read as an image." });
-      return;
-    }
-    const name = `${Date.now()}-${randomBytes(12).toString("hex")}.webp`;
-    try {
-      await fs.mkdir(publicImagesDir(), { recursive: true });
-      await fs.writeFile(path.join(publicImagesDir(), name), webp, { flag: "wx" });
-    } catch {
-      res.status(500).json({ ok: false, message: "The image could not be stored." });
+    const name = await saveImageUpload(req.file);
+    if (!name) {
+      res.status(400).json({ ok: false, message: "This file could not be stored as an image." });
       return;
     }
     res.json({ ok: true, name });
+  }
+);
+
+const csvUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 5 },
+});
+
+/** GET /api/admin/products.csv — the whole catalogue as a spreadsheet. */
+productImageRoutes.get("/api/admin/products.csv", requireStaff, async (_req: Request, res: Response) => {
+  const day = new Date().toISOString().slice(0, 10);
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="products-${day}.csv"`);
+  res.send(await productsCsv());
+});
+
+/**
+ * POST /api/admin/products/import — multipart field "file" (.csv).
+ * Rows match by id, then slug, then exact name; empty cells are unchanged.
+ */
+productImageRoutes.post(
+  "/api/admin/products/import",
+  requireStaff,
+  (req: Request, res: Response, next: NextFunction) => {
+    csvUpload.single("file")(req, res, err => {
+      if (err) {
+        const tooBig = err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE";
+        res.status(400).json({ ok: false, message: tooBig ? "The file is too large (maximum 5 MB)." : "Upload failed." });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: Request, res: Response) => {
+    if (!req.file) {
+      res.status(400).json({ ok: false, message: "Choose a CSV file to import." });
+      return;
+    }
+    const user = await userFromRequest(req);
+    if (!user) {
+      res.status(401).json({ ok: false, message: "Please sign in." });
+      return;
+    }
+    const rows = parseCsv(req.file.buffer.toString("utf8"));
+    if (rows.length > 5000) {
+      res.status(400).json({ ok: false, message: "Too many rows (maximum 5000)." });
+      return;
+    }
+    const summary = await importProductsCsv(rows, user.id);
+    res.json({ ok: true, ...summary });
   }
 );
