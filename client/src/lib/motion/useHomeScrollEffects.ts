@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, type MutableRefObject } from "react";
+import Lenis from "lenis";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
 type SectionKind = "whySlot" | "rating" | "cta";
@@ -20,6 +21,7 @@ type StepOffset = {
 const clamp = (v: number, min: number, max: number) =>
   v < min ? min : v > max ? max : v;
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
+const r2 = (v: number) => Math.round(v * 100) / 100;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /**
@@ -33,7 +35,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
  * Uses cached layout geometry, writes only compositor-friendly transforms/opacities,
  * pauses work when sections are off-screen, and restores cleanly on unmount.
  */
-export function useHomeScrollEffects() {
+export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
   useEffect(() => {
     if (typeof window === "undefined" || prefersReducedMotion()) return;
 
@@ -49,17 +51,11 @@ export function useHomeScrollEffects() {
       main.querySelectorAll<HTMLElement>(":scope > .home-hero, :scope > .home-facts")
     );
 
-    // Cards stack: Why OPRL (Card 1 with showcase photo expansion), Video (Card 2), and Browse by category sheet
+    // Cards stack: Why OPRL (Card 1 with DNA -> "Welcome to OPRL" particle stage), Video (Card 2), and Browse by category sheet
     const whyCatStack = main.querySelector<HTMLElement>(".why-cat-stack");
     const stackWhyCard = whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-why") ?? null;
     const whyPanel = stackWhyCard?.querySelector<HTMLElement>(".why-panel") ?? null;
     const whyDim = whyPanel?.querySelector<HTMLElement>(":scope > .stack-card-dim") ?? null;
-    const whyExpandMedia = whyPanel?.querySelector<HTMLElement>(":scope > .why-expand-media") ?? null;
-    const whyExpandImg = whyExpandMedia?.querySelector<HTMLImageElement>(":scope > img") ?? null;
-    const whyPanelHead = whyPanel?.querySelector<HTMLElement>(".panel-head") ?? null;
-    const whyTrustPill = whyPanel?.querySelector<HTMLElement>(".why-trust-pill") ?? null;
-    const whyList = whyPanel?.querySelector<HTMLElement>(".why-list") ?? null;
-    const whySlot = whyPanel?.querySelector<HTMLElement>(".why-showcase-wrap .home-image-slot") ?? null;
 
     const stackVideoCard = whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-video") ?? null;
     const videoPanel = stackVideoCard?.querySelector<HTMLElement>(".video-stack-panel") ?? null;
@@ -67,10 +63,16 @@ export function useHomeScrollEffects() {
 
     // Mobile Skiper-16 split Why OPRL + Video cards stack targets
     const whyIntroCard = whyPanel?.querySelector<HTMLElement>(".why-intro-card") ?? null;
+    const whyParticleStage = whyPanel?.querySelector<HTMLElement>(":scope > .why-particle-stage") ?? null;
+    const whyPanelHead = whyPanel?.querySelector<HTMLElement>(".panel-head") ?? null;
     const whyShowcaseCard = whyPanel?.querySelector<HTMLElement>(".why-showcase-wrap") ?? null;
     const whyListCard = whyPanel?.querySelector<HTMLElement>(".why-list-card") ?? null;
-    const whyShowcaseImg = whyShowcaseCard?.querySelector<HTMLImageElement>(".home-image-slot img") ?? null;
-    const mobileCards = [whyIntroCard, whyShowcaseCard, whyListCard, videoPanel].filter(
+    const whyList = whyPanel?.querySelector<HTMLElement>(".why-list") ?? null;
+    // Target actual rendered boxes (note .why-intro-card / .why-list-card use display: contents on desktop)
+    const whyFadeTargets = [whyPanelHead, whyShowcaseCard, whyList].filter(
+      (el): el is HTMLElement => Boolean(el)
+    );
+    const mobileCards = [whyIntroCard, whyParticleStage ?? whyShowcaseCard, whyListCard, videoPanel].filter(
       (el): el is HTMLElement => Boolean(el)
     );
     const mobileDims = mobileCards.map(card =>
@@ -90,10 +92,8 @@ export function useHomeScrollEffects() {
     let expandPinStartY = 0;
     let expandPreHold = 160;
     let expandAnimSpan = 400;
-    let panelRadius = 32;
-    let slotInsets = { top: 0, right: 0, bottom: 0, left: 0, radius: 20 };
     let fadeWhyBehindVideo = false;
-    let lastExpandP = -1;
+    let lastMorphP = -1;
     let lastHeroHold = -1;
     let lastStackP = -1;
     let lastCoverP = -1;
@@ -103,7 +103,6 @@ export function useHomeScrollEffects() {
     let mLockY: number[] = [];
     let lastMobileP = -1;
     let lastMobileCoverP = -1;
-    let lastMobileImgP = -1;
 
     // Steps pin stage + unstack + sequential circle completion targets
     const stepsStage = main.querySelector<HTMLElement>(".steps-pin-stage");
@@ -174,23 +173,15 @@ export function useHomeScrollEffects() {
         whyCatStack.style.removeProperty("--stack-video-top");
         whyCatStack.style.removeProperty("--stack-video-runway");
         if (whyPanel) {
-          whyPanel.classList.remove("is-why-expanded");
+          whyPanel.classList.remove("is-why-morphed");
           whyPanel.style.transform = "";
           whyPanel.style.opacity = "";
         }
-        if (whyExpandMedia) {
-          whyExpandMedia.style.opacity = "";
-          whyExpandMedia.style.clipPath = "";
-        }
-        if (whyPanelHead) {
-          whyPanelHead.style.opacity = "";
-          whyPanelHead.style.transform = "";
-        }
-        if (whyList) {
-          whyList.style.opacity = "";
-          whyList.style.transform = "";
-        }
-        if (whyTrustPill) whyTrustPill.style.opacity = "";
+        whyFadeTargets.forEach(el => {
+          el.style.willChange = "";
+          el.style.opacity = "";
+          el.style.transform = "";
+        });
         videoPanel?.style.removeProperty("--stack-video-min-h");
 
         mCardH = Math.max(240, mobileCards[0].offsetHeight || 300);
@@ -240,10 +231,6 @@ export function useHomeScrollEffects() {
             d.style.opacity = "";
           }
         });
-        if (whyShowcaseImg) {
-          whyShowcaseImg.style.willChange = "";
-          whyShowcaseImg.style.transform = "";
-        }
 
         card1H = Math.max(240, whyPanel.offsetHeight || stackWhyCard.offsetHeight);
         const hdrClear = isPhone ? 74 : 88;
@@ -262,35 +249,13 @@ export function useHomeScrollEffects() {
         whyCatStack.style.setProperty("--stack-why-top", `${card1StickyTop}px`);
         whyCatStack.style.setProperty("--stack-video-top", `${card2StickyTop}px`);
 
-        panelRadius =
-          parseFloat(window.getComputedStyle(whyPanel).borderTopLeftRadius) || (isPhone ? 24 : 32);
-
-        if (whySlot) {
-          let sx = 0;
-          let sy = 0;
-          let cur: HTMLElement | null = whySlot;
-          while (cur && cur !== whyPanel) {
-            sx += cur.offsetLeft;
-            sy += cur.offsetTop;
-            cur = cur.offsetParent as HTMLElement | null;
-          }
-          slotInsets = {
-            top: Math.max(0, Math.round(sy)),
-            left: Math.max(0, Math.round(sx)),
-            right: Math.max(0, Math.round(whyPanel.offsetWidth - sx - whySlot.offsetWidth)),
-            bottom: Math.max(0, Math.round(whyPanel.offsetHeight - sy - whySlot.offsetHeight)),
-            radius:
-              parseFloat(window.getComputedStyle(whySlot).borderTopLeftRadius) || (isPhone ? 16 : 20),
-          };
-        }
-
         expandPreHold = isPhone
-          ? Math.round(clamp(viewH * 0.16, 90, 140))
-          : Math.round(clamp(viewH * 0.22, 140, 200));
+          ? Math.round(clamp(viewH * 0.20, 120, 170))
+          : Math.round(clamp(viewH * 0.28, 220, 300));
         expandAnimSpan = isPhone
-          ? Math.round(clamp(viewH * 0.42, 240, 340))
-          : Math.round(clamp(viewH * 0.48, 340, 460));
-        const expandPostHold = isPhone ? 56 : 72;
+          ? Math.round(clamp(viewH * 0.54, 340, 460))
+          : Math.round(clamp(viewH * 0.90, 740, 940));
+        const expandPostHold = isPhone ? 120 : 260;
         const gapBelowCard1 = Math.max(0, viewH - (card1StickyTop + card1H));
         const videoRunway = expandPreHold + expandAnimSpan + Math.max(expandPostHold, gapBelowCard1 + 48);
         whyCatStack.style.setProperty("--stack-video-runway", `${videoRunway}px`);
@@ -361,7 +326,7 @@ export function useHomeScrollEffects() {
 
           // Runway keeps that exact frame pinned while all 4 circles finish (by pinP = 0.78)
           // before releasing smoothly into Featured products.
-          stepsRunwayPx = isPhone ? 560 : 640;
+          stepsRunwayPx = isPhone ? 760 : 980;
           const runwayStr = `${stepsRunwayPx}px`;
           if (stepsStage.style.getPropertyValue("--steps-pin-runway") !== runwayStr) {
             stepsStage.style.setProperty("--steps-pin-runway", runwayStr);
@@ -403,12 +368,11 @@ export function useHomeScrollEffects() {
       entries = next;
       document.documentElement.classList.toggle("has-scroll-steps", Boolean(stepsSection));
 
-      lastExpandP = -1;
+      lastMorphP = -1;
       lastStackP = -1;
       lastCoverP = -1;
       lastMobileP = -1;
       lastMobileCoverP = -1;
-      lastMobileImgP = -1;
       lastHeroHold = -1;
       lastHcP = -1;
       lastSplitP = -1;
@@ -416,100 +380,64 @@ export function useHomeScrollEffects() {
       lastStepP = -1;
     };
 
+    // Smoothly fade all surrounding Why OPRL content together (eyebrow, heading, copy,
+    // About link, TrustSeal badge, and 3 bottom cards) as particles flow into "Welcome to OPRL".
+    const applyWhyContentFade = (p: number) => {
+      if (!whyPanel || Math.abs(p - lastMorphP) <= 0.002) return;
+      lastMorphP = p;
+
+      if (p <= 0.002) {
+        whyPanel.classList.remove("is-why-morphed");
+        whyFadeTargets.forEach(el => {
+          el.style.willChange = "";
+          el.style.opacity = "";
+          el.style.transform = "";
+        });
+        return;
+      }
+
+      whyPanel.classList.toggle("is-why-morphed", p > 0.35);
+
+      const fadeT = clamp(p / 0.56, 0, 1);
+      const fadeEase = 1 - (1 - fadeT) * (1 - fadeT);
+      const op = fadeT >= 0.998 ? 0 : r3(1 - fadeEase);
+      const dy = r1(-14 * fadeEase);
+
+      whyFadeTargets.forEach(el => {
+        el.style.willChange = fadeT < 0.998 ? "opacity, transform" : "";
+        el.style.opacity = String(op);
+        el.style.transform =
+          op <= 0.001 ? "translate3d(0, -14px, 0)" : `translate3d(0, ${dy}px, 0)`;
+      });
+    };
+
     // Keep the hero and facts row still (offset by the distance scrolled) while Card 1
     // is pinned for its photo zoom, so the whole first screen holds; then let them go.
     // While held, the hero also stops its own motion (slide changes, photo zoom):
     // HeroCarousel and HeroCarousel.css react to the is-scroll-held class.
-    const applyHeroHold = (px: number, maxPx: number) => {
+    let lastHeroOp = -1;
+    const applyHeroHold = (px: number, maxPx: number, nearHold: boolean, morphP: number) => {
       heroSection?.classList.toggle("is-scroll-held", px > 0.5 && px < maxPx - 0.5);
-      if (Math.abs(px - lastHeroHold) <= 0.5) return;
-      lastHeroHold = px;
-      heroHoldTargets.forEach(el => {
-        el.style.transform = px <= 0.5 ? "" : `translate3d(0, ${px}px, 0)`;
-      });
-    };
-
-    // Why OPRL Card 1 photo zoom/expansion before Card 2 (Video) glides up to stack over it.
-    const applyWhyExpand = (p: number) => {
-      if (!whyPanel || !whyExpandMedia || Math.abs(p - lastExpandP) <= 0.002) return;
-      lastExpandP = p;
-
-      if (p <= 0.002) {
-        whyPanel.classList.remove("is-why-expanded");
-        whyExpandMedia.style.willChange = "";
-        whyExpandMedia.style.opacity = "";
-        whyExpandMedia.style.clipPath = "";
-        if (whyExpandImg) {
-          whyExpandImg.style.willChange = "";
-          whyExpandImg.style.transform = "";
-        }
-        if (whyPanelHead) {
-          whyPanelHead.style.willChange = "";
-          whyPanelHead.style.opacity = "";
-          whyPanelHead.style.transform = "";
-        }
-        if (whyTrustPill) {
-          whyTrustPill.style.willChange = "";
-          whyTrustPill.style.opacity = "";
-        }
-        if (whyList) {
-          whyList.style.willChange = "";
-          whyList.style.opacity = "";
-          whyList.style.transform = "";
-        }
+      const willTransform = nearHold || (px > 0 && px < maxPx);
+      const targetOp = px <= 0.5 ? 1 : r3(1 - clamp(morphP, 0, 1) * 0.38);
+      if (Math.abs(targetOp - lastHeroOp) > 0.005) {
+        lastHeroOp = targetOp;
+        heroHoldTargets.forEach(el => {
+          el.style.opacity = targetOp >= 0.999 ? "" : String(targetOp);
+        });
+      }
+      if (Math.abs(px - lastHeroHold) <= 0.01) {
+        heroHoldTargets.forEach(el => {
+          const targetWill = willTransform ? "transform" : "";
+          if (el.style.willChange !== targetWill) el.style.willChange = targetWill;
+        });
         return;
       }
-
-      whyPanel.classList.toggle("is-why-expanded", p > 0.35);
-
-      const detailT = clamp(p / 0.48, 0, 1);
-      const detailEase = 1 - (1 - detailT) * (1 - detailT);
-      const detailOp = detailT >= 0.999 ? 0 : r3(1 - detailEase);
-      const detailDy = r1(-12 * detailEase);
-
-      if (whyPanelHead) {
-        whyPanelHead.style.willChange = p < 0.5 ? "opacity, transform" : "";
-        whyPanelHead.style.opacity = String(detailOp);
-        whyPanelHead.style.transform =
-          detailOp <= 0.001 ? "translate3d(0, -12px, 0)" : `translate3d(0, ${detailDy}px, 0)`;
-      }
-      if (whyList) {
-        whyList.style.willChange = p < 0.5 ? "opacity, transform" : "";
-        whyList.style.opacity = String(detailOp);
-        whyList.style.transform =
-          detailOp <= 0.001 ? "translate3d(0, -12px, 0)" : `translate3d(0, ${detailDy}px, 0)`;
-      }
-      if (whyTrustPill) {
-        const pillT = clamp(p / 0.18, 0, 1);
-        whyTrustPill.style.willChange = pillT < 1 ? "opacity" : "";
-        whyTrustPill.style.opacity = String(r3(1 - pillT));
-      }
-
-      const mediaOp = r3(clamp(p / 0.12, 0, 1));
-      const expandRaw = clamp((p - 0.08) / 0.92, 0, 1);
-      const expandEase =
-        expandRaw < 0.5
-          ? 2 * expandRaw * expandRaw
-          : 1 - Math.pow(-2 * expandRaw + 2, 2) / 2;
-
-      const curTop = r1(slotInsets.top * (1 - expandEase));
-      const curRight = r1(slotInsets.right * (1 - expandEase));
-      const curBottom = r1(slotInsets.bottom * (1 - expandEase));
-      const curLeft = r1(slotInsets.left * (1 - expandEase));
-      const curRadius = r1(slotInsets.radius + (panelRadius - slotInsets.radius) * expandEase);
-
-      whyExpandMedia.style.willChange = p < 0.998 ? "opacity, clip-path" : "";
-      whyExpandMedia.style.opacity = String(mediaOp);
-      whyExpandMedia.style.clipPath =
-        expandRaw >= 0.998
-          ? `inset(0px 0px 0px 0px round ${panelRadius}px)`
-          : `inset(${curTop}px ${curRight}px ${curBottom}px ${curLeft}px round ${curRadius}px)`;
-
-      if (whyExpandImg) {
-        const imgScale = r3(1.06 - 0.06 * expandEase);
-        whyExpandImg.style.willChange = p < 0.998 ? "transform" : "";
-        whyExpandImg.style.transform = imgScale <= 1.001 ? "scale(1)" : `scale(${imgScale})`;
-      }
+      lastHeroHold = px;
+      heroHoldTargets.forEach(el => {
+        el.style.willChange = willTransform ? "transform" : "";
+        el.style.transform = px <= 0.01 ? "" : `translate3d(0, ${px}px, 0)`;
+      });
     };
 
     // Cards stack: as Card 2 (Video) glides over Card 1 (Why OPRL), Card 1 scales back
@@ -530,11 +458,11 @@ export function useHomeScrollEffects() {
           whyPanel.style.transform = "";
           whyPanel.style.opacity = "";
         } else {
-          const sc1 = r3(1 - e1 * (isPhone ? 0.06 : 0.07) - e2 * 0.03);
-          const dy1 = r1(-e1 * (isPhone ? 4 : 6) - e2 * 6);
+          const sc1 = r3(1 - e2 * 0.05);
+          const dy1 = r1(-e2 * 6);
           const op1 = fadeWhyBehindVideo
-            ? r3(clamp(1 - clamp((stackP - 0.35) / 0.55, 0, 1), 0, 1))
-            : 1;
+            ? r3(clamp(1 - clamp((stackP - 0.55) / 0.45, 0, 1), 0, 1))
+            : r3(clamp(1 - e1 * 0.14 - e2 * 0.86, 0, 1));
           whyPanel.style.willChange =
             e1 < 0.999 || (e2 > 0 && e2 < 0.999) ? "transform, opacity" : "";
           whyPanel.style.transform = `translate3d(0, ${dy1}px, 0) scale(${sc1})`;
@@ -542,9 +470,8 @@ export function useHomeScrollEffects() {
         }
       }
       if (whyDim) {
-        const d1 = r3(e1 * 0.22 + e2 * 0.20);
-        whyDim.style.willChange = e1 > 0 && e1 < 1 ? "opacity" : "";
-        whyDim.style.opacity = d1 <= 0.001 ? "" : String(d1);
+        whyDim.style.willChange = "";
+        whyDim.style.opacity = "";
       }
 
       if (videoPanel) {
@@ -565,12 +492,11 @@ export function useHomeScrollEffects() {
       }
     };
 
-    // Mobile Skiper-16 deck: 4 uniform sticky cards (Intro, Photo, 3 Pillars, Film)
-    // scale progressively as later cards dock above them, plus Card 1 photo parallax zoom.
-    const applyMobileDeck = (p: number, coverP: number, imgP: number) => {
+    // Mobile Skiper-16 deck: 4 uniform sticky cards (Intro, Particle Stage, 3 Pillars, Film)
+    // scale progressively as later cards dock above them.
+    const applyMobileDeck = (p: number, coverP: number) => {
       const pChanged = Math.abs(p - lastMobileP) > 0.002;
       const cChanged = Math.abs(coverP - lastMobileCoverP) > 0.002;
-      const iChanged = Math.abs(imgP - lastMobileImgP) > 0.002;
 
       if (pChanged || cChanged) {
         lastMobileP = p;
@@ -598,13 +524,6 @@ export function useHomeScrollEffects() {
             dim.style.opacity = dOp <= 0.001 ? "" : String(dOp);
           }
         }
-      }
-
-      if (iChanged && whyShowcaseImg) {
-        lastMobileImgP = imgP;
-        const imgScale = r3(1.12 - 0.12 * imgP);
-        whyShowcaseImg.style.willChange = imgP > 0 && imgP < 1 ? "transform" : "";
-        whyShowcaseImg.style.transform = imgScale <= 1.001 ? "" : `scale(${imgScale})`;
       }
     };
 
@@ -685,9 +604,9 @@ export function useHomeScrollEffects() {
       }
     };
 
-    const updateFrame = () => {
+    const updateFrame = (scrollOverride?: number) => {
       raf = 0;
-      const y = window.scrollY;
+      const y = typeof scrollOverride === "number" ? scrollOverride : window.scrollY;
       const viewCenter = y + viewH * 0.5;
       const viewBottom = y + viewH;
 
@@ -707,13 +626,15 @@ export function useHomeScrollEffects() {
       if (isPhone && whyCatStack && hcSection && mobileCards.length === 4) {
         const span = Math.max(120, mLockY[3] - mLockY[0]);
         const p = r3(clamp((y - mLockY[0]) / span, 0, 1));
-        const imgP = r3(
-          clamp(
-            (viewH - (mFlowTops[1] - y)) / Math.max(120, viewH - mStickyTops[1]),
-            0,
-            1
-          )
-        );
+        const fallStart = Math.max(0, heroH * 0.25);
+        const fallEnd = Math.max(fallStart + 140, mFlowTops[1] - viewH * 0.25);
+        const fallP = clamp((y - fallStart) / Math.max(120, fallEnd - fallStart), 0, 1);
+        const morphStart = mFlowTops[1] - viewH * 0.18;
+        const morphEnd = mLockY[1] + Math.max(180, (mLockY[2] - mLockY[1]) * 0.85);
+        const morphP = clamp((y - morphStart) / Math.max(140, morphEnd - morphStart), 0, 1);
+        if (whyMorphRef) {
+          whyMorphRef.current = r3(fallP + morphP);
+        }
 
         const deckBottom = mStickyTops[3] + mCardH;
         const hcViewTop = hcTop - y;
@@ -725,21 +646,41 @@ export function useHomeScrollEffects() {
           const coverSpan = Math.max(200, Math.min(hcH, deckBottom - mStickyTops[3]));
           coverP = r3(clamp((deckBottom - hcViewTop) / coverSpan, 0, 1));
         }
-        applyMobileDeck(p, Math.max(0, coverP), imgP);
-        applyHeroHold(0, 0);
+        applyMobileDeck(p, Math.max(0, coverP));
+        applyHeroHold(0, 0, false, 0);
+        applyWhyContentFade(0);
       } else if (whyCatStack && hcSection) {
-        const heroHoldMax = expandPreHold + expandAnimSpan;
-        applyHeroHold(r1(clamp(y - expandPinStartY, 0, heroHoldMax)), heroHoldMax);
-        const expandP = r3(
-          clamp((y - (expandPinStartY + expandPreHold)) / Math.max(1, expandAnimSpan), 0, 1)
-        );
-        applyWhyExpand(expandP);
+        // Stage 1: scrolling down from Home Hero cascades particles into the right-side OP logo
+        const fallSpan = Math.round(clamp(viewH * 0.62, 360, 560));
+        const fallStart = Math.max(0, expandPinStartY - fallSpan);
+        const fallEnd = expandPinStartY + Math.round(expandPreHold * 0.18);
+        const fallP = clamp((y - fallStart) / Math.max(120, fallEnd - fallStart), 0, 1);
+
+        // Stage 2: continued scroll fades WHY OPRL content and centers OP logo + "Welcome to OPRL"
+        const morphStart = expandPinStartY + expandPreHold * 0.55;
+        const morphSpan = Math.max(1, expandAnimSpan + expandPreHold * 0.45);
+        const morphP = r3(clamp((y - morphStart) / morphSpan, 0, 1));
+        if (whyMorphRef) {
+          whyMorphRef.current = r3(fallP + morphP);
+        }
+        applyWhyContentFade(morphP);
+
+        // Keep hero banner subtly visible in background as it is in WHY OPRL until the final video appears
+        const videoAppearY = card2FlowTop - Math.round(viewH * 0.38);
+        const heroHoldMax = Math.max(expandPreHold + expandAnimSpan + 260, Math.round(videoAppearY - expandPinStartY));
+        const nearHold = y >= expandPinStartY - 120 && y <= expandPinStartY + heroHoldMax + 120;
+        applyHeroHold(clamp(y - expandPinStartY, 0, heroHoldMax), heroHoldMax, nearHold, morphP);
 
         const card2ViewTop = card2FlowTop - y;
         const stackStartTop = Math.min(viewH, Math.max(card2StickyTop + 160, card1StickyTop + card1H));
         const stackP = r3(
           clamp((stackStartTop - card2ViewTop) / Math.max(160, stackStartTop - card2StickyTop), 0, 1)
         );
+        // Scatter particles softly into background dust as the Video card rises and centers
+        const scatterP = r3(clamp(stackP / 0.85, 0, 1));
+        if (whyMorphRef) {
+          whyMorphRef.current = r3(fallP + morphP + scatterP);
+        }
 
         const card2Bottom = card2StickyTop + card2H;
         const hcViewTop = hcTop - y;
@@ -854,17 +795,50 @@ export function useHomeScrollEffects() {
     };
 
     let raf = 0;
+    let lenisRaf = 0;
+    let inLenisTick = false;
     let listenersAttached = false;
-    const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(updateFrame);
+    let lenis: Lenis | null = null;
+    const onNativeScroll = () => {
+      if (inLenisTick) return;
+      // Run immediately on native scroll so counter-transforms never lag a full frame behind.
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      updateFrame(window.scrollY);
     };
     const remeasure = () => {
       collect();
-      schedule();
+      updateFrame();
+      lenis?.resize();
     };
 
     collect();
     updateFrame();
+
+    lenis = new Lenis({
+      lerp: 0.085,
+      wheelMultiplier: 0.68,
+      smoothWheel: true,
+      syncTouch: false,
+    });
+    lenis.on("scroll", () => {
+      inLenisTick = true;
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      // Read actual window.scrollY (browser-quantized scroll offset) so
+      // applyHeroHold's translate3d cancels the scroll pixel-for-pixel with zero subpixel drift.
+      updateFrame(window.scrollY);
+      inLenisTick = false;
+    });
+    const tickLenis = (time: number) => {
+      lenis?.raf(time);
+      lenisRaf = requestAnimationFrame(tickLenis);
+    };
+    lenisRaf = requestAnimationFrame(tickLenis);
 
     const ro = "ResizeObserver" in window ? new ResizeObserver(remeasure) : null;
     ro?.observe(main);
@@ -874,22 +848,26 @@ export function useHomeScrollEffects() {
     // Attach after Shell's useHeaderTint so header bounding reads happen before our writes
     const attachTimer = window.setTimeout(() => {
       listenersAttached = true;
-      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("scroll", onNativeScroll, { passive: true });
       window.addEventListener("resize", remeasure, { passive: true });
     }, 0);
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      if (lenisRaf) cancelAnimationFrame(lenisRaf);
+      lenis.destroy();
       window.clearTimeout(settleTimer);
       window.clearTimeout(attachTimer);
       ro?.disconnect();
       if (listenersAttached) {
-        window.removeEventListener("scroll", schedule);
+        window.removeEventListener("scroll", onNativeScroll);
         window.removeEventListener("resize", remeasure);
       }
       if (progressBar) progressBar.style.transform = "";
       heroHoldTargets.forEach(el => {
+        el.style.willChange = "";
         el.style.transform = "";
+        el.style.opacity = "";
       });
       heroSection?.classList.remove("is-scroll-held");
       if (hcSlides) {
@@ -917,39 +895,18 @@ export function useHomeScrollEffects() {
           d.style.opacity = "";
         }
       });
-      if (whyShowcaseImg) {
-        whyShowcaseImg.style.willChange = "";
-        whyShowcaseImg.style.transform = "";
-      }
+      if (whyMorphRef) whyMorphRef.current = 0;
       if (whyPanel) {
-        whyPanel.classList.remove("is-why-expanded");
+        whyPanel.classList.remove("is-why-morphed");
         whyPanel.style.willChange = "";
         whyPanel.style.transform = "";
         whyPanel.style.opacity = "";
       }
-      if (whyExpandMedia) {
-        whyExpandMedia.style.willChange = "";
-        whyExpandMedia.style.opacity = "";
-        whyExpandMedia.style.clipPath = "";
-      }
-      if (whyExpandImg) {
-        whyExpandImg.style.willChange = "";
-        whyExpandImg.style.transform = "";
-      }
-      if (whyPanelHead) {
-        whyPanelHead.style.willChange = "";
-        whyPanelHead.style.opacity = "";
-        whyPanelHead.style.transform = "";
-      }
-      if (whyTrustPill) {
-        whyTrustPill.style.willChange = "";
-        whyTrustPill.style.opacity = "";
-      }
-      if (whyList) {
-        whyList.style.willChange = "";
-        whyList.style.opacity = "";
-        whyList.style.transform = "";
-      }
+      whyFadeTargets.forEach(el => {
+        el.style.willChange = "";
+        el.style.opacity = "";
+        el.style.transform = "";
+      });
       if (whyDim) {
         whyDim.style.willChange = "";
         whyDim.style.opacity = "";

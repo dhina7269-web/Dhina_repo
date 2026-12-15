@@ -1052,13 +1052,12 @@ html body .why-section {
   }
 
   .stack-card-dim,
-  .m-stack-dim,
-  .why-expand-media {
+  .m-stack-dim {
     display: none !important;
   }
 
   @media (max-width: 640px) {
-    html.js-motion body main .why-cat-stack :is(.why-intro-card, .why-showcase-wrap, .why-list-card, .video-stack-panel) {
+    html.js-motion body main .why-cat-stack :is(.why-intro-card, .why-particle-stage, .why-list-card, .video-stack-panel) {
       position: relative !important;
       top: auto !important;
       height: auto !important;
@@ -1116,34 +1115,6 @@ html body .why-section {
     transform-origin: center top;
   }
 
-  html.js-motion body .why-panel>.why-expand-media {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    border-radius: inherit;
-    overflow: hidden;
-    pointer-events: none;
-    opacity: 0;
-  }
-
-  html.js-motion body .why-panel>.why-expand-media>img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transform-origin: center center;
-    transform: scale(1.06);
-  }
-
-  html.js-motion body .why-panel .panel-head,
-  html.js-motion body .why-panel .why-list {
-    transform-origin: center top;
-  }
-
-  html.js-motion body .why-panel.is-why-expanded .panel-head {
-    pointer-events: none;
-  }
-
   html.js-motion body .why-cat-stack .stack-card-dim {
     position: absolute;
     inset: 0;
@@ -1192,10 +1163,12 @@ html body .why-section {
       margin-top: 0;
     }
 
-    html.js-motion body main .why-cat-stack .why-showcase-wrap {
+    html.js-motion body main .why-cat-stack .why-particle-stage {
       top: var(--m-stack-top-1, 132px);
       z-index: 2;
       margin-top: 20px;
+      overflow: visible !important;
+      border-radius: 0 !important;
     }
 
     html.js-motion body main .why-cat-stack .why-list-card {
