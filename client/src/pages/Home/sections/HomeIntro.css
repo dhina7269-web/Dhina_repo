@@ -98,10 +98,10 @@
   to { stroke-dashoffset: 0; opacity: 1; }
 }
 
-/* 2. Spacer box matching architectural SVG OPRL wordmark (338:100) */
+/* 2. Spacer box matching the SVG OPRL wordmark (399.27:100, Bodoni Moda) */
 .oi-word-stage {
-  width: clamp(210px, 31vw, 390px);
-  aspect-ratio: 338 / 100;
+  width: clamp(248px, 36.6vw, 461px);
+  aspect-ratio: 399.27 / 100;
   margin-bottom: clamp(14px, 1.8vw, 20px);
 }
 
