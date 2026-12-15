@@ -4375,7 +4375,7 @@ html body .welcome-video-section.open-band .welcome-video video {
 html body main>section.watch-band.watch-band {
   background:
     radial-gradient(56% 60% at 82% 18%, rgba(56, 189, 248, .14), transparent 65%),
-    linear-gradient(160deg, #0a2b4d 0%, #061830 52%, #040e1f 100%) !important;
+    linear-gradient(160deg, #16426b 0%, #0f2f52 52%, #0b2240 100%) !important;
 }
 
 /* 6. Deep-navy molecular glass CTA card right above the footer */
@@ -4525,7 +4525,7 @@ html body .steps-section .steps-line {
 }
 
 html body .steps-section .step .step-circle.step-circle {
-  background: linear-gradient(155deg, rgba(11, 56, 98, .92) 0%, rgba(5, 24, 48, .96) 100%) !important;
+  background: linear-gradient(155deg, rgba(22, 80, 132, .92) 0%, rgba(13, 46, 84, .96) 100%) !important;
   -webkit-backdrop-filter: blur(16px) !important;
   backdrop-filter: blur(16px) !important;
   border: 1px solid rgba(125, 211, 252, .42) !important;
