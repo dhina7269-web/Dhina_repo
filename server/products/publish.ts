@@ -18,7 +18,7 @@ import {
   exportReviews,
   getSettings,
 } from "../content/store";
-import { heroSlides, homeImageSlots } from "../../drizzle/schema";
+import { galleryPhotos, heroSlides, homeImageSlots } from "../../drizzle/schema";
 
 /**
  * "Publish changes" and "Roll back".
@@ -192,32 +192,51 @@ async function pruneSnapshots() {
   `);
 }
 
+/** The stored file name an image reference points to ("/images/x.jpg" → "x.webp"). */
+export const imageKey = (n: string) => n.replace(/^.*\//, "").replace(/\.[^.]+$/, "") + ".webp";
+
 /**
- * Remove uploaded pictures that no product (hidden ones included) and no kept
- * snapshot uses, once they are a day old: uploads that were never saved, and
- * pictures taken off a product.
+ * Images the live site or a kept rollback copy uses: every product, hero
+ * slide, home picture and Photos-page row inside a stored snapshot.
  */
-export async function removeOrphanImages(now = Date.now()): Promise<number> {
+export async function imagesInSnapshots(): Promise<Set<string>> {
   const db = await requireDb();
   const used = new Set<string>();
-  const add = (n: string | null | undefined) =>
-    n && used.add(n.replace(/^\/images\//, "").replace(/\.[^.]+$/, "") + ".webp");
-  for (const p of await db.select({ images: products.images, mainImage: products.mainImage }).from(products)) {
-    p.images?.forEach(add);
-    add(p.mainImage);
-  }
+  const add = (n: string | null | undefined) => n && used.add(imageKey(n));
   for (const s of await db.select({ snapshot: publishes.snapshot }).from(publishes).where(isNotNull(publishes.snapshot))) {
     for (const e of s.snapshot?.products ?? []) {
       e.images?.forEach(add);
       add(e.mainImage);
     }
-    // Content images inside snapshots (hero slides, home slots) are also in use.
     for (const slide of (s.snapshot?.heroSlides ?? []) as { image?: string | null }[]) add(slide.image);
     for (const slot of Object.values(s.snapshot?.homeImages ?? {}) as { src?: string }[]) add(slot.src);
+    for (const row of (s.snapshot?.photos ?? []) as [number, string, string][]) add(row?.[1]);
   }
-  // Unpublished content edits can reference fresh uploads; keep those too.
+  return used;
+}
+
+/** Images the admin panel's own data uses now, published or not. */
+export async function imagesInDatabase(): Promise<Set<string>> {
+  const db = await requireDb();
+  const used = new Set<string>();
+  const add = (n: string | null | undefined) => n && used.add(imageKey(n));
+  for (const p of await db.select({ images: products.images, mainImage: products.mainImage }).from(products)) {
+    p.images?.forEach(add);
+    add(p.mainImage);
+  }
   for (const s of await db.select({ image: heroSlides.image }).from(heroSlides)) add(s.image);
   for (const s of await db.select({ image: homeImageSlots.image }).from(homeImageSlots)) add(s.image);
+  for (const s of await db.select({ image: galleryPhotos.image }).from(galleryPhotos)) add(s.image);
+  return used;
+}
+
+/**
+ * Remove uploaded pictures that nothing uses — no product (hidden ones
+ * included), content row, live site or kept rollback copy — once they are a
+ * day old: uploads that were never saved, and pictures taken off a product.
+ */
+export async function removeOrphanImages(now = Date.now()): Promise<number> {
+  const used = new Set([...(await imagesInSnapshots()), ...(await imagesInDatabase())]);
   const dir = publicImagesDir();
   let removed = 0;
   for (const name of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {

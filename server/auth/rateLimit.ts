@@ -36,3 +36,10 @@ export function createLimiter(max: number, windowMs: number) {
 /** 5 failed attempts per email per 15 minutes, 20 per IP per 15 minutes. */
 export const loginByEmail = createLimiter(5, 15 * 60_000);
 export const loginByIp = createLimiter(20, 15 * 60_000);
+
+/**
+ * 5 wrong two-factor codes per login per 15 minutes, across every sign-in
+ * ticket. Without it, someone who has the password could keep asking for new
+ * tickets and guess codes until one works.
+ */
+export const twoFactorByUser = createLimiter(5, 15 * 60_000);

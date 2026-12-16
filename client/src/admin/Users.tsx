@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { useUi } from "./ui";
 
 type Role = "admin" | "staff";
-type Login = { id: number; name: string; email: string; role: Role; active: boolean; lastSignedIn: Date | null };
+type Login = { id: number; name: string; email: string; role: Role; active: boolean; lastSignedIn: Date | null; totpEnabled: boolean };
 
 const fmt = (d?: Date | string | null) =>
   d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Never";
@@ -56,6 +56,7 @@ export function UsersPage() {
   });
   const update = trpc.users.update.useMutation({ onSuccess: () => void refresh(), onError });
   const resetPw = trpc.users.resetPassword.useMutation({ onError });
+  const offTwoFactor = trpc.users.disableTwoFactor.useMutation({ onSuccess: () => void refresh(), onError });
 
   function submitCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -99,6 +100,25 @@ export function UsersPage() {
     });
     if (!ok) return;
     resetPw.mutate({ id: u.id }, { onSuccess: d => d.temporaryPassword && setTemp({ email: u.email, password: d.temporaryPassword }) });
+  }
+
+  async function disableTwoFactor(u: Login) {
+    const ok = await confirm({
+      title: `Turn off two-factor for ${u.name}?`,
+      body: "Use this when they have lost their phone. They are signed out everywhere, then sign in with just their password and can set up two-factor again under Account.",
+      confirmLabel: "Turn off two-factor",
+      danger: true,
+    });
+    if (ok) offTwoFactor.mutate({ id: u.id }, { onSuccess: () => toast(`Two-factor is off for ${u.name}.`) });
+  }
+
+  if (me.data && me.data.role !== "admin") {
+    return (
+      <section className="adm-card">
+        <h1>Staff logins</h1>
+        <p className="adm-muted">Only admins can manage logins.</p>
+      </section>
+    );
   }
 
   const rows = (list.data ?? []) as Login[];
@@ -159,6 +179,7 @@ export function UsersPage() {
                   <th>Email</th>
                   <th>Role</th>
                   <th>Status</th>
+                  <th>Two-factor</th>
                   <th>Last sign-in</th>
                   <th></th>
                 </tr>
@@ -189,6 +210,7 @@ export function UsersPage() {
                       <td>
                         <span className={`adm-status ${u.active ? "s-contacted" : "s-spam"}`}>{u.active ? "Active" : "Deactivated"}</span>
                       </td>
+                      <td className="adm-muted">{u.totpEnabled ? "On" : "Off"}</td>
                       <td className="adm-muted">{fmt(u.lastSignedIn)}</td>
                       <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>
                         {!self && (
@@ -209,6 +231,19 @@ export function UsersPage() {
                         >
                           Reset password
                         </button>
+                        {!self && u.totpEnabled && (
+                          <>
+                            {" "}
+                            <button
+                              type="button"
+                              className="adm-btn adm-btn-ghost adm-btn-sm"
+                              disabled={offTwoFactor.isPending}
+                              onClick={() => void disableTwoFactor(u)}
+                            >
+                              Turn off two-factor
+                            </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   );

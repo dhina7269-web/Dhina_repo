@@ -1,5 +1,14 @@
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
-import { categories, emailLog, enquiries, products, publishes, users } from "../../drizzle/schema";
+import { categories, emailLog, enquiries, galleryPhotos, products, publishes, users } from "../../drizzle/schema";
+import {
+  exportGalleryPhotos,
+  exportHeroSlides,
+  exportHomeFeatured,
+  exportHomeImages,
+  exportJobs,
+  exportReviews,
+  getSettings,
+} from "../content/store";
 import { requireDb } from "../db";
 import { protectedProcedure, router } from "../_core/trpc";
 import { countCatalogueDiff, loadCatalogueEntries, type CatalogueEntry } from "../products/catalogue";
@@ -52,11 +61,31 @@ async function enquiryTrend() {
 
 /**
  * "Unpublished changes" compares the whole catalogue with the last published
- * snapshot, which is too much work for every dashboard visit. The result is
- * kept until something it depends on changes: a new publish, or any product
- * or category being added, edited or removed.
+ * snapshot, which is too much work for every dashboard visit. The product
+ * part is kept until something it depends on changes: a new publish, or any
+ * product, category or gallery row being added, edited or removed. The site
+ * content (settings, home page, jobs, reviews) is small and compared each time.
  */
-let pendingCache: { key: string; value: ReturnType<typeof countCatalogueDiff> | null } | null = null;
+type CatalogueDiff = ReturnType<typeof countCatalogueDiff>;
+let pendingCache: { key: string; value: { products: CatalogueDiff; galleryChanged: boolean } | null } | null = null;
+
+/** JSON with object keys sorted, so a jsonb round trip compares equal. */
+function canonical(v: unknown): string {
+  return JSON.stringify(v, (_k, val) =>
+    val && typeof val === "object" && !Array.isArray(val)
+      ? Object.fromEntries(Object.entries(val as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+      : val
+  );
+}
+
+const CONTENT_SECTIONS = {
+  settings: { label: "Site settings", load: getSettings },
+  heroSlides: { label: "Home page slides", load: exportHeroSlides },
+  homeFeatured: { label: "Home page featured products", load: exportHomeFeatured },
+  homeImages: { label: "Home page pictures", load: exportHomeImages },
+  jobs: { label: "Jobs", load: exportJobs },
+  reviews: { label: "Reviews", load: exportReviews },
+} as const;
 
 async function pendingChanges() {
   const db = await requireDb();
@@ -67,16 +96,36 @@ async function pendingChanges() {
     .orderBy(desc(publishes.id))
     .limit(1);
   if (!latest) return null;
+  const [row] = await db.select({ snapshot: publishes.snapshot }).from(publishes).where(eq(publishes.id, latest.id));
+  const snapshot = row?.snapshot;
+  if (!snapshot?.products) return null;
+
   const [p] = await db.select({ n: sql<number>`count(*)`, last: sql<string>`max(${products.updatedAt})::text` }).from(products);
   const [c] = await db.select({ n: sql<number>`count(*)`, last: sql<string>`max(${categories.updatedAt})::text` }).from(categories);
-  const key = [latest.id, p.n, p.last, c.n, c.last].join("|");
-  if (pendingCache?.key === key) return pendingCache.value;
-  const [row] = await db.select({ snapshot: publishes.snapshot }).from(publishes).where(eq(publishes.id, latest.id));
-  const value = row?.snapshot?.products
-    ? countCatalogueDiff(await loadCatalogueEntries(), row.snapshot.products as CatalogueEntry[])
-    : null;
-  pendingCache = { key, value };
-  return value;
+  const [g] = await db.select({ n: sql<number>`count(*)`, last: sql<string>`max(${galleryPhotos.updatedAt})::text` }).from(galleryPhotos);
+  const key = [latest.id, p.n, p.last, c.n, c.last, g.n, g.last].join("|");
+  if (pendingCache?.key !== key) {
+    const entries = await loadCatalogueEntries();
+    const gallery = await exportGalleryPhotos(entries);
+    pendingCache = {
+      key,
+      value: {
+        products: countCatalogueDiff(entries, snapshot.products as CatalogueEntry[]),
+        galleryChanged: gallery !== null && canonical(gallery) !== canonical(snapshot.photos ?? []),
+      },
+    };
+  }
+  const cached = pendingCache.value!;
+
+  const content: string[] = [];
+  for (const [field, section] of Object.entries(CONTENT_SECTIONS)) {
+    const published = (snapshot as Record<string, unknown>)[field];
+    // Snapshots from before content was published carry no copy to compare.
+    if (published === undefined) continue;
+    if (canonical(await section.load()) !== canonical(published)) content.push(section.label);
+  }
+  if (cached.galleryChanged) content.push("Photos page");
+  return { ...cached.products, content };
 }
 
 /**

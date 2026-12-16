@@ -21,6 +21,7 @@ const userFields = {
   active: users.active,
   lastSignedIn: users.lastSignedIn,
   createdAt: users.createdAt,
+  totpEnabled: users.totpEnabled,
 };
 
 export const usersRouter = router({
@@ -29,7 +30,7 @@ export const usersRouter = router({
     const db = await requireDb();
     const rows = await db.select(userFields).from(users).orderBy(asc(users.id));
     if (ctx.user.role === "admin") return rows;
-    return rows.map(u => ({ id: u.id, name: u.name, active: u.active, email: "", role: u.role, lastSignedIn: null, createdAt: u.createdAt }));
+    return rows.map(u => ({ id: u.id, name: u.name, active: u.active, email: "", role: u.role, lastSignedIn: null, createdAt: u.createdAt, totpEnabled: false }));
   }),
 
   create: adminProcedure
@@ -92,6 +93,29 @@ export const usersRouter = router({
       await logActivity({ action: "updated", entityType: "user", entityId: input.id, userId: ctx.user.id, changes: Object.keys(changes).length ? changes : undefined });
       const rows = await db.select(userFields).from(users).where(eq(users.id, input.id)).limit(1);
       return rows[0];
+    }),
+
+  /**
+   * Switch off another login's two-factor, e.g. after a lost phone. They
+   * sign in with just the password and can set it up again under Account.
+   * Your own is switched off from Account, with a code.
+   */
+  disableTwoFactor: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      if (ctx.user.id === input.id) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Turn off your own two-factor under Account." });
+      }
+      const db = await requireDb();
+      const rows = await db
+        .update(users)
+        .set({ totpEnabled: false, totpSecret: null })
+        .where(eq(users.id, input.id))
+        .returning({ id: users.id, email: users.email });
+      if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Login not found." });
+      await endAllSessions(input.id);
+      await logActivity({ action: "updated", entityType: "user", entityId: input.id, userId: ctx.user.id, changes: { twoFactor: "disabled by admin", email: rows[0].email } });
+      return { success: true } as const;
     }),
 
   resetPassword: adminProcedure

@@ -54,13 +54,17 @@ export default function Dashboard() {
   const { confirm } = useUi();
   const job = usePublishJob();
 
-  async function onPublish(pendingCount: number | null) {
+  async function onPublish(productCount: number | null, content: string[]) {
+    const parts = [
+      productCount ? `${productCount} product change${productCount === 1 ? "" : "s"}` : "",
+      content.length ? `changes to ${content.join(", ")}` : "",
+    ].filter(Boolean);
     const ok = await confirm({
       title: "Publish changes?",
       body:
-        pendingCount === null
-          ? "The site is rebuilt from the products in the admin panel. It takes about a minute; the live site keeps working meanwhile."
-          : `${pendingCount} product change${pendingCount === 1 ? "" : "s"} will go live. It takes about a minute; the live site keeps working meanwhile.`,
+        productCount === null
+          ? "The site is rebuilt from the products and content in the admin panel. It takes about a minute; the live site keeps working meanwhile."
+          : `${parts.join(" and ")} will go live. It takes about a minute; the live site keeps working meanwhile.`,
       confirmLabel: "Publish",
     });
     if (ok) job.publish();
@@ -92,7 +96,9 @@ export default function Dashboard() {
 
   const d = overview.data;
   const lastPublish = d.publishes.find(p => p.status === "success" || p.status === "rollback");
-  const pendingCount = d.pending ? d.pending.changed + d.pending.added + d.pending.removed : null;
+  const productCount = d.pending ? d.pending.changed + d.pending.added + d.pending.removed : null;
+  const contentChanged = d.pending?.content ?? [];
+  const pendingCount = productCount === null ? null : productCount + contentChanged.length;
   const email = d.email;
   const emailProblem = !email.configured
     ? "Email alerts are switched off — new enquiries and password resets are not emailed (SMTP_HOST is not set)."
@@ -145,12 +151,21 @@ export default function Dashboard() {
         ) : pendingCount === 0 ? (
           <p className="adm-muted">The site is up to date — no unpublished changes.</p>
         ) : (
-          <p>
-            <strong>{pendingCount} unpublished change{pendingCount === 1 ? "" : "s"}</strong>{" "}
-            <span className="adm-muted">
-              ({d.pending!.changed} edited, {d.pending!.added} new, {d.pending!.removed} removed or hidden)
-            </span>
-          </p>
+          <>
+            {productCount! > 0 && (
+              <p>
+                <strong>{productCount} unpublished product change{productCount === 1 ? "" : "s"}</strong>{" "}
+                <span className="adm-muted">
+                  ({d.pending!.changed} edited, {d.pending!.added} new, {d.pending!.removed} removed or hidden)
+                </span>
+              </p>
+            )}
+            {contentChanged.length > 0 && (
+              <p>
+                <strong>Unpublished content:</strong> <span className="adm-muted">{contentChanged.join(", ")}</span>
+              </p>
+            )}
+          </>
         )}
         {lastPublish && (
           <p className="adm-muted">
@@ -161,7 +176,7 @@ export default function Dashboard() {
         <PublishProgress running={job.running} />
         <p style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {isAdmin && (
-            <button className="adm-btn" type="button" onClick={() => void onPublish(pendingCount)} disabled={job.running || pendingCount === 0}>
+            <button className="adm-btn" type="button" onClick={() => void onPublish(productCount, contentChanged)} disabled={job.running || pendingCount === 0}>
               {job.running ? "Publishing…" : "Publish changes"}
             </button>
           )}

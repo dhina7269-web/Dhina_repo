@@ -7,7 +7,7 @@ import { getUserByEmail, requireDb } from "../db";
 import { sendMail } from "../enquiries/notify";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { getDummyHash, hashPassword, passwordProblem, verifyPassword } from "./password";
-import { createLimiter, loginByEmail, loginByIp } from "./rateLimit";
+import { createLimiter, loginByEmail, loginByIp, twoFactorByUser } from "./rateLimit";
 import { clientIp, createSession, endAllSessions, endSession, readToken, sha256 } from "./session";
 import { logActivity } from "../activity/store";
 import { newTotp, qrDataUrl, verifyTotp } from "./totp";
@@ -92,10 +92,17 @@ export const authRouter = router({
         loginByIp.fail(ip);
         throw new TRPCError({ code: "UNAUTHORIZED", message: LOGIN_FAILED });
       }
-      loginByEmail.reset(input.email);
       const db = await requireDb();
       // Second factor: hand back a short-lived ticket instead of a session.
+      // The email lockout is only cleared once the code is right too.
       if (user.totpEnabled && user.totpSecret) {
+        const twoFactorWait = twoFactorByUser.blockedFor(String(user.id));
+        if (twoFactorWait > 0) {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: `Too many wrong codes. Try again in ${Math.ceil(twoFactorWait / 60_000)} minute(s).`,
+          });
+        }
         const ticket = randomBytes(32).toString("base64url");
         await db.insert(loginTickets).values({
           tokenHash: sha256(ticket),
@@ -104,6 +111,7 @@ export const authRouter = router({
         });
         return { twoFactor: true as const, ticket };
       }
+      loginByEmail.reset(input.email);
       await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, user.id));
       await createSession(ctx.req, ctx.res, user.id);
       await logActivity({ action: "login", entityType: "user", entityId: user.id, userId: user.id });
@@ -124,10 +132,21 @@ export const authRouter = router({
       if (!user?.active || !user.totpEnabled || !user.totpSecret) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign-in expired. Start again." });
       }
+      const userKey = String(user.id);
+      const wait = twoFactorByUser.blockedFor(userKey);
+      if (wait > 0) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: `Too many wrong codes. Try again in ${Math.ceil(wait / 60_000)} minute(s).`,
+        });
+      }
       if (!verifyTotp(user.totpSecret, user.email, input.code)) {
+        twoFactorByUser.fail(userKey);
         await db.update(loginTickets).set({ attempts: ticket.attempts + 1 }).where(eq(loginTickets.id, ticket.id));
         throw new TRPCError({ code: "UNAUTHORIZED", message: "That code is incorrect. Check your authenticator app." });
       }
+      twoFactorByUser.reset(userKey);
+      loginByEmail.reset(user.email);
       await db.delete(loginTickets).where(eq(loginTickets.id, ticket.id));
       await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, user.id));
       await createSession(ctx.req, ctx.res, user.id);
@@ -280,9 +299,15 @@ export const authRouter = router({
       if (!ctx.user.totpEnabled || !ctx.user.totpSecret) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Two-factor is not on." });
       }
+      const userKey = String(ctx.user.id);
+      if (twoFactorByUser.blockedFor(userKey) > 0) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Too many wrong codes. Try again in 15 minutes." });
+      }
       if (!verifyTotp(ctx.user.totpSecret, ctx.user.email, input.code)) {
+        twoFactorByUser.fail(userKey);
         throw new TRPCError({ code: "BAD_REQUEST", message: "That code is incorrect." });
       }
+      twoFactorByUser.reset(userKey);
       const db = await requireDb();
       await db.update(users).set({ totpSecret: null, totpEnabled: false }).where(eq(users.id, ctx.user.id));
       await logActivity({ action: "updated", entityType: "user", entityId: ctx.user.id, userId: ctx.user.id, changes: { twoFactor: "disabled" } });

@@ -225,18 +225,21 @@ export const contentRouter = router({
       )
       .mutation(async ({ ctx, input }) => {
         const db = await requireDb();
-        await db.delete(galleryPhotos);
-        if (input.rows.length) {
-          await db.insert(galleryPhotos).values(
-            input.rows.map((r, i) => ({
-              productId: r.productId,
-              image: r.image,
-              priceText: r.priceText || null,
-              visible: r.visible ?? true,
-              position: i,
-            }))
-          );
-        }
+        // Replace the list in one transaction: if the insert fails, the old gallery stays.
+        await db.transaction(async tx => {
+          await tx.delete(galleryPhotos);
+          if (input.rows.length) {
+            await tx.insert(galleryPhotos).values(
+              input.rows.map((r, i) => ({
+                productId: r.productId,
+                image: r.image,
+                priceText: r.priceText || null,
+                visible: r.visible ?? true,
+                position: i,
+              }))
+            );
+          }
+        });
         await logActivity({ action: "updated", entityType: "content", entityId: 0, userId: ctx.user.id, changes: { content: `gallery (${input.rows.length} rows)` } });
         return { count: input.rows.length };
       }),

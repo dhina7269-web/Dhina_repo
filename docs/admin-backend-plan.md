@@ -219,6 +219,11 @@ WebP pipeline as product images) and are protected from orphan cleanup.
   shows a QR code + manual key; the account is only protected once a code
   verifies. Sign-in becomes password → 6-digit code via a 5-minute
   `login_tickets` row (max 5 attempts). Any staff account can enable it.
+  Wrong codes are also limited per login (5 per 15 minutes, across all
+  tickets), so knowing the password is not enough to guess a code.
+  **Lost phone:** an admin can turn off another login's two-factor under
+  Users. If the only admin loses theirs, run on the server:
+  `pnpm admin:create --email them@company.com --reset-2fa`.
 - **Database backup**: `GET /api/admin/backup` (admin only) downloads a
   `pg_dump` .sql when the Postgres tools exist, else a JSON snapshot of
   every table. Each download is activity-logged and the Account page shows

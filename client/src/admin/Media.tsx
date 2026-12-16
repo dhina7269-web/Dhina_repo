@@ -5,6 +5,12 @@ import { useUi } from "./ui";
 const fmtSize = (n: number) =>
   n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
+/** Pictures uploaded from the admin panel; imported catalogue photos are never deleted here. */
+const UPLOADED = /^\d{13}-[a-f0-9]{24}\.webp$/;
+type Row = { name: string; usedBy: number; onSite: boolean };
+const isUnused = (f: Row) => f.usedBy === 0 && !f.onSite;
+const status = (f: Row) => (f.usedBy > 0 ? `used by ${f.usedBy}` : f.onSite ? "on the live site or a rollback copy" : "unused");
+
 /** Uploaded pictures on disk: which products/content use them, delete unused. */
 export function Media() {
   const { toast, confirm } = useUi();
@@ -21,16 +27,16 @@ export function Media() {
   });
 
   const rows = (list.data ?? []).filter(f => {
-    if (unusedOnly && f.usedBy > 0) return false;
+    if (unusedOnly && !isUnused(f)) return false;
     if (q && !f.name.toLowerCase().includes(q.toLowerCase())) return false;
     return true;
   });
-  const unused = (list.data ?? []).filter(f => f.usedBy === 0).length;
+  const unused = (list.data ?? []).filter(isUnused).length;
 
   async function onDelete(name: string) {
     const ok = await confirm({
       title: `Delete ${name}?`,
-      body: "Nothing references this image. This cannot be undone.",
+      body: "No product, content, live page or rollback copy uses this image. This cannot be undone.",
       confirmLabel: "Delete image",
       danger: true,
     });
@@ -67,15 +73,15 @@ export function Media() {
 
       <div className="adm-media-grid">
         {rows.map(f => (
-          <div key={f.name} className={`adm-media-cell${f.usedBy === 0 ? " is-unused" : ""}`}>
+          <div key={f.name} className={`adm-media-cell${isUnused(f) ? " is-unused" : ""}`}>
             <img src={`/images/${f.name}`} alt="" loading="lazy" onError={e => ((e.target as HTMLImageElement).style.display = "none")} />
             <div className="adm-media-meta">
               <span className="adm-media-name" title={f.name}>{f.name}</span>
               <span className="adm-muted adm-small">
-                {fmtSize(f.size)} · {f.usedBy === 0 ? "unused" : `used by ${f.usedBy}`}
+                {fmtSize(f.size)} · {status(f)}
               </span>
             </div>
-            {f.usedBy === 0 && (
+            {isUnused(f) && UPLOADED.test(f.name) && (
               <button className="adm-btn adm-btn-sm adm-btn-ghost" type="button" disabled={remove.isPending} onClick={() => void onDelete(f.name)}>
                 Delete
               </button>

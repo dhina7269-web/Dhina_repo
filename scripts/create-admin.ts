@@ -7,6 +7,9 @@
  *       Makes a random temporary password and prints it once.
  *   pnpm admin:create --email you@company.com --reset [--generate]
  *       Sets a new password and signs that user out everywhere.
+ *   pnpm admin:create --email you@company.com --reset-2fa
+ *       Turns off two-factor (e.g. a lost phone) and signs that user out
+ *       everywhere; they sign in with just the password and set it up again.
  */
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
@@ -15,6 +18,7 @@ import { users } from "../drizzle/schema";
 import { hashPassword, passwordProblem } from "../server/auth/password";
 import { endAllSessions } from "../server/auth/session";
 import { createUser, getUserByEmail, requireDb } from "../server/db";
+import { logActivity } from "../server/activity/store";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -68,6 +72,16 @@ async function main() {
   const email = arg("email")?.trim().toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Give a valid --email.");
   const existing = await getUserByEmail(email);
+
+  if (flag("reset-2fa")) {
+    if (!existing) throw new Error(`No login exists for ${email}.`);
+    const db = await requireDb();
+    await db.update(users).set({ totpEnabled: false, totpSecret: null }).where(eq(users.id, existing.id));
+    await endAllSessions(existing.id);
+    await logActivity({ action: "updated", entityType: "user", entityId: existing.id, userId: existing.id, changes: { twoFactor: "disabled from the server" } });
+    console.log(`Two-factor turned off for ${email}. They can sign in with their password.`);
+    return;
+  }
 
   if (flag("reset")) {
     if (!existing) throw new Error(`No login exists for ${email}.`);
