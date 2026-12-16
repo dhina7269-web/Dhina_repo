@@ -877,3 +877,7 @@
 }
 @media (max-width: 420px) { .adm-login-back { padding: 6px 10px; } .adm-login-topbar .adm-brand small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .adm .adm-login-card, .adm-spin { animation: none; } }
+
+/* Sign-in step two: other ways to get a code */
+.adm-login-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 14px 0 0; }
+.adm-login-alt .adm-linklike:disabled { opacity: .6; cursor: default; }

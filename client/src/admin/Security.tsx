@@ -171,6 +171,134 @@ export function TwoFactor() {
   );
 }
 
+/** Mobile number on the login, and texted codes as a second sign-in step. */
+export function TextCodes() {
+  const { toast } = useUi();
+  const utils = trpc.useUtils();
+  const me = trpc.auth.me.useQuery();
+  const status = trpc.auth.smsStatus.useQuery();
+  const [phone, setPhone] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [askPassword, setAskPassword] = useState<"off" | "remove" | null>(null);
+  const saved = (user: NonNullable<ReturnType<typeof utils.auth.me.getData>>, msg: string) => {
+    utils.auth.me.setData(undefined, user);
+    setPassword("");
+    setAskPassword(null);
+    toast(msg);
+  };
+  const start = trpc.auth.phoneStart.useMutation({
+    onSuccess: r => { setPending(r.phone); setCode(""); toast(`Code sent to ${r.phone}.`); },
+    onError: e => toast(e.message, "error"),
+  });
+  const confirmPhone = trpc.auth.phoneConfirm.useMutation({
+    onSuccess: u => { setPending(null); setPhone(""); setCode(""); saved(u, "Mobile number confirmed."); },
+    onError: e => toast(e.message, "error"),
+  });
+  const setSms = trpc.auth.smsTwoFactorSet.useMutation({
+    onSuccess: (u, v) => saved(u, v.enabled ? "Text message codes are on." : "Text message codes are off."),
+    onError: e => toast(e.message, "error"),
+  });
+  const remove = trpc.auth.phoneRemove.useMutation({
+    onSuccess: u => saved(u, "Mobile number removed."),
+    onError: e => toast(e.message, "error"),
+  });
+
+  if (!me.data) return null;
+  const configured = status.data?.configured;
+  const number = me.data.phone;
+
+  function onStart(e: FormEvent) {
+    e.preventDefault();
+    start.mutate({ phone });
+  }
+  function onConfirm(e: FormEvent) {
+    e.preventDefault();
+    confirmPhone.mutate({ code });
+  }
+  function onPassword(e: FormEvent) {
+    e.preventDefault();
+    if (askPassword === "off") setSms.mutate({ enabled: false, password });
+    else remove.mutate({ password });
+  }
+
+  return (
+    <div className="adm-card adm-panel">
+      <h2>Text message codes</h2>
+      {status.data && !configured && (
+        <p className="adm-muted">Texts are not set up on the server yet: add the Twilio details to the server's .env file (see docs/twilio.md).</p>
+      )}
+      {number ? (
+        <p className={me.data.smsTwoFactor ? "adm-ok" : "adm-muted"}>
+          Mobile number <b>{number}</b>.{" "}
+          {me.data.smsTwoFactor ? "Sign-in can use a code texted to this number." : "Text codes at sign-in are off."}
+        </p>
+      ) : (
+        <p className="adm-muted">Add your mobile number to get sign-in codes by text: handy as a second step, or as a backup to your authenticator app.</p>
+      )}
+
+      {pending ? (
+        <form onSubmit={onConfirm} className="adm-form-grid">
+          <label className="adm-field">
+            <span>Code texted to {pending}</span>
+            <input className="adm-input" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={e => setCode(e.target.value)} required autoFocus />
+          </label>
+          <div>
+            <button className="adm-btn" type="submit" disabled={confirmPhone.isPending || code.trim().length < 6}>
+              {confirmPhone.isPending ? "Checking…" : "Confirm number"}
+            </button>{" "}
+            <button className="adm-btn adm-btn-ghost" type="button" onClick={() => setPending(null)}>Cancel</button>
+          </div>
+        </form>
+      ) : askPassword ? (
+        <form onSubmit={onPassword} className="adm-form-grid">
+          <label className="adm-field">
+            <span>Your password, to confirm</span>
+            <input className="adm-input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required autoFocus />
+          </label>
+          <div>
+            <button className="adm-btn adm-btn-ghost" type="submit" disabled={setSms.isPending || remove.isPending || !password}>
+              {askPassword === "off" ? "Turn off text codes" : "Remove number"}
+            </button>{" "}
+            <button className="adm-btn adm-btn-ghost" type="button" onClick={() => { setAskPassword(null); setPassword(""); }}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <>
+          {configured && (
+            <form onSubmit={onStart} className="adm-form-grid">
+              <label className="adm-field">
+                <span>{number ? "Change mobile number" : "Mobile number"}</span>
+                <input className="adm-input" type="tel" autoComplete="tel" placeholder="+91 98765 43210" value={phone} onChange={e => setPhone(e.target.value)} required />
+              </label>
+              <div>
+                <button className="adm-btn adm-btn-ghost" type="submit" disabled={start.isPending || phone.trim().length < 6}>
+                  {start.isPending ? "Sending…" : "Text me a code"}
+                </button>
+              </div>
+            </form>
+          )}
+          {number && (
+            <div className="adm-form-actions" style={{ marginTop: 14 }}>
+              {me.data.smsTwoFactor ? (
+                <button className="adm-btn adm-btn-ghost" type="button" onClick={() => setAskPassword("off")}>Turn off text codes</button>
+              ) : (
+                configured && (
+                  <button className="adm-btn" type="button" disabled={setSms.isPending} onClick={() => setSms.mutate({ enabled: true })}>
+                    Use text codes at sign-in
+                  </button>
+                )
+              )}
+              <button className="adm-btn adm-btn-ghost" type="button" onClick={() => setAskPassword("remove")}>Remove number</button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function Backup() {
   const { toast } = useUi();
   const me = trpc.auth.me.useQuery();

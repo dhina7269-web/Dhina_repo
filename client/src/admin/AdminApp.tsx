@@ -1,12 +1,12 @@
 import React, { useEffect, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link, Route, Switch, useLocation, useSearch } from "wouter";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import {
   ArrowLeft, ArrowRight, Contact, ExternalLink, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
   LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon,
 } from "lucide-react";
 import { ChangePassword } from "./Account";
-import { Backup, Devices, TwoFactor } from "./Security";
+import { Backup, Devices, TextCodes, TwoFactor } from "./Security";
 import Activity from "./Activity";
 import Categories from "./Categories";
 import Dashboard from "./Dashboard";
@@ -190,7 +190,12 @@ function LoginPage() {
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const [ticket, setTicket] = useState<string | null>(null);
-  const finish = (user: { id: number; email: string; name: string; role: "admin" | "staff"; totpEnabled: boolean; digestEmails: boolean }) => {
+  // Second step: which codes this login accepts, and which one is on screen.
+  const [methods, setMethods] = useState({ app: false, sms: false });
+  const [method, setMethod] = useState<"app" | "sms">("app");
+  const [phoneHint, setPhoneHint] = useState<string | null>(null);
+  const [smsNote, setSmsNote] = useState<string | null>(null);
+  const finish = (user: NonNullable<RouterOutputs["auth"]["me"]>) => {
     utils.auth.me.setData(undefined, user);
     navigate(next, { replace: true });
   };
@@ -198,6 +203,10 @@ function LoginPage() {
     onSuccess: res => {
       if ("twoFactor" in res && res.twoFactor) {
         setTicket(res.ticket);
+        setMethods(res.methods);
+        setMethod(res.methods.app ? "app" : "sms");
+        setPhoneHint(res.phoneHint);
+        setSmsNote(res.smsError ?? (res.smsSent ? `We texted a code to ${res.phoneHint}.` : null));
         return;
       }
       finish("user" in res ? res.user : res);
@@ -206,6 +215,19 @@ function LoginPage() {
   const login2fa = trpc.auth.login2fa.useMutation({
     onSuccess: user => finish(user),
   });
+  const sendSms = trpc.auth.loginSendSms.useMutation({
+    onSuccess: r => {
+      setMethod("sms");
+      setSmsNote(`We texted a code to ${r.phoneHint}.`);
+    },
+    onError: e => setSmsNote(e.message),
+  });
+  function backToPassword() {
+    setTicket(null);
+    setSmsNote(null);
+    login2fa.reset();
+    sendSms.reset();
+  }
 
   useEffect(() => {
     if (me.data) navigate(next, { replace: true });
@@ -231,19 +253,36 @@ function LoginPage() {
       <form className="adm-login-card" onSubmit={submit} noValidate>
         <span className="adm-login-eyebrow">{ticket ? "Step 2 of 2" : "Staff sign-in"}</span>
         <h1>{ticket ? "Check your phone" : "Welcome back"}</h1>
-        <p className="adm-muted">{ticket ? "Enter the 6-digit code from your authenticator app." : "Sign in to manage enquiries, quotations and the catalogue."}</p>
+        <p className="adm-muted">
+          {!ticket
+            ? "Sign in to manage enquiries, quotations and the catalogue."
+            : method === "sms"
+              ? `Enter the 6-digit code we texted to ${phoneHint ?? "your phone"}.`
+              : "Enter the 6-digit code from your authenticator app."}
+        </p>
         {error && <p className="adm-error" role="alert">{error.message}</p>}
         {ticket ? (
           <>
             <label className="adm-field">
-              <span>Authentication code</span>
+              <span>{method === "sms" ? "Code from the text" : "Authentication code"}</span>
               <AuthInput icon={KeyRound} name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus />
             </label>
             <button className="adm-btn adm-btn-block" type="submit" disabled={pending}>
               <SubmitLabel pending={pending} busy="Checking…" idle="Verify" />
             </button>
-            <p className="adm-muted" style={{ textAlign: "center", marginTop: 14, marginBottom: 0 }}>
-              <button type="button" className="adm-linklike" onClick={() => { setTicket(null); login2fa.reset(); }}>
+            {method === "sms" && smsNote && <p className="adm-muted adm-small" role="status" style={{ textAlign: "center", marginTop: 12, marginBottom: 0 }}>{smsNote}</p>}
+            <p className="adm-muted adm-login-alt">
+              {methods.sms && (
+                <button type="button" className="adm-linklike" disabled={sendSms.isPending} onClick={() => sendSms.mutate({ ticket })}>
+                  {sendSms.isPending ? "Sending…" : method === "sms" ? "Text me a new code" : "Text me a code instead"}
+                </button>
+              )}
+              {methods.app && method === "sms" && (
+                <button type="button" className="adm-linklike" onClick={() => setMethod("app")}>
+                  Use authenticator app
+                </button>
+              )}
+              <button type="button" className="adm-linklike" onClick={backToPassword}>
                 Back to password
               </button>
             </p>
@@ -574,6 +613,7 @@ function AccountPage() {
       <ChangePassword />
       <Notifications />
       <TwoFactor />
+      <TextCodes />
       <Devices />
       {me.data?.role === "admin" && <Backup />}
     </>

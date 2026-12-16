@@ -51,6 +51,7 @@ Both earlier code issues are fixed; these two steps finish them.
 | `ALERT_TO` | Who receives new-enquiry alerts (comma-separated). Can be overridden in Site settings. |
 | `ALERT_FROM` | The sender address (must be allowed by the SMTP account). |
 | `DIGEST_HOUR` | Hour (0–23, site time) the daily follow-up email goes out. Default 9. |
+| `TWILIO_*`, `ALERT_SMS_TO` | Optional: text-message sign-in codes and SMS enquiry alerts. See `docs/twilio.md` (Indian numbers may need DLT registration first). |
 
 ## 4. Build and run
 
