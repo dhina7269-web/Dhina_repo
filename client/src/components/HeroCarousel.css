@@ -46,3 +46,8 @@
 @media (prefers-reduced-motion: reduce) {
   .hc-slide { transition: opacity .01s; }
 }
+
+/* Held still by the home page while the Why OPRL photo zooms. */
+.home-hero.is-scroll-held .hc-slide-img {
+  animation-play-state: paused !important;
+}

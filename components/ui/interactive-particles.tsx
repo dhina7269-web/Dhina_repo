@@ -1,0 +1,1434 @@
+"use client";
+
+import * as React from "react";
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import gsap from "gsap";
+import { cn } from "@/lib/utils";
+
+/**
+ * Interactive Particles
+ *
+ * Built on VengeanceUI's Three.js + GLSL simplex-noise + TouchTexture
+ * architecture. Supports two modes:
+ * - `"image"`: original VengeanceUI image-sampling particle field with upload & cursor trail.
+ * - `"lab-morph"` (or `"dna-morph"`): volumetric 3D laboratory glassware + molecular
+ *   network that smoothly morphs under scroll into a dense "Welcome to OPRL" composition.
+ */
+
+const SIMPLEX_2D = /* glsl */ `
+vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec3 permute(vec3 x) { return mod289(((x * 34.0) + 1.0) * x); }
+float snoise(vec2 v) {
+  const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+  vec2 i  = floor(v + dot(v, C.yy));
+  vec2 x0 = v - i + dot(i, C.xx);
+  vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  vec4 x12 = x0.xyxy + C.xxzz;
+  x12.xy -= i1;
+  i = mod289(i);
+  vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+  vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+  m = m * m; m = m * m;
+  vec3 x = 2.0 * fract(p * C.www) - 1.0;
+  vec3 h = abs(x) - 0.5;
+  vec3 ox = floor(x + 0.5);
+  vec3 a0 = x - ox;
+  m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+  vec3 g;
+  g.x  = a0.x  * x0.x  + h.x  * x0.y;
+  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+  return 130.0 * dot(m, g);
+}
+`;
+
+const VERT_IMAGE = /* glsl */ `
+precision highp float;
+
+attribute float pindex;
+attribute vec3 position;
+attribute vec3 offset;
+attribute vec2 uv;
+attribute float angle;
+
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+
+uniform float uTime;
+uniform float uRandom;
+uniform float uDepth;
+uniform float uSize;
+uniform vec2 uTextureSize;
+uniform sampler2D uTexture;
+uniform sampler2D uTouch;
+
+varying vec2 vPUv;
+varying vec2 vUv;
+
+${SIMPLEX_2D}
+
+float random(float n) {
+  return fract(sin(n) * 43758.5453123);
+}
+
+void main() {
+  vUv = uv;
+
+  vec2 puv = offset.xy / uTextureSize;
+  vPUv = puv;
+
+  vec4 colA = texture2D(uTexture, puv);
+  float grey = colA.r * 0.21 + colA.g * 0.71 + colA.b * 0.07;
+
+  vec3 displaced = offset;
+  displaced.xy += vec2(random(pindex) - 0.5, random(offset.x + pindex) - 0.5) * uRandom;
+  float rndz = (random(pindex) + snoise(vec2(pindex * 0.1, uTime * 0.1)));
+  displaced.z += rndz * (random(pindex) * 2.0 * uDepth);
+  displaced.xy -= uTextureSize * 0.5;
+
+  float t = texture2D(uTouch, puv).r;
+  displaced.z += t * 20.0 * rndz;
+  displaced.x += cos(angle) * t * 20.0 * rndz;
+  displaced.y += sin(angle) * t * 20.0 * rndz;
+
+  float psize = (snoise(vec2(uTime, pindex) * 0.5) + 2.0);
+  psize *= max(grey, 0.2);
+  psize *= uSize;
+
+  vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
+  mvPosition.xyz += position * psize;
+  vec4 finalPosition = projectionMatrix * mvPosition;
+
+  gl_Position = finalPosition;
+}
+`;
+
+const FRAG_IMAGE = /* glsl */ `
+precision highp float;
+
+uniform sampler2D uTexture;
+uniform vec3 uColor;
+
+varying vec2 vPUv;
+varying vec2 vUv;
+
+void main() {
+  vec2 uv = vUv;
+  vec2 puv = vPUv;
+
+  vec4 colA = texture2D(uTexture, puv);
+  float grey = colA.r * 0.21 + colA.g * 0.71 + colA.b * 0.07;
+
+  float radius = 0.5;
+  float border = 0.45;
+  float dist = radius - distance(uv, vec2(0.5));
+  float t = smoothstep(0.0, border, dist);
+
+  vec3 rgb = vec3(grey) * uColor;
+  float alpha = t * (0.35 + 0.65 * grey);
+
+  gl_FragColor = vec4(rgb, alpha);
+}
+`;
+
+const VERT_MORPH = /* glsl */ `
+precision highp float;
+
+attribute vec3 position;
+attribute vec2 uv;
+attribute float pindex;
+attribute float angle;
+attribute vec3 aLabPos;
+attribute vec3 aLabColor;
+attribute vec3 aTextPos;
+attribute vec3 aTextColor;
+attribute vec4 aMeta; // x = labSize, y = textSize, z = seed, w = ambientWeight
+
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+
+uniform float uTime;
+uniform float uProgress; // 0..1 = fall from Hero into right-side OP logo, 1..2 = center OP logo + Welcome to OPRL
+uniform float uSize;
+uniform float uLabScale;
+uniform vec2 uLabOffset;
+uniform float uTextScaleX;
+uniform float uTextScaleY;
+uniform vec2 uFullHalfSize;
+uniform float uVisHeight;
+uniform float uShimmer;
+uniform sampler2D uTouch;
+
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vAlpha;
+varying float vShimmer;
+
+${SIMPLEX_2D}
+
+float easeOutCubic(float t) {
+  float inv = 1.0 - t;
+  return 1.0 - inv * inv * inv;
+}
+
+float easeInOutCubic(float t) {
+  return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) * 0.5;
+}
+
+void main() {
+  vUv = uv;
+  float seed = aMeta.z;
+  float ambientW = aMeta.w;
+
+  float phase1 = clamp(uProgress, 0.0, 1.0);
+  float phase2 = clamp(uProgress - 1.0, 0.0, 1.0);
+  float phase3 = clamp(uProgress - 2.0, 0.0, 1.0);
+
+  // Stage 1: particles cascade down gently from the Hero boundary into the right-side OP logo
+  float fallLocal = clamp((phase1 - seed * 0.34) / 0.66, 0.0, 1.0);
+  float fallEase = easeOutCubic(fallLocal);
+
+  // Split particles by role (0.0 = OP emblem, 0.5 = Stage-1 full-section floaters -> Welcome text, 1.0 = permanent ambient dust)
+  float isStage1Float = step(0.25, ambientW) * step(ambientW, 0.75);
+  float isPermAmbient = step(0.75, ambientW);
+  float stage1Ambient = max(isStage1Float, isPermAmbient);
+
+  vec3 rightOpWorld = stage1Ambient > 0.5
+    ? vec3(aLabPos.x * uFullHalfSize.x, aLabPos.y * uFullHalfSize.y, aLabPos.z * 90.0)
+    : vec3(
+        aLabPos.x * uTextScaleX + uLabOffset.x,
+        aLabPos.y * uTextScaleY + uLabOffset.y,
+        aLabPos.z * min(uTextScaleX, uTextScaleY) * 0.16
+      );
+
+  vec3 fallStartWorld = vec3(
+    rightOpWorld.x + (seed - 0.5) * 170.0 + cos(angle) * 38.0,
+    rightOpWorld.y + uVisHeight * (stage1Ambient > 0.5 ? (0.18 + seed * 0.25) : (0.72 + seed * 0.42)),
+    rightOpWorld.z + sin(angle) * 75.0
+  );
+
+  vec3 stage1Pos = mix(fallStartWorld, rightOpWorld, fallEase);
+  float fallDrift = sin(fallLocal * 3.14159265);
+  stage1Pos.x += snoise(vec2(seed * 9.3, fallLocal * 2.2)) * 22.0 * fallDrift;
+  stage1Pos.z += cos(angle + fallLocal * 3.0) * 18.0 * fallDrift;
+
+  // Stage 2: centered OP logo + "Welcome to OPRL" underneath
+  float morphStagger = seed * 0.24;
+  float localP = clamp((phase2 - morphStagger) / (1.0 - 0.24), 0.0, 1.0);
+  float m = easeInOutCubic(localP);
+
+  vec3 centerTargetWorld = isPermAmbient > 0.5
+    ? vec3(aTextPos.x * uFullHalfSize.x, aTextPos.y * uFullHalfSize.y, aTextPos.z * 90.0)
+    : vec3(
+        aTextPos.x * uTextScaleX,
+        aTextPos.y * uTextScaleY,
+        aTextPos.z * min(uTextScaleX, uTextScaleY) * 0.16
+      );
+
+  vec3 pos = mix(stage1Pos, centerTargetWorld, m);
+
+  // Mid-transition 3D curl swirl during Stage 2
+  float swirlArc = sin(localP * 3.14159265);
+  if (swirlArc > 0.001) {
+    float n1 = snoise(vec2(seed * 6.7 + pos.y * 0.012, uTime * 0.22 + localP * 2.0));
+    float n2 = snoise(vec2(pos.x * 0.012 + seed * 4.3, seed * 9.1 - localP * 1.8));
+    float swirlAmp = swirlArc * (22.0 + 32.0 * seed);
+    pos.x += cos(angle + n1 * 2.4) * swirlAmp * 0.68;
+    pos.y += sin(angle + n2 * 2.4) * swirlAmp * 0.44;
+    pos.z += (n1 * 0.6 + n2 * 0.4) * swirlAmp * 1.05;
+  }
+
+  // Stage 3: as the Video card rises and centers, scatter particles softly into background field
+  float scatterLocal = clamp((phase3 - seed * 0.22) / 0.78, 0.0, 1.0);
+  float sEase = easeInOutCubic(scatterLocal);
+  if (sEase > 0.001) {
+    float sx = (fract(seed * 13.7 + pindex * 0.00017) - 0.5) * 2.35 * uFullHalfSize.x;
+    float sy = (fract(seed * 19.3 + pindex * 0.00029) - 0.5) * 2.30 * uFullHalfSize.y;
+    float sz = (seed - 0.5) * 140.0 + sin(angle) * 45.0;
+    float radialPush = sin(scatterLocal * 3.14159265) * (28.0 + 36.0 * seed);
+    pos = mix(pos, vec3(sx + cos(angle) * radialPush, sy + sin(angle) * radialPush * 0.7, sz), sEase);
+  }
+
+  // Active ambient float for free-floating dust; tight crisp hold on OP emblem & Welcome text
+  float activeAmbientFloat = isPermAmbient + isStage1Float * (1.0 - smoothstep(0.0, 0.6, m));
+  float driftScale = 0.06 + (activeAmbientFloat + sEase * (1.0 - isPermAmbient)) * 3.6 + (1.0 - fallEase) * 0.65;
+  float dx = snoise(vec2(pindex * 0.071, uTime * 0.16)) * 1.8 * driftScale;
+  float dy = snoise(vec2(pindex * 0.113 + 17.0, uTime * 0.14)) * 1.8 * driftScale;
+  float dz = snoise(vec2(pindex * 0.053 + 41.0, uTime * 0.12)) * 2.4 * driftScale;
+  pos += vec3(dx, dy, dz);
+
+  // Cursor interaction via projected UV lookup into VengeanceUI TouchTexture
+  vec4 clipProbe = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  vec2 screenUv = clamp(clipProbe.xy / max(abs(clipProbe.w), 0.0001) * 0.5 + 0.5, 0.0, 1.0);
+  float touchForce = texture2D(uTouch, screenUv).r;
+  if (touchForce > 0.002) {
+    float rndAngle = angle + seed * 6.28318;
+    float push = touchForce * (18.0 + 18.0 * seed);
+    pos.x += cos(rndAngle) * push;
+    pos.y += sin(rndAngle) * push;
+    pos.z += touchForce * 24.0 * (0.4 + seed);
+  }
+
+  // Subtle shimmer / twinkle
+  float twinkle = 0.5 + 0.5 * sin(uTime * (1.8 + seed * 2.1) + pindex * 0.37);
+  vShimmer = mix(0.84, 1.18, twinkle * uShimmer);
+
+  // Color & alpha
+  vColor = mix(aLabColor, aTextColor, m);
+  vColor = clamp(vColor * (0.94 + 0.14 * twinkle * uShimmer), 0.0, 1.0);
+
+  float fallAlpha = mix(smoothstep(0.0, 0.22, fallLocal), 0.85, stage1Ambient);
+  float ambientAlpha = mix(1.0, mix(0.40, 1.0, m), isStage1Float) * mix(1.0, 0.72, isPermAmbient);
+  float scatterAlpha = mix(1.0, 0.56, sEase * (1.0 - isPermAmbient));
+  vAlpha = fallAlpha * mix(0.90, 0.96, m) * ambientAlpha * scatterAlpha;
+
+  float baseSize = mix(mix(aMeta.x, aMeta.y, m), 1.32, sEase * (1.0 - isPermAmbient));
+  float psize = baseSize * uSize * (0.90 + 0.22 * twinkle) * (1.0 + touchForce * 0.35);
+
+  vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+  mvPosition.xyz += position * psize;
+  gl_Position = projectionMatrix * mvPosition;
+}
+`;
+
+const FRAG_MORPH = /* glsl */ `
+precision highp float;
+
+varying vec2 vUv;
+varying vec3 vColor;
+varying float vAlpha;
+varying float vShimmer;
+
+void main() {
+  float dist = distance(vUv, vec2(0.5));
+  if (dist > 0.5) discard;
+
+  // Soft volumetric core + subtle glass halo (no harsh flat circles, no additive washout)
+  float halo = smoothstep(0.5, 0.08, dist);
+  float core = smoothstep(0.28, 0.0, dist);
+  vec3 tint = mix(vColor, vec3(0.96, 0.99, 1.0), core * 0.26 * vShimmer);
+  float alpha = (halo * 0.72 + core * 0.28) * vAlpha;
+
+  gl_FragColor = vec4(tint, clamp(alpha, 0.0, 1.0));
+}
+`;
+
+/**
+ * Off-screen canvas that records the cursor trail and encodes it as a
+ * radial-gradient texture the vertex shader reads to push particles.
+ */
+class TouchTexture {
+  size = 64;
+  maxAge = 120;
+  radius: number;
+  trail: { x: number; y: number; age: number; force: number }[] = [];
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  texture: THREE.Texture;
+
+  constructor(radius: number) {
+    this.radius = radius;
+    this.canvas = document.createElement("canvas");
+    this.canvas.width = this.canvas.height = this.size;
+    this.ctx = this.canvas.getContext("2d")!;
+    this.ctx.fillStyle = "black";
+    this.ctx.fillRect(0, 0, this.size, this.size);
+    this.texture = new THREE.Texture(this.canvas);
+  }
+
+  private easeOutSine(t: number, b: number, c: number, d: number) {
+    return c * Math.sin((t / d) * (Math.PI / 2)) + b;
+  }
+
+  addTouch(x: number, y: number) {
+    let force = 0;
+    const last = this.trail[this.trail.length - 1];
+    if (last) {
+      const dx = last.x - x;
+      const dy = last.y - y;
+      force = Math.min((dx * dx + dy * dy) * 10000, 1);
+    }
+    this.trail.push({ x, y, age: 0, force: Math.max(force, 0.18) });
+  }
+
+  update() {
+    this.ctx.fillStyle = "black";
+    this.ctx.fillRect(0, 0, this.size, this.size);
+
+    for (let i = this.trail.length - 1; i >= 0; i--) {
+      this.trail[i].age++;
+      if (this.trail[i].age > this.maxAge) this.trail.splice(i, 1);
+    }
+    for (const point of this.trail) this.drawTouch(point);
+
+    this.texture.needsUpdate = true;
+  }
+
+  private drawTouch(point: { x: number; y: number; age: number; force: number }) {
+    const pos = { x: point.x * this.size, y: (1 - point.y) * this.size };
+    let intensity: number;
+    if (point.age < this.maxAge * 0.3) {
+      intensity = this.easeOutSine(point.age / (this.maxAge * 0.3), 0, 1, 1);
+    } else {
+      intensity = this.easeOutSine(1 - (point.age - this.maxAge * 0.3) / (this.maxAge * 0.7), 0, 1, 1);
+    }
+    intensity *= point.force;
+
+    const radius = this.size * this.radius * intensity;
+    const grd = this.ctx.createRadialGradient(pos.x, pos.y, radius * 0.25, pos.x, pos.y, Math.max(radius, 0.5));
+    grd.addColorStop(0, "rgba(255, 255, 255, 0.26)");
+    grd.addColorStop(1, "rgba(0, 0, 0, 0.0)");
+    this.ctx.beginPath();
+    this.ctx.fillStyle = grd;
+    this.ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+    this.ctx.fill();
+  }
+}
+
+// ── Deterministic PRNG & Volumetric 3D Lab Glassware + Text Sampler ─────────
+
+function createRng(seed = 201204) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function clamp(v: number, min: number, max: number) {
+  return v < min ? min : v > max ? max : v;
+}
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+
+/**
+ * Maps surface lighting & Fresnel glass edge intensity onto the refined
+ * sky-blue / pearl-white / deep-cobalt palette from the reference video.
+ */
+function shadeGlassParticle(
+  nx: number,
+  ny: number,
+  nz: number,
+  isLiquid: boolean,
+  isHighlightBump: number,
+  rand: () => number,
+): [number, number, number] {
+  // Key light upper-left front, cool rim fill from right-back
+  const len = Math.hypot(nx, ny, nz) || 1;
+  const x = nx / len;
+  const y = ny / len;
+  const z = nz / len;
+  const keyDot = Math.max(0, x * -0.55 + y * 0.68 + z * 0.50);
+  const fillDot = Math.max(0, x * 0.52 + y * 0.15 + z * 0.35) * 0.22;
+  const fresnel = Math.pow(1 - Math.abs(z), 1.65);
+
+  let tone = clamp(0.08 + keyDot * 0.58 + fillDot + fresnel * 0.42 + isHighlightBump + (rand() - 0.5) * 0.10, 0, 1);
+
+  if (isLiquid) {
+    // Rich translucent aqua/sky-blue reagent inside glass
+    const r = lerp(0.06, 0.78, tone * tone);
+    const g = lerp(0.32, 0.93, tone);
+    const b = lerp(0.58, 1.0, Math.sqrt(tone));
+    return [r, g, b];
+  }
+
+  // High-contrast volumetric glass & precision white/sky-blue particles (matches video depth)
+  if (tone < 0.42) {
+    const t = tone / 0.42;
+    return [lerp(0.03, 0.20, t), lerp(0.18, 0.64, t), lerp(0.38, 0.95, t)];
+  }
+  const t = (tone - 0.42) / 0.58;
+  return [lerp(0.20, 0.97, t), lerp(0.64, 0.99, t), lerp(0.95, 1.0, t)];
+}
+
+function rotatePoint3D(
+  x: number,
+  y: number,
+  z: number,
+  rx: number,
+  ry: number,
+  rz: number,
+): [number, number, number] {
+  // Rotate X
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const y1 = y * cx - z * sx;
+  const z1 = y * sx + z * cx;
+  // Rotate Y
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const x2 = x * cy + z1 * sy;
+  const z2 = -x * sy + z1 * cy;
+  // Rotate Z
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  return [x2 * cz - y1 * sz, x2 * sz + y1 * cz, z2];
+}
+
+interface LabDataset {
+  labPos: Float32Array;
+  labColor: Float32Array;
+  labSize: Float32Array;
+  seeds: Float32Array;
+  ambientWeight: Float32Array;
+}
+
+/**
+ * Extracts ONLY the intertwined "OP" emblem from the top rows (y = 2..40) of
+ * `/images/oprl-logo.png`, excluding the lowercase `oprl` and `BIOSCIENCES` text below it.
+ */
+function sampleCroppedOpPixels(
+  canvasW: number,
+  canvasH: number,
+  drawWidth: number,
+  centerX: number,
+  centerY: number,
+  logoImg: HTMLImageElement | null,
+): number[] {
+  const c = document.createElement("canvas");
+  c.width = canvasW;
+  c.height = canvasH;
+  const ctx = c.getContext("2d")!;
+  ctx.clearRect(0, 0, canvasW, canvasH);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+
+  if (logoImg) {
+    // Source PNG is 120x72; rows 2..40 contain strictly the intertwined OP mark
+    const srcW = logoImg.naturalWidth || 120;
+    const srcH = Math.round((logoImg.naturalHeight || 72) * (38 / 72));
+    const drawH = drawWidth * (srcH / srcW);
+    ctx.drawImage(
+      logoImg,
+      0,
+      2,
+      srcW,
+      srcH,
+      centerX - drawWidth * 0.5,
+      centerY - drawH * 0.5,
+      drawWidth,
+      drawH,
+    );
+  } else {
+    // Instant lightweight 2-ring placeholder while image completes load (~2ms)
+    ctx.strokeStyle = "#0d4779";
+    ctx.lineWidth = drawWidth * 0.14;
+    ctx.beginPath();
+    ctx.arc(centerX - drawWidth * 0.12, centerY, drawWidth * 0.18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(centerX + drawWidth * 0.12, centerY, drawWidth * 0.18, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const data = ctx.getImageData(0, 0, canvasW, canvasH).data;
+  const pts: number[] = [];
+  for (let y = 2; y < canvasH - 2; y++) {
+    for (let x = 2; x < canvasW - 2; x++) {
+      const idx = (y * canvasW + x) * 4;
+      const a = data[idx + 3];
+      if (a < 30) continue;
+      const lum = 0.2126 * data[idx] + 0.7152 * data[idx + 1] + 0.0722 * data[idx + 2];
+      const darkness = clamp((232 - lum) / 160, 0, 1);
+      const weight = Math.round((a / 255) * darkness * 255);
+      if (weight > 120) {
+        pts.push(x, y, weight);
+      }
+    }
+  }
+  return pts;
+}
+
+/**
+ * 1st-version OPRL particle palette: ice-white (#ecf7ff), sky-blue (#7dc8f5),
+ * and restrained copper-orange (#e28345 / #f08c4b) accents.
+ */
+function pickOriginalPaletteColor(
+  nx: number,
+  ny: number,
+  shade: number,
+  copperBias: number,
+  rand: () => number,
+): [number, number, number] {
+  const accentRoll = rand();
+  if (accentRoll < copperBias) {
+    // Copper-orange highlights (#e28345 -> #f08c4b)
+    return [
+      lerp(0.86, 0.96, shade),
+      lerp(0.49, 0.58, shade),
+      lerp(0.25, 0.32, shade),
+    ];
+  }
+  // Ice-white (#ecf7ff) blending smoothly into sky-blue (#7dc8f5)
+  const iceMix = clamp(shade * 0.88 + (ny * 0.12 - nx * 0.08) + (rand() - 0.5) * 0.18, 0, 1);
+  return [
+    lerp(0.490, 0.925, iceMix),
+    lerp(0.784, 0.969, iceMix),
+    lerp(0.961, 1.0, iceMix),
+  ];
+}
+
+/**
+ * Samples volumetric 3D particles forming ONLY the intertwined "OP" logo emblem
+ * in place of the flask, matching the EXACT particle count, world scale,
+ * colors, and crisp silhouette of the Welcome state's OP emblem.
+ */
+function buildRightOpGeometryData(
+  count: number,
+  stacked: boolean,
+  logoImg: HTMLImageElement | null,
+): LabDataset {
+  const rand = createRng(782914);
+  const labPos = new Float32Array(count * 3);
+  const labColor = new Float32Array(count * 3);
+  const labSize = new Float32Array(count);
+  const seeds = new Float32Array(count);
+  const ambientWeight = new Float32Array(count);
+
+  const w = stacked ? 920 : 1440;
+  const h = stacked ? 760 : 680;
+  const opPixels = sampleCroppedOpPixels(
+    w,
+    h,
+    stacked ? 520 : 660,
+    w * 0.5,
+    h * 0.5,
+    logoImg,
+  );
+  const total = opPixels.length / 3;
+  const ambientBudget = Math.round(count * 0.12);
+  const coreCount = count - ambientBudget;
+  const logoBudget = total > 0 ? Math.round(coreCount * 0.42) : 0;
+
+  for (let i = 0; i < count; i++) {
+    const i3 = i * 3;
+    const s = rand();
+    seeds[i] = s;
+
+    if (i < logoBudget && total > 0) {
+      // Exact 1:1 particle count, normalized scale, size & color with Welcome's OP emblem
+      ambientWeight[i] = 0.0;
+      const stride = total / Math.max(1, logoBudget);
+      const pIdx = Math.floor((i * stride + rand() * Math.max(1, stride * 0.78)) % total);
+      const px = opPixels[pIdx * 3] + (rand() - 0.5) * 0.4;
+      const py = opPixels[pIdx * 3 + 1] + (rand() - 0.5) * 0.4;
+      const alpha = opPixels[pIdx * 3 + 2] / 255;
+
+      const nx = (px / w) * 2 - 1;
+      const ny = 1 - (py / h) * 2;
+      const nz = (rand() - 0.5) * 0.12 + alpha * 0.08;
+
+      labPos[i3] = nx;
+      labPos[i3 + 1] = ny;
+      labPos[i3 + 2] = nz;
+
+      const shade = clamp(0.32 + alpha * 0.44 + (ny + 0.44) * 0.16 + (rand() - 0.5) * 0.22, 0, 1);
+      const copperBias = nx > 0.02 ? 0.20 : 0.10;
+      const col = pickOriginalPaletteColor(nx, ny, shade, copperBias, rand);
+      labColor[i3] = col[0];
+      labColor[i3 + 1] = col[1];
+      labColor[i3 + 2] = col[2];
+      labSize[i] = (stacked ? 1.54 : 1.66) * (0.84 + rand() * 0.30);
+    } else if (i < coreCount) {
+      // Stage-1 gentle floating background dust across full WHY OPRL (condenses into "Welcome to OPRL" on scroll)
+      ambientWeight[i] = 0.5;
+      labPos[i3] = (rand() - 0.5) * 2.08;
+      labPos[i3 + 1] = (rand() - 0.5) * 2.08;
+      labPos[i3 + 2] = (rand() - 0.5) * 1.0;
+      const col = pickOriginalPaletteColor(0, 0, rand(), 0.12, rand);
+      labColor[i3] = col[0];
+      labColor[i3 + 1] = col[1];
+      labColor[i3 + 2] = col[2];
+      labSize[i] = 1.02 * (0.65 + rand() * 0.55);
+    } else {
+      // Permanent ambient floating particles across full section
+      ambientWeight[i] = 1.0;
+      labPos[i3] = (rand() - 0.5) * 2.08;
+      labPos[i3 + 1] = (rand() - 0.5) * 2.08;
+      labPos[i3 + 2] = (rand() - 0.5) * 1.0;
+      const col = pickOriginalPaletteColor(0, 0, rand(), 0.12, rand);
+      labColor[i3] = col[0];
+      labColor[i3 + 1] = col[1];
+      labColor[i3 + 2] = col[2];
+      labSize[i] = 1.32 * (0.65 + rand() * 0.65);
+    }
+  }
+
+  return { labPos, labColor, labSize, seeds, ambientWeight };
+}
+
+interface TextDataset {
+  textPos: Float32Array;
+  textColor: Float32Array;
+  textSize: Float32Array;
+  canvasAspect: number;
+}
+
+/**
+ * Samples ONLY the cropped intertwined "OP" logo emblem in the upper center
+ * and crisp "Welcome to OPRL" lettering directly beneath it (without `oprl` or `BIOSCIENCES`).
+ */
+function buildWelcomeTargetData(
+  count: number,
+  stacked: boolean,
+  logoImg: HTMLImageElement | null,
+): TextDataset {
+  const rand = createRng(782914);
+  const w = stacked ? 920 : 1440;
+  const h = stacked ? 760 : 680;
+  const canvasAspect = w / h;
+
+  const textPos = new Float32Array(count * 3);
+  const textColor = new Float32Array(count * 3);
+  const textSize = new Float32Array(count);
+
+  const logoPixels = sampleCroppedOpPixels(
+    w,
+    h,
+    stacked ? 520 : 660,
+    w * 0.5,
+    stacked ? h * 0.25 : h * 0.28,
+    logoImg,
+  );
+
+  const cText = document.createElement("canvas");
+  cText.width = w;
+  cText.height = h;
+  const ctx = cText.getContext("2d")!;
+  ctx.clearRect(0, 0, w, h);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineJoin = "round";
+  if (stacked) {
+    ctx.font = '800 106px "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif';
+    ctx.lineWidth = 2.5;
+    ctx.strokeText("Welcome to", w * 0.5, h * 0.56);
+    ctx.fillText("Welcome to", w * 0.5, h * 0.56);
+    ctx.font = '800 138px "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeText("OPRL", w * 0.5, h * 0.77);
+    ctx.fillText("OPRL", w * 0.5, h * 0.77);
+  } else {
+    ctx.font = '800 138px "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif';
+    ctx.lineWidth = 3;
+    ctx.strokeText("Welcome to OPRL", w * 0.5, h * 0.67);
+    ctx.fillText("Welcome to OPRL", w * 0.5, h * 0.67);
+  }
+
+  const textImgData = ctx.getImageData(0, 0, w, h).data;
+  const textPixels: number[] = [];
+  for (let y = 2; y < h - 2; y += 2) {
+    for (let x = 2; x < w - 2; x += 2) {
+      const a = textImgData[(y * w + x) * 4 + 3];
+      if (a > 96) {
+        textPixels.push(x, y, a);
+      }
+    }
+  }
+
+  const logoCount = logoPixels.length / 3;
+  const textCount = textPixels.length / 3;
+
+  const ambientBudget = Math.round(count * 0.12);
+  const coreCount = count - ambientBudget;
+  const logoBudget = logoCount > 0 ? Math.round(coreCount * 0.42) : 0;
+  const textBudget = coreCount - logoBudget;
+
+  const writeSample = (
+    particleIdx: number,
+    srcPixels: number[],
+    srcTotal: number,
+    localIdx: number,
+    localBudget: number,
+    isLogoPart: boolean,
+  ) => {
+    const i3 = particleIdx * 3;
+    if (srcTotal === 0) return;
+    const stride = srcTotal / Math.max(1, localBudget);
+    const pIdx = Math.floor((localIdx * stride + rand() * Math.max(1, stride * 0.78)) % srcTotal);
+    const px = srcPixels[pIdx * 3] + (rand() - 0.5) * 0.4;
+    const py = srcPixels[pIdx * 3 + 1] + (rand() - 0.5) * 0.4;
+    const alpha = srcPixels[pIdx * 3 + 2] / 255;
+
+    const nx = (px / w) * 2 - 1;
+    const ny = 1 - (py / h) * 2;
+    const nz = (rand() - 0.5) * 0.12 + alpha * 0.08;
+
+    textPos[i3] = nx;
+    textPos[i3 + 1] = ny;
+    textPos[i3 + 2] = nz;
+
+    const shade = clamp(0.32 + alpha * 0.44 + ny * 0.16 + (rand() - 0.5) * 0.22, 0, 1);
+    if (isLogoPart) {
+      const copperBias = nx > 0.02 ? 0.20 : 0.10;
+      const col = pickOriginalPaletteColor(nx, ny, shade, copperBias, rand);
+      textColor[i3] = col[0];
+      textColor[i3 + 1] = col[1];
+      textColor[i3 + 2] = col[2];
+      textSize[particleIdx] = (stacked ? 1.54 : 1.66) * (0.84 + rand() * 0.30);
+    } else {
+      const highlightBrand = stacked ? ny < -0.45 : nx > 0.26;
+      const copperBias = highlightBrand ? 0.22 : 0.08;
+      const col = pickOriginalPaletteColor(nx, ny, shade, copperBias, rand);
+      textColor[i3] = col[0];
+      textColor[i3 + 1] = col[1];
+      textColor[i3 + 2] = col[2];
+      textSize[particleIdx] = (stacked ? 1.66 : 1.76) * (0.85 + rand() * 0.30);
+    }
+  };
+
+  for (let i = 0; i < logoBudget; i++) {
+    writeSample(i, logoPixels, logoCount, i, logoBudget, true);
+  }
+  for (let i = 0; i < textBudget; i++) {
+    writeSample(logoBudget + i, textPixels, textCount, i, textBudget, false);
+  }
+  // Floating particles drifting across the full section around OP & "Welcome to OPRL"
+  for (let i = coreCount; i < count; i++) {
+    const i3 = i * 3;
+    textPos[i3] = (rand() - 0.5) * 2.08;
+    textPos[i3 + 1] = (rand() - 0.5) * 2.08;
+    textPos[i3 + 2] = (rand() - 0.5) * 1.0;
+    const col = pickOriginalPaletteColor(0, 0, rand(), 0.12, rand);
+    textColor[i3] = col[0];
+    textColor[i3 + 1] = col[1];
+    textColor[i3 + 2] = col[2];
+    textSize[i] = 1.34 * (0.65 + rand() * 0.72);
+  }
+
+  return { textPos, textColor, textSize, canvasAspect };
+}
+
+export interface InteractiveParticlesProps {
+  /** Render mode: `"image"` (default VengeanceUI mode) or `"lab-morph"` (scroll-driven OPRL lab glassware -> Welcome to OPRL). */
+  mode?: "image" | "lab-morph" | "dna-morph";
+  /** External scroll progress ref (`0..1`) driving the glassware -> text morph. */
+  progressRef?: React.MutableRefObject<number>;
+  /** Total GPU particle count in morph mode. Defaults to 18000. */
+  particleCount?: number;
+  /** Render a static accessible fallback without an active loop when reduced motion is preferred. */
+  reducedMotion?: boolean;
+  /** Initial image URL to sample particles from. Bright pixels become particles. Optional if uploads are allowed. */
+  src?: string;
+  /** Show an "Upload image" control so the user can supply their own image. Defaults to true in image mode. */
+  allowUpload?: boolean;
+  /** Label for the upload control. Defaults to "Upload image". */
+  uploadLabel?: string;
+  /** Fired with the uploaded File whenever the user picks an image. */
+  onUpload?: (file: File) => void;
+  /** Longest edge the source is downscaled to before sampling (caps the particle count). Defaults to 320. */
+  maxDimension?: number;
+  /** Extra classes for the wrapper element. */
+  className?: string;
+  /** Wrapper background color. Defaults to black (use "transparent" for overlays). */
+  background?: string;
+  /** Particle tint. Defaults to white (keeps the image's greyscale tones). */
+  color?: string;
+  /** Steady-state particle size multiplier. Defaults to 1.2. */
+  size?: number;
+  /** Steady-state random spread. Defaults to 1.8. */
+  randomness?: number;
+  /** Steady-state depth (z displacement). Defaults to 3. */
+  depth?: number;
+  /** Cursor touch radius (0–1). Defaults to 0.15. */
+  touchRadius?: number;
+  /** Brightness threshold (0–255) below which pixels are discarded. Defaults to 34. */
+  threshold?: number;
+}
+
+export function InteractiveParticles({
+  mode = "image",
+  progressRef,
+  particleCount = 22000,
+  reducedMotion = false,
+  src,
+  allowUpload,
+  uploadLabel = "Upload image",
+  onUpload,
+  maxDimension = 320,
+  className,
+  background = "#000000",
+  color = "#ffffff",
+  size = 1.2,
+  randomness = 1.8,
+  depth = 3.0,
+  touchRadius = 0.15,
+  threshold = 34,
+}: InteractiveParticlesProps) {
+  const isMorphMode = mode === "lab-morph" || mode === "dna-morph";
+  const showUpload = allowUpload ?? !isMorphMode;
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const objectUrlRef = useRef<string | null>(null);
+
+  const [uploadedSrc, setUploadedSrc] = useState<string | null>(null);
+  const effectiveSrc = uploadedSrc ?? src ?? null;
+
+  const handleFile = (file: File | undefined) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
+    setUploadedSrc(url);
+    onUpload?.(file);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    };
+  }, []);
+
+  // ── Mode A: Scroll-Driven Volumetric Lab Glassware -> "Welcome to OPRL" ──
+  useEffect(() => {
+    if (!isMorphMode) return;
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !canvas) return;
+
+    let disposed = false;
+    const getSize = () => ({
+      width: container.clientWidth || 1,
+      height: container.clientHeight || 1,
+    });
+    let view = getSize();
+    const isNarrow = () => view.width < 720;
+
+    // 2D crisp static volumetric render for reduced-motion accessibility
+    if (reducedMotion) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(view.width * dpr);
+        canvas.height = Math.round(view.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, view.width, view.height);
+
+        const lab = buildRightOpGeometryData(Math.min(particleCount, 7000), false, null);
+        const labScalePx = Math.min(view.width * 0.34, view.height * 0.44);
+        const cx = view.width < 900 ? view.width * 0.5 : view.width * 0.72;
+        const cy = view.height * 0.46;
+        const count = lab.labSize.length;
+
+        for (let i = 0; i < count; i++) {
+          const x = cx + lab.labPos[i * 3] * labScalePx;
+          const y = cy - lab.labPos[i * 3 + 1] * labScalePx;
+          const r = Math.round(lab.labColor[i * 3] * 255);
+          const g = Math.round(lab.labColor[i * 3 + 1] * 255);
+          const b = Math.round(lab.labColor[i * 3 + 2] * 255);
+          const rad = Math.max(0.75, lab.labSize[i] * 0.62);
+          ctx.fillStyle = `rgba(${r},${g},${b},0.85)`;
+          ctx.beginPath();
+          ctx.arc(x, y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      return;
+    }
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, view.width / view.height, 1, 3000);
+    camera.position.z = 420;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(view.width, view.height);
+    renderer.setClearColor(0x000000, 0);
+
+    const activeCount = view.width < 640 ? Math.min(particleCount, 11000) : particleCount;
+    let stackedMode = isNarrow();
+    let loadedLogoImg: HTMLImageElement | null = null;
+    let labData = buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg);
+    let textData = buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg);
+
+    const geometry = new THREE.InstancedBufferGeometry();
+    const positions = new THREE.BufferAttribute(new Float32Array(4 * 3), 3);
+    positions.setXYZ(0, -0.5, 0.5, 0.0);
+    positions.setXYZ(1, 0.5, 0.5, 0.0);
+    positions.setXYZ(2, -0.5, -0.5, 0.0);
+    positions.setXYZ(3, 0.5, -0.5, 0.0);
+    geometry.setAttribute("position", positions);
+
+    const uvs = new THREE.BufferAttribute(new Float32Array(4 * 2), 2);
+    uvs.setXY(0, 0.0, 0.0);
+    uvs.setXY(1, 1.0, 0.0);
+    uvs.setXY(2, 0.0, 1.0);
+    uvs.setXY(3, 1.0, 1.0);
+    geometry.setAttribute("uv", uvs);
+    geometry.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 2, 1, 2, 3, 1]), 1));
+
+    const pindices = new Float32Array(activeCount);
+    const angles = new Float32Array(activeCount);
+    const meta = new Float32Array(activeCount * 4);
+    for (let i = 0; i < activeCount; i++) {
+      pindices[i] = i;
+      angles[i] = ((labData.seeds[i] * 7.13 + (i % 97) * 0.031) % 1) * Math.PI * 2;
+      meta[i * 4] = labData.labSize[i];
+      meta[i * 4 + 1] = textData.textSize[i];
+      meta[i * 4 + 2] = labData.seeds[i];
+      meta[i * 4 + 3] = labData.ambientWeight[i];
+    }
+
+    geometry.setAttribute("pindex", new THREE.InstancedBufferAttribute(pindices, 1));
+    geometry.setAttribute("angle", new THREE.InstancedBufferAttribute(angles, 1));
+    const labPosAttr = new THREE.InstancedBufferAttribute(labData.labPos, 3);
+    const labColAttr = new THREE.InstancedBufferAttribute(labData.labColor, 3);
+    geometry.setAttribute("aLabPos", labPosAttr);
+    geometry.setAttribute("aLabColor", labColAttr);
+
+    const textPosAttr = new THREE.InstancedBufferAttribute(textData.textPos, 3);
+    const textColAttr = new THREE.InstancedBufferAttribute(textData.textColor, 3);
+    const metaAttr = new THREE.InstancedBufferAttribute(meta, 4);
+    geometry.setAttribute("aTextPos", textPosAttr);
+    geometry.setAttribute("aTextColor", textColAttr);
+    geometry.setAttribute("aMeta", metaAttr);
+    geometry.instanceCount = activeCount;
+
+    const touch = new TouchTexture(touchRadius);
+
+    const uniforms: Record<string, THREE.IUniform> = {
+      uTime: { value: 0 },
+      uProgress: { value: progressRef ? progressRef.current : 0 },
+      uSize: { value: size },
+      uLabScale: { value: 120 },
+      uLabOffset: { value: new THREE.Vector2(80, 10) },
+      uTextScaleX: { value: 240 },
+      uTextScaleY: { value: 70 },
+      uFullHalfSize: { value: new THREE.Vector2(300, 165) },
+      uVisHeight: { value: 320 },
+      uShimmer: { value: 1.0 },
+      uTouch: { value: touch.texture },
+    };
+
+    const material = new THREE.RawShaderMaterial({
+      uniforms,
+      vertexShader: VERT_MORPH,
+      fragmentShader: FRAG_MORPH,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+
+    const applyTargetDataset = (nextData: TextDataset) => {
+      textData = nextData;
+      textPosAttr.set(textData.textPos);
+      textPosAttr.needsUpdate = true;
+      textColAttr.set(textData.textColor);
+      textColAttr.needsUpdate = true;
+      for (let i = 0; i < activeCount; i++) {
+        meta[i * 4 + 1] = textData.textSize[i];
+      }
+      metaAttr.needsUpdate = true;
+    };
+
+    const applyRightOpDataset = (nextLab: LabDataset) => {
+      labData = nextLab;
+      labPosAttr.set(labData.labPos);
+      labPosAttr.needsUpdate = true;
+      labColAttr.set(labData.labColor);
+      labColAttr.needsUpdate = true;
+      for (let i = 0; i < activeCount; i++) {
+        meta[i * 4] = labData.labSize[i];
+        meta[i * 4 + 3] = labData.ambientWeight[i];
+      }
+      metaAttr.needsUpdate = true;
+    };
+
+    const logoLoader = new Image();
+    logoLoader.crossOrigin = "anonymous";
+    logoLoader.onload = () => {
+      if (disposed) return;
+      loadedLogoImg = logoLoader;
+      applyRightOpDataset(buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg));
+      applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
+      updateStageMetrics();
+    };
+    logoLoader.src = "/images/oprl-logo.png";
+
+    const updateStageMetrics = () => {
+      view = getSize();
+      camera.aspect = view.width / view.height;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(view.width, view.height);
+
+      const visH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5) * camera.position.z;
+      const visW = visH * camera.aspect;
+      uniforms.uVisHeight.value = visH;
+      (uniforms.uFullHalfSize.value as THREE.Vector2).set(visW * 0.50, visH * 0.52);
+
+      const wantStacked = isNarrow();
+      if (wantStacked !== stackedMode) {
+        stackedMode = wantStacked;
+        applyRightOpDataset(buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg));
+        applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
+      }
+
+      if (view.width < 900) {
+        uniforms.uLabScale.value = Math.min(visW * 0.40, visH * 0.44);
+        (uniforms.uLabOffset.value as THREE.Vector2).set(0, 0);
+      } else {
+        uniforms.uLabScale.value = Math.min(visW * 0.23, visH * 0.42);
+        (uniforms.uLabOffset.value as THREE.Vector2).set(visW * 0.21, visH * 0.14);
+      }
+
+      const halfY = Math.min(visH * 0.44, (visW * 0.44) / textData.canvasAspect);
+      uniforms.uTextScaleY.value = halfY;
+      uniforms.uTextScaleX.value = halfY * textData.canvasAspect;
+    };
+
+    updateStageMetrics();
+
+    const resizeObserver = new ResizeObserver(updateStageMetrics);
+    resizeObserver.observe(container);
+    window.addEventListener("resize", updateStageMetrics);
+
+    // Track pointer globally so links & cards beneath stay clickable while particles react
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      if (
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom
+      ) {
+        const uvx = (e.clientX - rect.left) / rect.width;
+        const uvy = 1 - (e.clientY - rect.top) / rect.height;
+        touch.addTouch(uvx, uvy);
+      }
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+
+    const clock = new THREE.Clock(true);
+    let smoothProgress = progressRef ? progressRef.current : 0;
+    let isInViewport = true;
+
+    const renderFrame = () => {
+      if (disposed) return;
+      const delta = Math.min(clock.getDelta(), 0.05);
+      uniforms.uTime.value += delta;
+
+      const targetP = progressRef ? progressRef.current : 0;
+      smoothProgress += (targetP - smoothProgress) * Math.min(1, delta * 8.5 + 0.08);
+      if (Math.abs(targetP - smoothProgress) < 0.0005) smoothProgress = targetP;
+      uniforms.uProgress.value = smoothProgress;
+
+      touch.update();
+      renderer.render(scene, camera);
+    };
+
+    const updateLoop = () => {
+      renderer.setAnimationLoop(
+        !disposed && isInViewport && !document.hidden ? renderFrame : null,
+      );
+    };
+
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        isInViewport = entry.isIntersecting;
+        updateLoop();
+      },
+      { rootMargin: "200px" },
+    );
+    const onVisibilityChange = () => updateLoop();
+    visibilityObserver.observe(container);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    updateLoop();
+
+    return () => {
+      disposed = true;
+      renderer.setAnimationLoop(null);
+      visibilityObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("resize", updateStageMetrics);
+      resizeObserver.disconnect();
+      geometry.dispose();
+      material.dispose();
+      touch.texture.dispose();
+      renderer.dispose();
+    };
+  }, [isMorphMode, particleCount, reducedMotion, size, touchRadius, progressRef]);
+
+  // ── Mode B: Original VengeanceUI Image Particle Field ─────────────────────
+  useEffect(() => {
+    if (isMorphMode) return;
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !canvas || !effectiveSrc) return;
+
+    let disposed = false;
+    const getSize = () => ({
+      width: container.clientWidth || 1,
+      height: container.clientHeight || 1,
+    });
+    let view = getSize();
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, view.width / view.height, 1, 10000);
+    camera.position.z = 300;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(view.width, view.height);
+    renderer.setClearColor(0x000000, 0);
+
+    let fovHeight = 2 * Math.tan((camera.fov * Math.PI) / 180 / 2) * camera.position.z;
+
+    const clock = new THREE.Clock(true);
+    const container3D = new THREE.Object3D();
+    scene.add(container3D);
+
+    const raycaster = new THREE.Raycaster();
+    const mouseNDC = new THREE.Vector2();
+    let rect = canvas.getBoundingClientRect();
+
+    let object3D: THREE.Mesh | null = null;
+    let hitArea: THREE.Mesh | null = null;
+    let touch: TouchTexture | null = null;
+    let uniforms: Record<string, THREE.IUniform> | null = null;
+    let imgWidth = 0;
+    let imgHeight = 0;
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!hitArea || !touch) return;
+      mouseNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouseNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouseNDC, camera);
+      const hits = raycaster.intersectObject(hitArea);
+      if (hits.length > 0 && hits[0].uv) touch.addTouch(hits[0].uv.x, hits[0].uv.y);
+    };
+    canvas.addEventListener("pointermove", onPointerMove);
+
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+    loader.load(effectiveSrc, (texture) => {
+      if (disposed) {
+        texture.dispose();
+        return;
+      }
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+
+      const image = texture.image as HTMLImageElement;
+
+      const longest = Math.max(image.width, image.height);
+      const scaleDown = longest > maxDimension ? maxDimension / longest : 1;
+      imgWidth = Math.max(1, Math.round(image.width * scaleDown));
+      imgHeight = Math.max(1, Math.round(image.height * scaleDown));
+      const numPoints = imgWidth * imgHeight;
+
+      const readCanvas = document.createElement("canvas");
+      readCanvas.width = imgWidth;
+      readCanvas.height = imgHeight;
+      const rctx = readCanvas.getContext("2d")!;
+      rctx.scale(1, -1);
+      rctx.drawImage(image, 0, 0, imgWidth, imgHeight * -1);
+      const colors = Float32Array.from(rctx.getImageData(0, 0, imgWidth, imgHeight).data);
+
+      let numVisible = 0;
+      for (let i = 0; i < numPoints; i++) {
+        if (colors[i * 4] > threshold) numVisible++;
+      }
+
+      uniforms = {
+        uTime: { value: 0 },
+        uRandom: { value: 1.0 },
+        uDepth: { value: 2.0 },
+        uSize: { value: 0.0 },
+        uTextureSize: { value: new THREE.Vector2(imgWidth, imgHeight) },
+        uTexture: { value: texture },
+        uTouch: { value: null },
+        uColor: { value: new THREE.Color(color) },
+      };
+
+      const material = new THREE.RawShaderMaterial({
+        uniforms,
+        vertexShader: VERT_IMAGE,
+        fragmentShader: FRAG_IMAGE,
+        depthTest: false,
+        transparent: true,
+      });
+
+      const geometry = new THREE.InstancedBufferGeometry();
+
+      const positions = new THREE.BufferAttribute(new Float32Array(4 * 3), 3);
+      positions.setXYZ(0, -0.5, 0.5, 0.0);
+      positions.setXYZ(1, 0.5, 0.5, 0.0);
+      positions.setXYZ(2, -0.5, -0.5, 0.0);
+      positions.setXYZ(3, 0.5, -0.5, 0.0);
+      geometry.setAttribute("position", positions);
+
+      const uvs = new THREE.BufferAttribute(new Float32Array(4 * 2), 2);
+      uvs.setXY(0, 0.0, 0.0);
+      uvs.setXY(1, 1.0, 0.0);
+      uvs.setXY(2, 0.0, 1.0);
+      uvs.setXY(3, 1.0, 1.0);
+      geometry.setAttribute("uv", uvs);
+
+      geometry.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 2, 1, 2, 3, 1]), 1));
+
+      const indices = new Uint16Array(numVisible);
+      const offsets = new Float32Array(numVisible * 3);
+      const angles = new Float32Array(numVisible);
+      for (let i = 0, j = 0; i < numPoints; i++) {
+        if (colors[i * 4] <= threshold) continue;
+        offsets[j * 3 + 0] = i % imgWidth;
+        offsets[j * 3 + 1] = Math.floor(i / imgWidth);
+        indices[j] = i;
+        angles[j] = Math.random() * Math.PI;
+        j++;
+      }
+      geometry.setAttribute("pindex", new THREE.InstancedBufferAttribute(indices, 1, false));
+      geometry.setAttribute("offset", new THREE.InstancedBufferAttribute(offsets, 3, false));
+      geometry.setAttribute("angle", new THREE.InstancedBufferAttribute(angles, 1, false));
+
+      object3D = new THREE.Mesh(geometry, material);
+      container3D.add(object3D);
+
+      const hitGeo = new THREE.PlaneGeometry(imgWidth, imgHeight, 1, 1);
+      const hitMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, depthTest: false });
+      hitMat.visible = false;
+      hitArea = new THREE.Mesh(hitGeo, hitMat);
+      container3D.add(hitArea);
+
+      touch = new TouchTexture(touchRadius);
+      uniforms.uTouch.value = touch.texture;
+
+      applyScale();
+
+      gsap.fromTo(uniforms.uSize, { value: 0.5 }, { value: size, duration: 1.0 });
+      gsap.to(uniforms.uRandom, { value: randomness, duration: 1.0 });
+      gsap.fromTo(uniforms.uDepth, { value: 40.0 }, { value: depth, duration: 1.5 });
+    });
+
+    const applyScale = () => {
+      if (!object3D || !hitArea || !imgHeight) return;
+      const scale = fovHeight / imgHeight;
+      object3D.scale.set(scale, scale, 1);
+      hitArea.scale.set(scale, scale, 1);
+    };
+
+    const applySize = () => {
+      view = getSize();
+      camera.aspect = view.width / view.height;
+      camera.updateProjectionMatrix();
+      fovHeight = 2 * Math.tan((camera.fov * Math.PI) / 180 / 2) * camera.position.z;
+      renderer.setSize(view.width, view.height);
+      rect = canvas.getBoundingClientRect();
+      applyScale();
+    };
+    const resizeObserver = new ResizeObserver(applySize);
+    resizeObserver.observe(container);
+    window.addEventListener("resize", applySize);
+
+    let isInViewport = true;
+    let lastRender = 0;
+    const frameInterval = 1000 / 30;
+    const renderFrame = (timestamp: number) => {
+      if (timestamp - lastRender < frameInterval) return;
+      lastRender = timestamp;
+      const delta = Math.min(clock.getDelta(), 0.05);
+      if (touch) touch.update();
+      if (uniforms) uniforms.uTime.value += delta;
+      renderer.render(scene, camera);
+    };
+
+    const updateAnimationLoop = () => {
+      renderer.setAnimationLoop(
+        !disposed && isInViewport && !document.hidden ? renderFrame : null,
+      );
+    };
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        isInViewport = entry.isIntersecting;
+        updateAnimationLoop();
+      },
+      { rootMargin: "160px" },
+    );
+    const onVisibilityChange = () => updateAnimationLoop();
+    visibilityObserver.observe(container);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    updateAnimationLoop();
+
+    return () => {
+      disposed = true;
+      renderer.setAnimationLoop(null);
+      visibilityObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("resize", applySize);
+      resizeObserver.disconnect();
+      if (uniforms) gsap.killTweensOf([uniforms.uSize, uniforms.uRandom, uniforms.uDepth]);
+      if (object3D) {
+        object3D.geometry.dispose();
+        (object3D.material as THREE.Material).dispose();
+      }
+      if (hitArea) {
+        hitArea.geometry.dispose();
+        (hitArea.material as THREE.Material).dispose();
+      }
+      if (touch) touch.texture.dispose();
+      renderer.dispose();
+    };
+  }, [isMorphMode, effectiveSrc, color, size, randomness, depth, touchRadius, threshold, maxDimension]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn(
+        "relative h-full w-full",
+        isMorphMode ? "overflow-visible" : "overflow-hidden",
+        className,
+      )}
+      style={{ background }}
+    >
+      <canvas ref={canvasRef} className={cn("block h-full w-full", isMorphMode && "why-particle-canvas")} />
+
+      {isMorphMode && reducedMotion && (
+        <div className="why-particle-reduced-caption" aria-hidden="true">
+          <strong>Welcome to OPRL</strong>
+        </div>
+      )}
+
+      {showUpload && (
+        <>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              handleFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="group absolute right-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-medium text-white/60 backdrop-blur-sm transition-all duration-200 hover:border-white/20 hover:bg-white/10 hover:text-white/90"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            {uploadLabel}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default InteractiveParticles;

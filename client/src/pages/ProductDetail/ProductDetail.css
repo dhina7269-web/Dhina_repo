@@ -43,15 +43,16 @@
   .related { position: static; }
 }
 @media (max-width: 640px) {
-  .breadcrumbs { padding: 14px 0; font-size: 12px; gap: 5px; }
-  .detail-layout { padding: 14px; gap: 18px; }
-  .detail-main-image { height: min(80vw, 330px); }
-  .detail-info h1 { font-size: 24px; }
-  .detail-actions .button { flex: 1 1 100%; }
-  .detail-content { padding-bottom: 52px; }
-  .detail-main { padding: 16px; }
+  .breadcrumbs { padding: 12px 0; font-size: 12px; gap: 5px; }
+  .detail-layout { padding: 12px; gap: 16px; }
+  .detail-main-image { height: min(75vw, 300px); }
+  .detail-info h1 { font-size: 22px; }
+  .detail-actions .button { flex: 1 1 100%; min-height: 48px; }
+  .detail-content { padding-bottom: 48px; }
+  .detail-main { padding: 14px; }
   .spec-table { font-size: 13px; }
-  .spec-table th, .spec-table td { padding: 9px 11px; }
+  .spec-table th, .spec-table td { padding: 10px 12px; }
+  .detail-actions { gap: 8px; }
 }
 @media (max-width: 640px) {
   .detail-main-image { height: min(72vw, 290px); }

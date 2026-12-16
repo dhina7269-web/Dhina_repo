@@ -144,8 +144,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border-radius: 10px;
     border: 1px solid transparent;
@@ -179,7 +179,7 @@
   .nav-links.shown > a {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: 48px;
     padding: 8px 6px;
     font-size: 15px;
     border-radius: 8px;
@@ -197,7 +197,7 @@
   .nav-links.shown .nav-extra a {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: 48px;
     padding: 8px 6px;
     font-size: 14.5px;
     color: #334155;
@@ -209,7 +209,7 @@
     width: 100%;
     justify-content: center;
     margin-top: 10px;
-    min-height: 44px;
+    min-height: 48px;
   }
 
   .mobile-search-bar {
@@ -242,7 +242,7 @@
   .mobile-search-form input {
     flex: 1;
     min-width: 0;
-    height: 42px;
+    height: 44px;
     padding: 0 14px;
     border-radius: 10px;
     border: 1px solid #cbd5e1;
@@ -257,7 +257,7 @@
   }
 
   .mobile-search-form button[type="submit"] {
-    height: 42px;
+    height: 44px;
     padding: 0 14px;
     border-radius: 10px;
     flex-shrink: 0;
@@ -267,8 +267,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
     border-radius: 10px;
     border: 1px solid #d5dde7;
     background: #f8fafc;

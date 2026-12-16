@@ -87,12 +87,20 @@ export function ProductsPage({
         body={
           cat
             ? cats.find(c => c.name === cat)?.items[0]?.categoryDescription ||
-              "Browse products in this category."
+            "Browse products in this category."
             : "Search the product range by name, category, catalogue number or brand."
         }
-        banner={{
-          file: cat ? "/images/category-hero.webp" : "/images/products-hero.webp",
-        }}
+        banner={
+          cat
+            ? { file: "/images/category-hero.webp" }
+            : {
+                file: "/images/products-hero.webp",
+                ready: true,
+                tone: "dark",
+                position: "68% 48%",
+                mobilePosition: "58% 48%",
+              }
+        }
       />
       <section className="wrap catalog-layout">
         <aside className={filtersOpen ? "filters open" : "filters"}>

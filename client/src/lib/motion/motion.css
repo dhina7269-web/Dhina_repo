@@ -1045,109 +1045,90 @@ html body .why-section {
 
 @media (prefers-reduced-motion: reduce) {
 
-  .why-expand-stage>.why-section {
+  .why-cat-stack>.stack-card,
+  .why-cat-stack>.home-categories-section {
     position: relative;
     top: auto;
   }
 
-  .why-expand-runway,
-  .why-expand-media {
+  .stack-card-dim,
+  .m-stack-dim {
     display: none !important;
   }
 
-  .why-cat-stack .home-pin {
+  @media (max-width: 640px) {
+    html.js-motion body main .why-cat-stack :is(.why-intro-card, .why-particle-stage, .why-list-card, .video-stack-panel) {
+      position: relative !important;
+      top: auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin-bottom: 14px !important;
+      transform: none !important;
+      opacity: 1 !important;
+    }
+  }
+
+  .steps-pin-stage>.steps-pin-frame,
+  .steps-pin-stage>.steps-section {
     position: relative;
     top: auto;
   }
 
-  .why-cat-stack .why-dim {
-    display: none;
+  .steps-pin-runway {
+    display: none !important;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
 
-  /* Why OPRL scroll expansion stage: pins Why OPRL while card details fade out
-     and the lab showcase photo expands to fill the entire card before the video enters.
-     The runway is a sibling spacer div (not padding-bottom on .why-expand-stage,
-     because CSS sticky constrains against the container's content box). */
-  html.js-motion body .why-expand-stage {
-    position: relative;
-    display: flow-root;
-    overflow: visible;
-  }
-
-  html.js-motion body .why-expand-stage > .why-expand-runway {
-    height: var(--why-expand-runway, 0px);
-    pointer-events: none;
-  }
-
-  html.js-motion body .why-expand-stage>.why-section {
-    position: sticky;
-    top: var(--why-stage-top, 88px);
-    z-index: 1;
-  }
-
-  html.js-motion body .why-panel>.why-expand-media {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    border-radius: inherit;
-    overflow: hidden;
-    pointer-events: none;
-    opacity: 0;
-  }
-
-  html.js-motion body .why-panel>.why-expand-media>img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transform-origin: center center;
-    transform: scale(1.06);
-  }
-
-  html.js-motion body .why-panel .panel-head,
-  html.js-motion body .why-panel .why-list {
-    transform-origin: center top;
-  }
-
-  html.js-motion body .why-panel.is-why-expanded .panel-head {
-    pointer-events: none;
-  }
-
-  /* After-Why video (.home-pin) and Browse by category share .why-cat-stack,
-     so the pin ends cleanly once Categories has slid over (no blank scroll space). */
+  /* Two-card sticky stack (Why OPRL + Video) sharing .why-cat-stack with Browse by category,
+     so Card 1 pins, Card 2 stacks cleanly over Card 1, then Categories slides over both cards. */
   html.js-motion body .why-cat-stack {
     position: relative;
     display: flow-root;
+    padding-top: clamp(20px, 3vw, 38px);
   }
 
-  /* The whole first screen pins as one frame, bottom-aligned: it stops the moment
-     Why OPRL is fully visible, with the hero and facts still above it, and nothing
-     inside it moves while it is pinned. --why-sticky-top is set by useHomeScrollEffects
-     (screen height - frame height - a small gap, so it is negative). */
-  html.js-motion body .why-cat-stack>.home-pin {
+  html.js-motion body .why-cat-stack>.stack-card {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  html.js-motion body .why-cat-stack>.stack-card-why {
     position: sticky;
-    top: var(--why-sticky-top, 0px);
+    top: var(--stack-why-top, 88px);
     z-index: 1;
-    isolation: isolate;
+    margin: 0 !important;
   }
 
-  /* Soft shade over the pinned frame that deepens as the sheet covers it */
-  html.js-motion body .home-pin>.why-dim {
+  html.js-motion body .why-cat-stack>.stack-card-video {
+    position: sticky;
+    top: var(--stack-video-top, 110px);
+    z-index: 2;
+    margin: var(--stack-video-runway, clamp(32px, 6svh, 55px)) 0 0 !important;
+  }
+
+  html.js-motion body .why-cat-stack .why-panel,
+  html.js-motion body .why-cat-stack .video-stack-panel {
+    position: relative;
+    transform-origin: center top;
+  }
+
+  html.js-motion body .why-cat-stack .stack-card-dim {
     position: absolute;
     inset: 0;
-    z-index: 50;
+    z-index: 30;
     pointer-events: none;
-    background: rgba(7, 20, 38, 0.34);
+    border-radius: inherit;
+    background: rgba(6, 18, 36, 0.42);
     opacity: 0;
   }
 
-  /* Browse by category slides over the pinned Why OPRL card as a solid sheet */
+  /* Browse by category slides over the stacked Why OPRL + Video cards as a solid sheet */
   html.js-motion body .why-cat-stack>.home-categories-section.home-categories-section {
     position: relative;
-    z-index: 2;
+    z-index: 3;
     isolation: isolate;
     background: linear-gradient(175deg, rgba(244, 249, 255, .94) 0%, rgba(226, 240, 253, .92) 100%) !important;
     -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
@@ -1155,23 +1136,103 @@ html body .why-section {
     border-top: 1px solid rgba(255, 255, 255, .98) !important;
     border-radius: 0 !important;
     /* straight edges, full width */
-    /* Hold: once Why OPRL is pinned and fully in view, it stays like that for
-       this much more scrolling before the sheet reaches it and starts to cover. */
-    margin-top: 30svh;
+    margin-top: 26svh;
     box-shadow: 0 -20px 46px -14px rgba(9, 28, 52, 0.20) !important;
     overflow-x: clip;
   }
 
   @media (max-width: 640px) {
+    html.js-motion body main .why-cat-stack {
+      padding-top: 24px;
+    }
+
+    html.js-motion body main .why-cat-stack .m-stack-dim {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+      border-radius: inherit;
+      background: rgba(6, 18, 36, 0.34);
+      opacity: 0;
+    }
+
+    html.js-motion body main .why-cat-stack .why-intro-card {
+      top: var(--m-stack-top-0, 116px);
+      z-index: 1;
+      margin-top: 0;
+    }
+
+    html.js-motion body main .why-cat-stack .why-particle-stage {
+      top: var(--m-stack-top-1, 132px);
+      z-index: 2;
+      margin-top: 20px;
+      overflow: visible !important;
+      border-radius: 0 !important;
+    }
+
+    html.js-motion body main .why-cat-stack .why-list-card {
+      top: var(--m-stack-top-2, 148px);
+      z-index: 3;
+      margin-top: 20px;
+    }
+
+    html.js-motion body main .why-cat-stack .video-stack-panel {
+      top: var(--m-stack-top-3, 164px);
+      z-index: 4;
+      margin-top: 20px;
+    }
+
+    html.js-motion body main .why-cat-stack :is(.why-intro-card .panel-head, .why-list-card .why-list > div) {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+    }
+
     html.js-motion body .why-cat-stack>.home-categories-section.home-categories-section {
-      margin-top: 22svh;
+      z-index: 5;
+      margin-top: 28px;
       box-shadow: 0 -14px 34px -10px rgba(9, 28, 52, 0.18) !important;
     }
   }
 
-  /* Four Steps ("A clearer way to source"): single central circle splitting out, then line draws */
-  html.js-motion body main>section.steps-section.steps-section {
+  /* Four Steps ("A clearer way to source"): pins the combined Browse-bottom +
+     Steps frame at the exact composition where Categories ends above Steps,
+     keeping both fixed in place until all 4 circles finish their animations. */
+  html.js-motion body .steps-pin-stage {
+    position: relative;
+    display: flow-root;
+    overflow: visible;
+    margin: 0 0 28px;
+  }
+
+  @media (max-width: 720px) {
+    html.js-motion body .steps-pin-stage {
+      margin: 0 0 18px;
+    }
+  }
+
+  html.js-motion body .steps-pin-stage>.steps-pin-runway {
+    height: var(--steps-pin-runway, 0px);
+    pointer-events: none;
+  }
+
+  html.js-motion body .steps-pin-stage>.steps-pin-frame {
+    position: sticky;
+    top: var(--steps-frame-top, -1500px);
+    z-index: 2;
+  }
+
+  html.js-motion body main .steps-pin-frame>.steps-section.steps-section {
+    margin-top: 28px !important;
+    margin-bottom: 0 !important;
     overflow: visible !important;
+  }
+
+  @media (max-width: 720px) {
+    html.js-motion body main .steps-pin-frame>.steps-section.steps-section {
+      margin-top: 18px !important;
+    }
   }
 
   html.js-motion.has-scroll-steps .steps-section .steps-grid {
@@ -1197,7 +1258,7 @@ html body .why-section {
   html.js-motion.has-scroll-steps .steps-section .step .step-circle {
     transform-origin: center center;
     animation: none !important;
-    transition: none !important;
+    transition: opacity 280ms var(--ease-out) !important;
   }
 
   /* Suppress stacked shadows while merged; keep transition: none so settle never animates blur paints */
@@ -1209,58 +1270,30 @@ html body .why-section {
     opacity: 0 !important;
   }
 
-  @media (min-width: 1081px) {
-    html.js-motion.has-scroll-steps .steps-section .steps-line {
-      transition: none !important;
-      transition-delay: 0ms !important;
-    }
-
-    html.js-motion.has-scroll-steps .steps-section .step>span {
-      transition: opacity var(--dur-base) var(--ease-out);
-      transition-delay: 0ms !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:not(.is-step-reached)>span {
-      opacity: 0.3 !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached>span {
-      opacity: 1 !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
-    }
+  html.js-motion.has-scroll-steps .steps-section .steps-line {
+    transition: none !important;
+    transition-delay: 0ms !important;
   }
 
-  @media (max-width: 1080px) {
-    html.js-motion.has-scroll-steps .steps-section .step>span {
-      transition: opacity var(--dur-base) var(--ease-out);
-      transition-delay: 0ms !important;
-    }
+  html.js-motion.has-scroll-steps .steps-section .step>span {
+    transition: opacity var(--dur-base) var(--ease-out);
+    transition-delay: 0ms !important;
+  }
 
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step>span {
-      opacity: 1 !important;
-    }
+  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:not(.is-step-reached)>span {
+    opacity: 0.3 !important;
+  }
 
-    html.js-motion.has-scroll-steps:not(.has-steps-settled) .steps-section .step-circle {
-      animation: none !important;
-    }
+  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:not(.is-step-reached) .step-circle {
+    opacity: 0.56 !important;
+  }
 
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(1) .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 0ms 1 both !important;
-    }
+  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached>span {
+    opacity: 1 !important;
+  }
 
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(2) .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 120ms 1 both !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(3) .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 240ms 1 both !important;
-    }
-
-    html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:nth-child(4) .step-circle {
-      animation: m-step-pop 240ms var(--ease-spring) 360ms 1 both !important;
-    }
+  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached .step-circle {
+    opacity: 1 !important;
+    animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
   }
 }

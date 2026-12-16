@@ -10,7 +10,13 @@ import "./PageIntro.css";
  * banner shows a placeholder frame naming that file; set `ready` once the
  * photo is in place and it is shown behind the heading.
  */
-export type PageBanner = { file: string; ready?: boolean };
+export type PageBanner = {
+  file: string;
+  ready?: boolean;
+  tone?: "light" | "dark";
+  position?: string;
+  mobilePosition?: string;
+};
 
 export function PageIntro({
   eyebrow,
@@ -26,14 +32,30 @@ export function PageIntro({
   banner?: PageBanner;
 }) {
   return (
-    <section className={`page-intro wrap${banner ? " has-banner" : ""}`}>
+    <section
+      className={`page-intro wrap${banner ? " has-banner" : ""}${banner?.ready ? " has-filled-banner" : ""}`}
+      data-tone={banner?.ready ? banner.tone || "light" : undefined}
+    >
       {banner ? (
         banner.ready ? (
           <div
             className="page-banner is-filled"
-            style={{ "--banner-img": `url("${banner.file}")` } as React.CSSProperties}
+            style={
+              {
+                "--banner-pos": banner.position || "66% 48%",
+                "--banner-pos-mobile": banner.mobilePosition || "72% 56%",
+              } as React.CSSProperties
+            }
             aria-hidden="true"
-          />
+          >
+            <img
+              className="page-banner-img"
+              src={banner.file}
+              alt=""
+              decoding="async"
+              fetchPriority="high"
+            />
+          </div>
         ) : (
           <div className="page-banner is-placeholder" aria-hidden="true">
             <div className="page-banner-label">

@@ -21,10 +21,10 @@
   .profile-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .about-lead img { height: 240px; }
-  .profile-grid > div { grid-template-columns: 1fr; gap: 2px; }
-  .facility-gallery img { height: 190px; }
-  .facility-gallery img + img { margin-top: 28px; }
+  .about-lead img { height: 220px; }
+  .profile-grid > div { grid-template-columns: 1fr; gap: 2px; padding: 10px 14px; }
+  .facility-gallery img { height: 180px; }
+  .facility-gallery img + img { margin-top: 24px; }
 }
 /* ---------- About: original sections, photos with their original captions ---------- */
 .about-photo { margin: 0; }

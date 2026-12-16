@@ -19,14 +19,15 @@ import "./HomeIntro.css";
  *          until the hero fills the entire screen and plays its headline entrance.
  *
  * Click, tap, any key (except Tab), wheel, or the Skip button ends it at once.
- * Letters & emblem are inline SVG geometry (zero font wait, sharp at any zoom).
+ * Letters (Bodoni Moda outlines) & emblem are inline SVG geometry (zero font wait, sharp at any zoom).
  */
 
-const WORD_W = 338;
+const WORD_W = 399.27;
 const WORD_H = 100;
 
-// Optical architectural proportions (~11.6% vertical stem weight, ~10.4% horizontal
-// shoulders, super-elliptical O overshoot, balanced P/R bowls, clean tapered R leg).
+// Letter outlines from Bodoni Moda (weight 500, SIL Open Font License), scaled
+// to a 100-unit cap height. Inlined so there is no font download and the
+// letters stay sharp at any zoom.
 const WORDMARK_GLYPHS: Array<{
   x: number;
   w: number;
@@ -34,39 +35,37 @@ const WORDMARK_GLYPHS: Array<{
   evenOdd?: boolean;
 }> = [
   {
+    // O
     x: 0,
-    w: 78,
-    evenOdd: true,
-    path:
-      "M39 -1.5C61.62 -1.5 78 20.13 78 50C78 79.87 61.62 101.5 39 101.5C16.38 101.5 0 79.87 0 50C0 20.13 16.38 -1.5 39 -1.5Z" +
-      "M39 9C23.77 9 11.8 27.04 11.8 50C11.8 72.96 23.77 91 39 91C54.23 91 66.2 72.96 66.2 50C66.2 27.04 54.23 9 39 9Z",
+    w: 86.73,
+    path: "M43.4 101.33L43.4 101.33Q33.13 101.33 25.07 97.4Q17 93.47 11.4 86.4Q5.8 79.33 2.9 70.03Q0 60.73 0 50L0 50Q0 39.27 3.07 29.97Q6.13 20.67 11.87 13.6Q17.6 6.53 25.6 2.6Q33.6 -1.33 43.4 -1.33L43.4 -1.33Q53.2 -1.33 61.17 2.6Q69.13 6.53 74.87 13.6Q80.6 20.67 83.67 29.97Q86.73 39.27 86.73 50L86.73 50Q86.73 60.73 83.83 70.03Q80.93 79.33 75.37 86.4Q69.8 93.47 61.73 97.4Q53.67 101.33 43.4 101.33ZM43.4 98.93L43.4 98.93Q51.6 98.93 56.7 94.9Q61.8 90.87 64.53 83.93Q67.27 77 68.23 68.2Q69.2 59.4 69.2 50L69.2 50Q69.2 40.6 68.03 31.8Q66.87 23 64.03 16.07Q61.2 9.13 56.17 5.1Q51.13 1.07 43.4 1.07L43.4 1.07Q35.67 1.07 30.63 5.1Q25.6 9.13 22.73 16.07Q19.87 23 18.67 31.8Q17.47 40.6 17.47 50L17.47 50Q17.47 59.4 18.5 68.2Q19.53 77 22.23 83.93Q24.93 90.87 30.07 94.9Q35.2 98.93 43.4 98.93Z",
   },
   {
-    x: 104,
-    w: 64,
-    evenOdd: true,
-    path:
-      "M0 0H32C53 0 63 10.5 63 28.5C63 46.5 53 57 32 57H11.6V100H0Z" +
-      "M11.6 10.2V46.8H31.5C45 46.8 51.2 40 51.2 28.5C51.2 17 45 10.2 31.5 10.2Z",
+    // P
+    x: 110.73,
+    w: 76.47,
+    path: "M0 0L41.27 0Q53.47 0 61.23 3.57Q69 7.13 72.73 13.6Q76.47 20.07 76.47 28.73L76.47 28.73Q76.47 37.4 72.73 43.67Q69 49.93 61.23 53.33Q53.47 56.73 41.27 56.73L41.27 56.73L27 56.73L27 97.4L38.93 97.4L38.93 100L0 100L0 97.4L12.07 97.4L12.07 2.6L0 2.6L0 0ZM27 2.6L27 54.13L40.47 54.13Q45.13 54.13 48.67 51.87Q52.2 49.6 54.63 45.87Q57.07 42.13 58.3 37.67Q59.53 33.2 59.53 28.73L59.53 28.73Q59.53 24.27 58.3 19.67Q57.07 15.07 54.63 11.2Q52.2 7.33 48.67 4.97Q45.13 2.6 40.47 2.6L40.47 2.6L27 2.6Z",
   },
   {
-    x: 192,
-    w: 68,
-    evenOdd: true,
-    path:
-      "M0 0H32C52.5 0 62 10.2 62 27.2C62 41 54.5 50.5 42.2 53.5L67 100H54L30.8 55.2H11.6V100H0Z" +
-      "M11.6 10.2V44.6H31.5C44.5 44.6 50.4 37.6 50.4 27.2C50.4 16.8 44.5 10.2 31.5 10.2Z",
+    // R
+    x: 211.2,
+    w: 90.6,
+    path: "M43.6 100L0 100L0 97.4L14.33 97.4L14.33 2.6L0 2.6L0 0L44.8 0Q55.13 0 62.9 2.73Q70.67 5.47 74.97 11.1Q79.27 16.73 79.27 25.4Q79.27 34.07 75.23 39.4Q71.2 44.73 63.53 47.13L63.53 47.13Q58.27 48.8 51.53 49.33L51.53 49.33Q58.73 49.73 63.33 51.87L63.33 51.87Q68.87 54.47 71.67 58.8Q74.47 63.13 75.43 68.3Q76.4 73.47 76.47 78.6Q76.53 83.73 76.77 88.07Q77 92.4 78.23 95Q79.47 97.6 82.87 97.6L82.87 97.6Q85 97.6 86.67 97.17Q88.33 96.73 89.67 96.07L89.67 96.07L90.6 98.53Q89 99.4 85.47 100.07Q81.93 100.73 77.47 100.73L77.47 100.73Q71.4 100.73 67.97 98.63Q64.53 96.53 62.97 92.97Q61.4 89.4 61 84.93Q60.6 80.47 60.53 75.73Q60.47 71 60.03 66.53Q59.6 62.07 58.03 58.5Q56.47 54.93 53 52.8Q49.53 50.67 43.4 50.67L43.4 50.67L29.27 50.67L29.27 97.4L43.6 97.4L43.6 100ZM29.27 2.6L29.27 48.07L43.87 48.07Q50.27 48.07 54.7 45.5Q59.13 42.93 61.43 37.9Q63.73 32.87 63.73 25.4Q63.73 17.93 61.43 12.87Q59.13 7.8 54.7 5.2Q50.27 2.6 43.87 2.6L43.87 2.6L29.27 2.6Z",
   },
   {
-    x: 284,
-    w: 54,
-    path: "M0 0H11.6V89.5H54V100H0Z",
+    // L
+    x: 325.8,
+    w: 73.47,
+    path: "M73.47 100L0 100L0 97.4L12.07 97.4L12.07 2.6L0 2.6L0 0L38.93 0L38.93 2.6L27 2.6L27 97.4L45.47 97.4Q53.2 97.4 58.07 95.5Q62.93 93.6 65.63 90.03Q68.33 86.47 69.47 81.4Q70.6 76.33 70.8 70L70.8 70L73.47 70L73.47 100Z",
   },
 ];
 
-// Zoom target: centered inside the unbroken vertical stem of R (x=192..203.6, y=0..100).
-const FOCUS_X = 197.8;
+// Zoom target: centred inside the unbroken thick vertical stem of R
+// (x=225.53..240.47, y=0..100).
+const FOCUS_X = 233;
 const FOCUS_Y = 50;
+// Half the width of that stem, used to size the final zoom.
+const STEM_HALF_W = 7.47;
 
 // Interlocked "OP" monogram matching /images/oprl-logo.png on a 120x78 viewBox.
 const EMBLEM_O_PATH = "M42 19A20 20 0 1 1 41.9 19Z";
@@ -167,16 +166,16 @@ export function HomeIntro() {
         const r = spacer.getBoundingClientRect();
         boxLeft = r.left;
         boxTop = r.top;
-        baseScale = r.width > 0 ? r.width / WORD_W : Math.min(vw * 0.31, 390) / WORD_W;
+        baseScale = r.width > 0 ? r.width / WORD_W : Math.min(vw * 0.366, 461) / WORD_W;
       } else {
-        const wordPx = vw < 640 ? Math.max(210, vw * 0.64) : Math.min(vw * 0.31, 390);
+        const wordPx = vw < 640 ? Math.max(248, vw * 0.756) : Math.min(vw * 0.366, 461);
         baseScale = wordPx / WORD_W;
         boxLeft = (vw - wordPx) / 2;
         boxTop = (vh - WORD_H * baseScale) / 2;
       }
-      // Stem width of R is 11.6u (5.8u half-width) and height is 100u (50u half-height).
+      // Stem of R is 14.94u wide (STEM_HALF_W each side) and 100u tall (50u half-height).
       // Scale with 1.48x safety margin so the solid stem covers all corners cleanly.
-      endScale = Math.max(vw / 2 / 5.8, vh / 2 / 50) * 1.48;
+      endScale = Math.max(vw / 2 / STEM_HALF_W, vh / 2 / 50) * 1.48;
     };
 
     const seed = () => {

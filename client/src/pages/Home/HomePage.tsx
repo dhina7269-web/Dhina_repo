@@ -15,16 +15,16 @@ import {
 import { Link } from "wouter";
 import { catPath } from "@/lib/catalog";
 import { HeroCarousel, heroSlides } from "@/components/HeroCarousel";
-import { ImagePlaceholderSlot } from "@/components/ImagePlaceholderSlot";
 import { Words } from "@/components/Words";
+import { InteractiveParticles } from "../../../../components/ui/interactive-particles";
 import { DotField, MoleculeField } from "@/lib/dotField";
 import { meta } from "@/lib/meta";
 import { CountUpValue } from "@/lib/motion/CountUpValue";
 import { MOTION } from "@/lib/motion/tokens";
 import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
+import { usePlayInView } from "@/lib/motion/usePlayInView";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { facts } from "@/lib/site";
-import { homeImageSlots } from "@/pages/Home/homeData";
 import { FeaturedGallery } from "@/pages/Home/sections/FeaturedGallery";
 import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
 import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
@@ -59,8 +59,11 @@ export function HomePage() {
   const [stepsIn, setStepsIn] = useState(reduced);
   const stepsRef = useRef<HTMLElement>(null);
   const stepsGridRef = useRef<HTMLDivElement>(null);
+  const filmRef = useRef<HTMLVideoElement>(null);
+  usePlayInView(filmRef, { disabled: reduced });
   const [lineStyle, setLineStyle] = useState<CSSProperties>({});
-  useHomeScrollEffects();
+  const whyParticleProgressRef = useRef(0);
+  useHomeScrollEffects(whyParticleProgressRef);
 
   useEffect(() => {
     if (reduced) {
@@ -190,151 +193,163 @@ export function HomePage() {
             );
           })}
         </section>
-        <div className="why-expand-stage">
-          <section className="section why-section">
-            <div className="wrap">
-              <div className="why-panel" data-tint="sky">
-                <DotField variant="panel" ambient />
-                <div className="why-expand-media" aria-hidden="true">
-                  <img
-                    src={homeImageSlots.whyOprlShowcase.src || homeImageSlots.whyOprlShowcase.targetPath}
-                    alt=""
-                    decoding="async"
-                  />
-                </div>
-                <div className="why-top">
-                  <div className="panel-head">
-                    <div className="eyebrow">
-                      <span />
-                      WHY OPRL
+        <div className="steps-pin-stage">
+          <div className="steps-pin-frame">
+            {/* Cards stack: Card 1 (Why OPRL) pins, Card 2 (Video) stacks over it,
+                then Browse by category slides over the stacked cards. */}
+            <div className="why-cat-stack">
+              <section className="section why-section stack-card stack-card-why">
+                <div className="wrap">
+                  <div className="why-panel" data-tint="sky">
+                    <div className="stack-card-dim" aria-hidden="true" />
+                    <DotField variant="panel" ambient />
+                    <InteractiveParticles
+                      mode="lab-morph"
+                      progressRef={whyParticleProgressRef}
+                      particleCount={24000}
+                      reducedMotion={reduced}
+                      background="transparent"
+                      size={0.88}
+                      touchRadius={0.14}
+                      className="why-particle-stage overflow-visible"
+                    />
+                    <span className="sr-only">
+                      Volumetric sky-blue and white particles falling on scroll into the OP emblem, then transitioning into the OP logo and Welcome to OPRL.
+                    </span>
+                    <div className="why-top">
+                      <div className="why-intro-card">
+                        <div className="m-stack-dim" aria-hidden="true" />
+                        <div className="panel-head">
+                          <div className="eyebrow">
+                            <span />
+                            WHY OPRL
+                          </div>
+                          <h2 className="scroll-words">
+                            <Words text="Built around your" />
+                            <br />
+                            <Words text="laboratory needs." start={3} />
+                          </h2>
+                          <p>
+                            Oprl Biosciences supplies research and laboratory products to
+                            institutional buyers. The catalogue brings together teaching
+                            kits, assay kits, reagents and lab equipment.
+                          </p>
+                          <Link className="text-link" href="/about">
+                            About the company <ArrowRight size={16} />
+                          </Link>
+                        </div>
+                      </div>
+                      <div className="why-showcase-wrap">
+                        <div className="m-stack-dim" aria-hidden="true" />
+                        <div className="why-trust-pill">
+                          <ShieldCheck size={14} aria-hidden="true" />
+                          <span>IndiaMART TrustSeal Verified · Est. 2012</span>
+                        </div>
+                      </div>
                     </div>
-                    <h2 className="scroll-words">
-                      <Words text="Built around your" />
-                      <br />
-                      <Words text="laboratory needs." start={3} />
-                    </h2>
-                    <p>
-                      Oprl Biosciences supplies research and laboratory products to
-                      institutional buyers. The catalogue brings together teaching
-                      kits, assay kits, reagents and lab equipment.
-                    </p>
-                    <Link className="text-link" href="/about">
-                      About the company <ArrowRight size={16} />
-                    </Link>
-                  </div>
-                  <div className="why-showcase-wrap">
-                    <ImagePlaceholderSlot slot={homeImageSlots.whyOprlShowcase} />
-                    <div className="why-trust-pill">
-                      <ShieldCheck size={14} aria-hidden="true" />
-                      <span>IndiaMART TrustSeal Verified · Est. 2012</span>
+                    <div className="why-list-card">
+                      <div className="m-stack-dim" aria-hidden="true" />
+                      <div className="why-list">
+                        <div>
+                          <span aria-hidden="true">
+                            <Layers size={19} strokeWidth={2} />
+                          </span>
+                          <b>Product range</b>
+                          <p>
+                            46 categories, from molecular biology to electrophoresis
+                            equipment.
+                          </p>
+                        </div>
+                        <div>
+                          <span aria-hidden="true">
+                            <Award size={19} strokeWidth={2} />
+                          </span>
+                          <b>Made in India</b>
+                          <p>
+                            Country of origin is shown in product data where supplied.
+                          </p>
+                        </div>
+                        <div>
+                          <span aria-hidden="true">
+                            <FileText size={19} strokeWidth={2} />
+                          </span>
+                          <b>Quote-led supply</b>
+                          <p>
+                            Share the product and requirements to request a quotation.
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-                <div className="why-list">
-                  <div>
-                    <span aria-hidden="true">
-                      <Layers size={19} strokeWidth={2} />
-                    </span>
-                    <b>Product range</b>
-                    <p>
-                      46 categories, from molecular biology to electrophoresis
-                      equipment.
-                    </p>
+              </section>
+              <section className="after-why-video stack-card stack-card-video" aria-label="Oprl Biosciences film">
+                <div className="wrap">
+                  <div className="video-stack-panel">
+                    <div className="stack-card-dim" aria-hidden="true" />
+                    <video
+                      className="after-why-video-media"
+                      src="/videos/home-after-why.mp4"
+                      ref={filmRef}
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      aria-label="Oprl Biosciences film"
+                    />
                   </div>
-                  <div>
-                    <span aria-hidden="true">
-                      <Award size={19} strokeWidth={2} />
-                    </span>
-                    <b>Made in India</b>
-                    <p>
-                      Country of origin is shown in product data where supplied.
-                    </p>
+                </div>
+              </section>
+              <HomeCategories />
+            </div>
+            <section
+              ref={stepsRef}
+              className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
+              data-tint="lavender"
+            >
+              <div className="wrap">
+                <div className="panel-head">
+                  <div className="eyebrow">
+                    <span />A CLEARER WAY TO SOURCE
                   </div>
-                  <div>
-                    <span aria-hidden="true">
-                      <FileText size={19} strokeWidth={2} />
-                    </span>
-                    <b>Quote-led supply</b>
-                    <p>
-                      Share the product and requirements to request a quotation.
-                    </p>
-                  </div>
+                  <h2 className="scroll-words">
+                    <Words text="Search. Compare. Connect. Quote." />
+                  </h2>
+                </div>
+                <div ref={stepsGridRef} className="steps-grid">
+                  {[
+                    [
+                      "01",
+                      "Search",
+                      "Find products by name, category or catalogue number.",
+                    ],
+                    [
+                      "02",
+                      "Compare",
+                      "Review the specifications and available product information.",
+                    ],
+                    ["03", "Connect", "Tell us your application and requirements."],
+                    [
+                      "04",
+                      "Quote",
+                      "Request pricing and supply details from our team.",
+                    ],
+                  ].map(s => (
+                    <div className="step" key={s[0]}>
+                      <span>{s[0]}</span>
+                      <div className="step-circle">
+                        <h3>{s[1]}</h3>
+                        <p>{s[2]}</p>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="steps-line" aria-hidden="true" style={lineStyle} />
                 </div>
               </div>
-            </div>
-          </section>
-          <div className="why-expand-runway" aria-hidden="true" />
-        </div>
-        {/* Video after Why OPRL pins until Browse by category slides over it. */}
-        <div className="why-cat-stack">
-        <div className="home-pin">
-          <div className="why-dim" aria-hidden="true" />
-          <section className="after-why-video" aria-label="Oprl Biosciences film">
-            <div className="wrap">
-              <video
-                className="after-why-video-media"
-                src="/videos/home-after-why.mp4"
-                autoPlay={
-                  typeof window === "undefined" ||
-                  !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                }
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                aria-label="Oprl Biosciences film"
-              />
-            </div>
-          </section>
-          <div className="why-expand-runway" aria-hidden="true" />
-        </div>
-          <HomeCategories />
-        </div >
-        <section
-          ref={stepsRef}
-          className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
-          data-tint="lavender"
-        >
-          <div className="wrap">
-            <div className="panel-head">
-              <div className="eyebrow">
-                <span />A CLEARER WAY TO SOURCE
-              </div>
-              <h2 className="scroll-words">
-                <Words text="Search. Compare. Connect. Quote." />
-              </h2>
-            </div>
-            <div ref={stepsGridRef} className="steps-grid">
-              {[
-                [
-                  "01",
-                  "Search",
-                  "Find products by name, category or catalogue number.",
-                ],
-                [
-                  "02",
-                  "Compare",
-                  "Review the specifications and available product information.",
-                ],
-                ["03", "Connect", "Tell us your application and requirements."],
-                [
-                  "04",
-                  "Quote",
-                  "Request pricing and supply details from our team.",
-                ],
-              ].map(s => (
-                <div className="step" key={s[0]}>
-                  <span>{s[0]}</span>
-                  <div className="step-circle">
-                    <h3>{s[1]}</h3>
-                    <p>{s[2]}</p>
-                  </div>
-                </div>
-              ))}
-              <div className="steps-line" aria-hidden="true" style={lineStyle} />
-            </div>
+            </section>
           </div>
-        </section>
+          <div className="steps-pin-runway" aria-hidden="true" />
+        </div>
         <section className="section wrap open-section featured-open">
           <div className="section-head">
             <div>

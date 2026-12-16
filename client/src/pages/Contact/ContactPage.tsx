@@ -17,7 +17,12 @@ export function ContactPage() {
         eyebrow="CONTACT"
         title="Tell us what you are looking for."
         body="Contact Oprl Biosciences for product information and quotation requests."
-        banner={{ file: "/images/contact-hero.webp" }}
+        banner={{
+          file: "/images/contact-hero.webp",
+          ready: true,
+          position: "68% 48%",
+          mobilePosition: "74% 48%",
+        }}
       />
       <section className="wrap contact-layout">
         <div className="contact-info">
