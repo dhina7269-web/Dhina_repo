@@ -5397,3 +5397,181 @@ html.js-motion body main > .home-facts {
 html.js-motion body main > .home-hero {
   z-index: 3;
 }
+
+/* Browse by category: horizontal cards. Number, name, count and a round
+   arrow button on the left, the product photo on the right, over the card's
+   own pastel tint with a soft circle behind the photo. */
+html body main .home-categories-section .category-mosaic {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+}
+@media (min-width: 1280px) {
+  html body main .home-categories-section .category-mosaic {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 640px) {
+  html body main .home-categories-section .category-mosaic {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+}
+
+.category-mosaic .mosaic-tile:nth-child(8n+1) { --tc: #2f6fd6; }
+.category-mosaic .mosaic-tile:nth-child(8n+2) { --tc: #d9642a; }
+.category-mosaic .mosaic-tile:nth-child(8n+3) { --tc: #2c9a57; }
+.category-mosaic .mosaic-tile:nth-child(8n+4) { --tc: #6b55c9; }
+.category-mosaic .mosaic-tile:nth-child(8n+5) { --tc: #1f9488; }
+.category-mosaic .mosaic-tile:nth-child(8n+6) { --tc: #d4415f; }
+.category-mosaic .mosaic-tile:nth-child(8n+7) { --tc: #c98a17; }
+.category-mosaic .mosaic-tile:nth-child(8n+8) { --tc: #5b5fc7; }
+
+html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n) {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: stretch;
+  min-height: 200px;
+  height: auto !important;
+  padding: 0 !important;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 22px !important;
+  background: linear-gradient(120deg, #ffffff 0%, var(--ta, #edf5fd) 52%, var(--tb, #dce9f7) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, .95) !important;
+  box-shadow: 0 16px 32px -20px rgba(13, 71, 121, .32) !important;
+}
+/* Soft circle behind the photo. */
+html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -18%;
+  top: 50%;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, rgba(255, 255, 255, .7), var(--tb, #dce9f7) 70%);
+  opacity: .9;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy {
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0 !important;
+  min-height: 0 !important;
+  padding: 18px 6px 18px 20px !important;
+}
+html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-index {
+  position: static;
+  margin-bottom: 14px;
+  padding: 5px 9px;
+  font-size: 11px;
+  color: var(--tc, #0d4779);
+  background: rgba(255, 255, 255, .85);
+  border: 1px solid rgba(255, 255, 255, .95);
+  box-shadow: 0 2px 6px -3px rgba(13, 71, 121, .25);
+}
+html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy b {
+  color: #0a2a47 !important;
+  display: block !important;
+  -webkit-line-clamp: none !important;
+  overflow: visible !important;
+  overflow-wrap: break-word;
+  font-size: 17px !important;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -.01em;
+}
+html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy small {
+  margin-top: 8px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: #4a6178 !important;
+  font-size: 13px !important;
+  font-weight: 600;
+}
+html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-copy small {
+  background: transparent !important;
+  color: #4a6178 !important;
+}
+html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-go {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-top: auto;
+  border-radius: 50%;
+  color: var(--tc, #0d4779);
+  background: rgba(255, 255, 255, .78);
+  border: 1px solid rgba(255, 255, 255, .95);
+  box-shadow: 0 6px 14px -8px rgba(13, 71, 121, .45);
+  transition: background-color .22s ease, color .22s ease, transform .22s ease;
+}
+html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-go svg {
+  transition: transform .22s ease;
+}
+@media (hover: hover) {
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-go {
+    color: #fff;
+    background: var(--tc, #0d4779);
+  }
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-go svg {
+    transform: translateX(2px);
+  }
+}
+
+html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image.mosaic-image {
+  position: relative;
+  height: auto !important;
+  min-height: 0;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  /* Let the photos' multiply blend reach the card tint (their white
+     backgrounds disappear into it). */
+  isolation: auto !important;
+  /* No 3D lift on hover either: a transform here would also cut the blend
+     off from the card (the photo's white box would show). */
+  transform: none !important;
+  overflow: visible;
+}
+html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image img.mosaic-photo {
+  padding: 16px 14px 16px 4px !important;
+}
+
+@media (max-width: 640px) {
+  html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n) {
+    min-height: 150px;
+    border-radius: 18px !important;
+  }
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy {
+    padding: 14px 4px 14px 16px !important;
+  }
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-index {
+    margin-bottom: 10px;
+  }
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy b {
+    font-size: 15px !important;
+  }
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy small {
+    margin-top: 6px;
+    font-size: 12px !important;
+  }
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-go {
+    width: 34px;
+    height: 34px;
+  }
+  html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image img.mosaic-photo {
+    padding: 12px 10px 12px 2px !important;
+  }
+}
