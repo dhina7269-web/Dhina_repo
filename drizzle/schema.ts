@@ -23,6 +23,10 @@ export const users = pgTable("users", {
   // Two-factor (TOTP): secret is set at setup, enabled once a code verifies.
   totpSecret: varchar("totpSecret", { length: 64 }),
   totpEnabled: boolean("totpEnabled").default(false).notNull(),
+  // Mobile number (international form, verified by a texted code) and whether
+  // sign-in may use a texted code as the second step.
+  phone: varchar("phone", { length: 20 }),
+  smsTwoFactor: boolean("smsTwoFactor").default(false).notNull(),
   // Daily email of this login's overdue follow-ups (admins also get unassigned ones).
   digestEmails: boolean("digestEmails").default(true).notNull(),
   createdAt: createdAt(),
@@ -59,11 +63,26 @@ export const loginTickets = pgTable(
     tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
     userId: integer("userId").notNull(),
     attempts: integer("attempts").default(0).notNull(),
+    // Texted sign-in code, hashed together with the ticket itself.
+    smsCodeHash: varchar("smsCodeHash", { length: 64 }),
+    smsSentAt: timestamp("smsSentAt", { withTimezone: true }),
+    smsSends: integer("smsSends").default(0).notNull(),
     expiresAt: timestamp("expiresAt", { withTimezone: true }).notNull(),
     createdAt: createdAt(),
   },
   table => [index("login_tickets_user_idx").on(table.userId)],
 );
+
+/** A code texted to a new mobile number, to prove it belongs to the login. */
+export const phoneChecks = pgTable("phone_checks", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId").notNull().unique(),
+  phone: varchar("phone", { length: 20 }).notNull(),
+  codeHash: varchar("codeHash", { length: 64 }).notNull(),
+  attempts: integer("attempts").default(0).notNull(),
+  expiresAt: timestamp("expiresAt", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
 
 export const passwordResets = pgTable(
   "password_resets",

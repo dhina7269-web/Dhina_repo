@@ -1,8 +1,8 @@
 import { TRPCError } from "@trpc/server";
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
-import { loginTickets, passwordResets, sessions, users, type User } from "../../drizzle/schema";
+import { loginTickets, passwordResets, phoneChecks, sessions, users, type User } from "../../drizzle/schema";
 import { getUserByEmail, requireDb } from "../db";
 import { mailConfigured, sendMail } from "../enquiries/notify";
 import { sendFollowUpDigests } from "../followups/digest";
@@ -12,6 +12,7 @@ import { createLimiter, loginByEmail, loginByIp, twoFactorByUser } from "./rateL
 import { clientIp, createSession, endAllSessions, endSession, readToken, sha256 } from "./session";
 import { logActivity } from "../activity/store";
 import { newTotp, qrDataUrl, verifyTotp } from "./totp";
+import { maskPhone, newSmsCode, normalisePhone, sendSms, smsConfigured } from "../sms/twilio";
 
 /** What the browser may see about the signed-in user (never the password hash). */
 export const publicUser = (u: User) => ({
@@ -20,8 +21,47 @@ export const publicUser = (u: User) => ({
   name: u.name,
   role: u.role,
   totpEnabled: u.totpEnabled,
+  phone: u.phone,
+  smsTwoFactor: u.smsTwoFactor,
   digestEmails: u.digestEmails,
 });
+
+/** Texted codes last 10 minutes; a new one may be asked for every 30 seconds. */
+const SMS_CODE_TTL_MS = 10 * 60_000;
+const SMS_RESEND_MS = 30_000;
+/** 5 texts per login per 15 minutes, across sign-in and number checks. */
+const smsByUser = createLimiter(5, 15 * 60_000);
+
+const sameHash = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+/** Hashed with the raw ticket, so the stored value alone cannot be guessed back to a code. */
+const loginCodeHash = (ticket: string, code: string) => sha256(`${ticket}:${code}`);
+const phoneCodeHash = (userId: number, phone: string, code: string) => sha256(`${userId}:${phone}:${code}`);
+const cleanCode = (code: string) => code.replace(/\s+/g, "");
+
+function useSmsQuota(userId: number) {
+  const key = String(userId);
+  const wait = smsByUser.blockedFor(key);
+  if (wait > 0) {
+    throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: `Too many texts. Try again in ${Math.ceil(wait / 60_000)} minute(s).` });
+  }
+  smsByUser.fail(key);
+}
+
+/** Text a fresh sign-in code for this ticket. */
+async function textLoginCode(ticketId: number, rawTicket: string, user: User, sendsSoFar: number) {
+  if (!user.phone) return { ok: false as const, error: "No mobile number on this login." };
+  if (!smsConfigured()) return { ok: false as const, error: "Text messages are not set up on the server." };
+  useSmsQuota(user.id);
+  const code = newSmsCode();
+  const sent = await sendSms(user.phone, `${code} is your OPRL admin sign-in code. It expires in 10 minutes. Never share it.`);
+  if (!sent.ok) return { ok: false as const, error: "The text could not be sent. Try again, or use your authenticator app." };
+  const db = await requireDb();
+  await db
+    .update(loginTickets)
+    .set({ smsCodeHash: loginCodeHash(rawTicket, code), smsSentAt: new Date(), smsSends: sendsSoFar + 1 })
+    .where(eq(loginTickets.id, ticketId));
+  return { ok: true as const };
+}
 
 const LOGIN_FAILED = "Email or password is incorrect.";
 /** 5 reset requests per IP per 15 minutes. */
@@ -97,7 +137,9 @@ export const authRouter = router({
       const db = await requireDb();
       // Second factor: hand back a short-lived ticket instead of a session.
       // The email lockout is only cleared once the code is right too.
-      if (user.totpEnabled && user.totpSecret) {
+      const appOn = Boolean(user.totpEnabled && user.totpSecret);
+      const smsOn = Boolean(user.smsTwoFactor && user.phone);
+      if (appOn || smsOn) {
         const twoFactorWait = twoFactorByUser.blockedFor(String(user.id));
         if (twoFactorWait > 0) {
           throw new TRPCError({
@@ -106,12 +148,20 @@ export const authRouter = router({
           });
         }
         const ticket = randomBytes(32).toString("base64url");
-        await db.insert(loginTickets).values({
-          tokenHash: sha256(ticket),
-          userId: user.id,
-          expiresAt: new Date(Date.now() + 5 * 60_000),
-        });
-        return { twoFactor: true as const, ticket };
+        const [row] = await db
+          .insert(loginTickets)
+          .values({ tokenHash: sha256(ticket), userId: user.id, expiresAt: new Date(Date.now() + SMS_CODE_TTL_MS) })
+          .returning({ id: loginTickets.id });
+        // Text a code straight away only when the app is not an option.
+        const sms = smsOn && !appOn ? await textLoginCode(row.id, ticket, user, 0) : null;
+        return {
+          twoFactor: true as const,
+          ticket,
+          methods: { app: appOn, sms: smsOn },
+          phoneHint: smsOn && user.phone ? maskPhone(user.phone) : null,
+          smsSent: sms?.ok ?? false,
+          smsError: sms && !sms.ok ? sms.error : null,
+        };
       }
       loginByEmail.reset(input.email);
       await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, user.id));
@@ -131,7 +181,9 @@ export const authRouter = router({
         throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign-in expired. Start again." });
       }
       const user = (await db.select().from(users).where(eq(users.id, ticket.userId)).limit(1))[0];
-      if (!user?.active || !user.totpEnabled || !user.totpSecret) {
+      const appOn = Boolean(user?.totpEnabled && user.totpSecret);
+      const smsOn = Boolean(user?.smsTwoFactor && user.phone);
+      if (!user?.active || (!appOn && !smsOn)) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign-in expired. Start again." });
       }
       const userKey = String(user.id);
@@ -142,17 +194,128 @@ export const authRouter = router({
           message: `Too many wrong codes. Try again in ${Math.ceil(wait / 60_000)} minute(s).`,
         });
       }
-      if (!verifyTotp(user.totpSecret, user.email, input.code)) {
+      const code = cleanCode(input.code);
+      const smsGood =
+        smsOn &&
+        Boolean(ticket.smsCodeHash && ticket.smsSentAt && Date.now() - ticket.smsSentAt.getTime() < SMS_CODE_TTL_MS) &&
+        sameHash(loginCodeHash(input.ticket, code), ticket.smsCodeHash!);
+      const appGood = !smsGood && appOn && verifyTotp(user.totpSecret!, user.email, code);
+      if (!smsGood && !appGood) {
         twoFactorByUser.fail(userKey);
         await db.update(loginTickets).set({ attempts: ticket.attempts + 1 }).where(eq(loginTickets.id, ticket.id));
-        throw new TRPCError({ code: "UNAUTHORIZED", message: "That code is incorrect. Check your authenticator app." });
+        throw new TRPCError({
+          code: "UNAUTHORIZED",
+          message: ticket.smsCodeHash ? "That code is incorrect or has expired." : "That code is incorrect. Check your authenticator app.",
+        });
       }
       twoFactorByUser.reset(userKey);
       loginByEmail.reset(user.email);
       await db.delete(loginTickets).where(eq(loginTickets.id, ticket.id));
       await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, user.id));
       await createSession(ctx.req, ctx.res, user.id);
-      await logActivity({ action: "login", entityType: "user", entityId: user.id, userId: user.id, changes: { twoFactor: true } });
+      await logActivity({ action: "login", entityType: "user", entityId: user.id, userId: user.id, changes: { twoFactor: smsGood ? "sms" : "app" } });
+      return publicUser(user);
+    }),
+
+  /** Text a sign-in code (first time, or again) during step two. */
+  loginSendSms: publicProcedure
+    .input(z.object({ ticket: z.string().min(20).max(200) }))
+    .mutation(async ({ input }) => {
+      const db = await requireDb();
+      const ticket = (await db.select().from(loginTickets).where(eq(loginTickets.tokenHash, sha256(input.ticket))).limit(1))[0];
+      if (!ticket || ticket.expiresAt < new Date() || ticket.attempts >= 5) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign-in expired. Start again." });
+      }
+      const user = (await db.select().from(users).where(eq(users.id, ticket.userId)).limit(1))[0];
+      if (!user?.active || !user.smsTwoFactor || !user.phone) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Text codes are not turned on for this login." });
+      }
+      if (ticket.smsSentAt && Date.now() - ticket.smsSentAt.getTime() < SMS_RESEND_MS) {
+        const secs = Math.ceil((SMS_RESEND_MS - (Date.now() - ticket.smsSentAt.getTime())) / 1000);
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: `Wait ${secs} seconds before asking for another text.` });
+      }
+      if (ticket.smsSends >= 3) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Too many texts for this sign-in. Start again." });
+      }
+      const sent = await textLoginCode(ticket.id, input.ticket, user, ticket.smsSends);
+      if (!sent.ok) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: sent.error });
+      // A fresh code gets the full time again.
+      await db.update(loginTickets).set({ expiresAt: new Date(Date.now() + SMS_CODE_TTL_MS) }).where(eq(loginTickets.id, ticket.id));
+      return { phoneHint: maskPhone(user.phone) };
+    }),
+
+  /** Whether the server can send texts (for the Account page). */
+  smsStatus: protectedProcedure.query(() => ({ configured: smsConfigured() })),
+
+  /** Step one of adding a mobile number: text it a code. */
+  phoneStart: protectedProcedure
+    .input(z.object({ phone: z.string().trim().min(6).max(30) }))
+    .mutation(async ({ ctx, input }) => {
+      const phone = normalisePhone(input.phone);
+      if (!phone) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a mobile number with its country code, e.g. +91 98765 43210." });
+      }
+      if (!smsConfigured()) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Text messages are not set up on the server." });
+      useSmsQuota(ctx.user.id);
+      const code = newSmsCode();
+      const sent = await sendSms(phone, `${code} is your code to add this number to your OPRL admin login. It expires in 10 minutes.`);
+      if (!sent.ok) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `The text could not be sent. ${sent.error}` });
+      const db = await requireDb();
+      await db.delete(phoneChecks).where(eq(phoneChecks.userId, ctx.user.id));
+      await db.insert(phoneChecks).values({
+        userId: ctx.user.id,
+        phone,
+        codeHash: phoneCodeHash(ctx.user.id, phone, code),
+        expiresAt: new Date(Date.now() + SMS_CODE_TTL_MS),
+      });
+      return { phone };
+    }),
+
+  /** Step two: the texted code proves the number; it is saved on the login. */
+  phoneConfirm: protectedProcedure
+    .input(z.object({ code: z.string().trim().min(6).max(12) }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await requireDb();
+      const check = (await db.select().from(phoneChecks).where(eq(phoneChecks.userId, ctx.user.id)).limit(1))[0];
+      if (!check || check.expiresAt < new Date() || check.attempts >= 5) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "That code has expired. Send a new one." });
+      }
+      if (!sameHash(phoneCodeHash(ctx.user.id, check.phone, cleanCode(input.code)), check.codeHash)) {
+        await db.update(phoneChecks).set({ attempts: check.attempts + 1 }).where(eq(phoneChecks.id, check.id));
+        throw new TRPCError({ code: "BAD_REQUEST", message: "That code is incorrect." });
+      }
+      await db.delete(phoneChecks).where(eq(phoneChecks.id, check.id));
+      const [user] = await db.update(users).set({ phone: check.phone }).where(eq(users.id, ctx.user.id)).returning();
+      await logActivity({ action: "updated", entityType: "user", entityId: ctx.user.id, userId: ctx.user.id, changes: { phone: maskPhone(check.phone) } });
+      return publicUser(user);
+    }),
+
+  /** Turn texted sign-in codes on (needs a confirmed number) or off (needs the password). */
+  smsTwoFactorSet: protectedProcedure
+    .input(z.object({ enabled: z.boolean(), password: z.string().max(200).optional() }))
+    .mutation(async ({ ctx, input }) => {
+      if (input.enabled && !ctx.user.phone) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Add and confirm a mobile number first." });
+      }
+      if (!input.enabled && !(await verifyPassword(input.password ?? "", ctx.user.passwordHash))) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Password is incorrect." });
+      }
+      const db = await requireDb();
+      const [user] = await db.update(users).set({ smsTwoFactor: input.enabled }).where(eq(users.id, ctx.user.id)).returning();
+      await logActivity({ action: "updated", entityType: "user", entityId: ctx.user.id, userId: ctx.user.id, changes: { smsTwoFactor: input.enabled } });
+      return publicUser(user);
+    }),
+
+  /** Remove the mobile number (and texted codes with it). Needs the password. */
+  phoneRemove: protectedProcedure
+    .input(z.object({ password: z.string().min(1).max(200) }))
+    .mutation(async ({ ctx, input }) => {
+      if (!(await verifyPassword(input.password, ctx.user.passwordHash))) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Password is incorrect." });
+      }
+      const db = await requireDb();
+      const [user] = await db.update(users).set({ phone: null, smsTwoFactor: false }).where(eq(users.id, ctx.user.id)).returning();
+      await logActivity({ action: "updated", entityType: "user", entityId: ctx.user.id, userId: ctx.user.id, changes: { phone: "removed" } });
       return publicUser(user);
     }),
 

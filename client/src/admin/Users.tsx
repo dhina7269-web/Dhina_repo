@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { useUi } from "./ui";
 
 type Role = "admin" | "staff";
-type Login = { id: number; name: string; email: string; role: Role; active: boolean; lastSignedIn: Date | null; totpEnabled: boolean };
+type Login = { id: number; name: string; email: string; role: Role; active: boolean; lastSignedIn: Date | null; totpEnabled: boolean; smsTwoFactor: boolean };
 
 const fmt = (d?: Date | string | null) =>
   d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Never";
@@ -210,7 +210,7 @@ export function UsersPage() {
                       <td>
                         <span className={`adm-status ${u.active ? "s-contacted" : "s-spam"}`}>{u.active ? "Active" : "Deactivated"}</span>
                       </td>
-                      <td className="adm-muted">{u.totpEnabled ? "On" : "Off"}</td>
+                      <td className="adm-muted">{[u.totpEnabled && "App", u.smsTwoFactor && "Text"].filter(Boolean).join(" + ") || "Off"}</td>
                       <td className="adm-muted">{fmt(u.lastSignedIn)}</td>
                       <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>
                         {!self && (
@@ -231,7 +231,7 @@ export function UsersPage() {
                         >
                           Reset password
                         </button>
-                        {!self && u.totpEnabled && (
+                        {!self && (u.totpEnabled || u.smsTwoFactor) && (
                           <>
                             {" "}
                             <button

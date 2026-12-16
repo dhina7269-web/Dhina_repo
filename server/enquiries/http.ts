@@ -7,6 +7,7 @@ import { clientIp, requireStaff } from "../auth/session";
 import { enquiriesCsv } from "./csv";
 import { allowedExtension, cleanFileName, filePath, MAX_FILE_BYTES, newFileKey } from "./files";
 import { sendEnquiryAlert } from "./notify";
+import { sendEnquirySmsAlert } from "../sms/alerts";
 import { exportEnquiries, getEnquiry, insertEnquiry } from "./store";
 
 /** 8 form submissions per IP per hour. */
@@ -101,6 +102,7 @@ enquiryRoutes.post(
       });
       res.json({ ok: true });
       void sendEnquiryAlert(saved);
+      void sendEnquirySmsAlert(saved);
     } catch (error) {
       console.error("[Enquiries] Could not save:", (error as Error).message);
       if (fileKey) await fs.rm(filePath(fileKey)!, { force: true });

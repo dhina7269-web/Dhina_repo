@@ -76,7 +76,7 @@ async function main() {
   if (flag("reset-2fa")) {
     if (!existing) throw new Error(`No login exists for ${email}.`);
     const db = await requireDb();
-    await db.update(users).set({ totpEnabled: false, totpSecret: null }).where(eq(users.id, existing.id));
+    await db.update(users).set({ totpEnabled: false, totpSecret: null, smsTwoFactor: false }).where(eq(users.id, existing.id));
     await endAllSessions(existing.id);
     await logActivity({ action: "updated", entityType: "user", entityId: existing.id, userId: existing.id, changes: { twoFactor: "disabled from the server" } });
     console.log(`Two-factor turned off for ${email}. They can sign in with their password.`);

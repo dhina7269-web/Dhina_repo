@@ -22,6 +22,7 @@ const userFields = {
   lastSignedIn: users.lastSignedIn,
   createdAt: users.createdAt,
   totpEnabled: users.totpEnabled,
+  smsTwoFactor: users.smsTwoFactor,
 };
 
 export const usersRouter = router({
@@ -30,7 +31,7 @@ export const usersRouter = router({
     const db = await requireDb();
     const rows = await db.select(userFields).from(users).orderBy(asc(users.id));
     if (ctx.user.role === "admin") return rows;
-    return rows.map(u => ({ id: u.id, name: u.name, active: u.active, email: "", role: u.role, lastSignedIn: null, createdAt: u.createdAt, totpEnabled: false }));
+    return rows.map(u => ({ id: u.id, name: u.name, active: u.active, email: "", role: u.role, lastSignedIn: null, createdAt: u.createdAt, totpEnabled: false, smsTwoFactor: false }));
   }),
 
   create: adminProcedure
@@ -109,7 +110,7 @@ export const usersRouter = router({
       const db = await requireDb();
       const rows = await db
         .update(users)
-        .set({ totpEnabled: false, totpSecret: null })
+        .set({ totpEnabled: false, totpSecret: null, smsTwoFactor: false })
         .where(eq(users.id, input.id))
         .returning({ id: users.id, email: users.email });
       if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Login not found." });
