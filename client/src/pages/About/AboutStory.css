@@ -1,0 +1,211 @@
+/* About introduction as a scroll story (AboutStory.tsx). Each part gets
+   --p from 0 to 1 as it scrolls into view; without script it stays 1. */
+
+/* The section keeps the .about-lead class that the banner above relies on;
+   these rules replace the old two-column introduction layout. */
+html body main > section.about-lead.about-story.about-story {
+  display: block !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  overflow-x: clip;
+  --story-navy: #0d4779;
+  --story-ink: #0a2a47;
+  --story-orange: #d96b27;
+  --story-display: "Anton", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+/* Framed photos: thin orange border on a white mount. */
+.about-story .story-frame {
+  margin: 0;
+  padding: 6px;
+  background: #fff;
+  border: 2px solid var(--story-orange);
+  box-shadow: 0 22px 44px -26px rgba(10, 42, 71, .55);
+}
+.about-story .story-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ---------- 1. Name around the office photo ---------- */
+.about-story .story-name {
+  padding: clamp(36px, 6vw, 96px) 0 clamp(36px, 5vw, 72px);
+}
+.about-story .story-name-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.about-story .story-word {
+  position: relative;
+  z-index: 0;
+  font-family: var(--story-display);
+  font-size: clamp(64px, 10.6vw, 190px);
+  font-weight: 400;
+  line-height: .9;
+  letter-spacing: .005em;
+  color: var(--story-navy);
+  white-space: nowrap;
+  opacity: calc(.15 + .85 * var(--p, 1));
+}
+.about-story .story-word-l { transform: translate3d(calc((1 - var(--p, 1)) * -24vw), 0, 0); }
+.about-story .story-word-r { transform: translate3d(calc((1 - var(--p, 1)) * 24vw), 0, 0); }
+.about-story .story-frame-name {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: clamp(150px, 17vw, 270px);
+  aspect-ratio: 3 / 4;
+  margin: 0 -.4vw;
+  transform: scale(calc(1.16 - .16 * var(--p, 1)));
+}
+
+/* Chapter index under the name */
+.about-story .story-index {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: clamp(28px, 3.4vw, 52px);
+}
+.about-story .story-index a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--story-ink);
+  text-decoration: none;
+}
+.about-story .story-index b {
+  font-family: var(--story-display);
+  font-size: clamp(26px, 3vw, 46px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  transition: color .2s ease;
+}
+.about-story .story-index i {
+  color: #1a6aa0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.about-story .story-index a:hover b,
+.about-story .story-index a:focus-visible b { color: var(--story-orange); }
+
+/* ---------- 2. Giant year, line, photo and founding paragraph ---------- */
+.about-story .story-year {
+  padding-top: clamp(40px, 6vw, 96px);
+  padding-bottom: clamp(48px, 7vw, 110px);
+  scroll-margin-top: 90px;
+}
+.about-story .story-year-head h2 { margin: 0; }
+.about-story .story-year-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: 0 clamp(24px, 4vw, 64px);
+  margin-top: clamp(28px, 4vw, 56px);
+}
+.about-story .story-year-num {
+  justify-self: end;
+  align-self: center;
+  font-family: var(--story-display);
+  font-size: clamp(110px, 16vw, 270px);
+  font-weight: 400;
+  line-height: .85;
+  color: var(--story-navy);
+  opacity: calc(.2 + .8 * var(--p, 1));
+  transform: translate3d(0, calc((1 - var(--p, 1)) * 90px), 0);
+}
+.about-story .story-year-line {
+  background: rgba(13, 71, 121, .35);
+  transform-origin: top;
+  transform: scaleY(var(--p, 1));
+}
+.about-story .story-year-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 440px;
+  padding: 4px 0 8px;
+}
+.about-story .story-frame-small {
+  width: clamp(140px, 14vw, 210px);
+  aspect-ratio: 4 / 3;
+  transform: translate3d(0, calc((1 - var(--p, 1)) * 50px), 0);
+}
+.about-story .story-year-copy p {
+  margin: 0;
+  color: var(--story-ink);
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.6;
+}
+
+/* ---------- 3. Blue chapter with the statement ---------- */
+.about-story .story-chapter {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(80px, 15vh, 170px) 20px clamp(90px, 17vh, 190px);
+  background: linear-gradient(180deg, #0d4779 0%, #0b3e6a 100%);
+  color: #fff;
+  text-align: center;
+  /* Opens out from a rounded card to the full width as it arrives. */
+  clip-path: inset(calc((1 - var(--p, 1)) * 8vh) calc((1 - var(--p, 1)) * 6vw) round calc((1 - var(--p, 1)) * 48px));
+}
+.about-story .story-chapter-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3vw;
+  font-family: var(--story-display);
+  font-size: clamp(72px, 14vw, 250px);
+  font-weight: 400;
+  line-height: .86;
+  transform: translate3d(0, calc((1 - var(--p, 1)) * 16vh), 0);
+}
+.about-story .story-chapter-title span { color: #fff; }
+.about-story .story-chapter-title b { color: #f08a3e; font-weight: 400; }
+.about-story .story-chapter .story-statement {
+  max-width: 25em;
+  margin: clamp(40px, 6vw, 84px) auto 0;
+  color: #fff;
+  font-family: "Plus Jakarta Sans", var(--font, sans-serif);
+  font-size: clamp(22px, 2.35vw, 38px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  opacity: calc(.1 + .9 * var(--p, 1));
+  transform: translate3d(0, calc((1 - var(--p, 1)) * 60px), 0);
+}
+.about-story .story-statement b { color: #fff; font-weight: 800; }
+
+/* The sections the index jumps to land below the fixed header. */
+#about-profile, #about-work { scroll-margin-top: 90px; }
+
+/* ---------- Tablets ---------- */
+@media (max-width: 900px) {
+  .about-story .story-year-row { grid-template-columns: auto 1px minmax(0, 1fr); }
+  .about-story .story-year-num { font-size: clamp(96px, 19vw, 170px); }
+}
+
+/* ---------- Phones: name stacked around the photo, year above the text ---------- */
+@media (max-width: 640px) {
+  .about-story .story-name-stage { flex-direction: column; }
+  .about-story .story-word-l { font-size: 25vw; }
+  .about-story .story-word-r { font-size: 14.5vw; }
+  .about-story .story-frame-name { width: 46vw; margin: -1.5vw 0; }
+  .about-story .story-index { gap: 10px; }
+  .about-story .story-index a { flex-direction: column; align-items: center; gap: 0; }
+  .about-story .story-index b { font-size: 27px; }
+  .about-story .story-index i { font-size: 12px; }
+  .about-story .story-year-row { grid-template-columns: 1fr; gap: 18px; }
+  .about-story .story-year-num { justify-self: start; font-size: 34vw; }
+  .about-story .story-year-line { display: none; }
+  .about-story .story-year-copy p { font-size: 15.5px; }
+  .about-story .story-chapter { padding: 72px 20px 84px; }
+  .about-story .story-chapter-title { font-size: 16.5vw; gap: 2.5vw; }
+  .about-story .story-chapter .story-statement { font-size: 21px; }
+}
