@@ -19,7 +19,7 @@ const MARK_TARGETS = [
 const CIRCLE_VARS = ["--sba-x", "--sba-y", "--sba-r", "--sbb-x", "--sbb-y", "--sbb-r"];
 
 /**
- * Two large light gradient circles over the page's blue, behind the
+ * Two large circles in the page's blue on a light background, behind the
  * "Search. Compare. Connect. Quote." steps and Featured products.
  *
  * It is a fixed layer behind all content, cut each frame to the band
@@ -27,9 +27,9 @@ const CIRCLE_VARS = ["--sba-x", "--sba-y", "--sba-r", "--sbb-x", "--sbb-y", "--s
  * section, so nothing else on the page changes. The circles move with the
  * steps section and turn slowly as the page scrolls (not with reduced
  * motion). The headings, eyebrows and step numbers are painted with the
- * same two circles (see SourceBackdrop.css), so each letter is navy on a
- * circle and keeps its original white over the blue. Eyebrow dots and
- * carousel dots switch as a whole (data-sb-light).
+ * same two circles (see SourceBackdrop.css), so each letter is white in a
+ * circle and navy over the light background. Eyebrow dots and
+ * carousel dots switch as a whole (data-sb-in).
  */
 export function SourceBackdrop() {
   const layer = useRef<HTMLDivElement>(null);
@@ -96,8 +96,8 @@ export function SourceBackdrop() {
         if (!r.width) return;
         const x = r.left + r.width / 2;
         const y = r.top + r.height / 2;
-        const onLight = circlesNow.some((c) => (x - c.x) ** 2 + (y - c.y) ** 2 < c.r * c.r);
-        if (onLight !== t.hasAttribute("data-sb-light")) t.toggleAttribute("data-sb-light", onLight);
+        const inCircle = circlesNow.some((c) => (x - c.x) ** 2 + (y - c.y) ** 2 < c.r * c.r);
+        if (inCircle !== t.hasAttribute("data-sb-in")) t.toggleAttribute("data-sb-in", inCircle);
       });
     };
     const schedule = () => {
@@ -123,7 +123,7 @@ export function SourceBackdrop() {
         t.removeAttribute("data-sb-text");
         CIRCLE_VARS.forEach((v) => t.style.removeProperty(v));
       });
-      document.querySelectorAll(MARK_TARGETS).forEach((t) => t.removeAttribute("data-sb-light"));
+      document.querySelectorAll(MARK_TARGETS).forEach((t) => t.removeAttribute("data-sb-in"));
     };
   }, [reduced]);
 

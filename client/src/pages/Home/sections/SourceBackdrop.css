@@ -1,5 +1,6 @@
-/* Circles behind the steps and Featured products (SourceBackdrop.tsx). The
-   page's own blue shows around them. --cw is the content scale: the
+/* Circles behind the steps and Featured products (SourceBackdrop.tsx): the
+   page's blue in the circles, a light white-to-teal background around
+   them. --cw is the content scale: the
    circles are placed and sized from it so they keep the same place around
    the content at every width. */
 .source-backdrop {
@@ -10,6 +11,9 @@
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #f4f9fd 0%, #e6f2f8 48%, #d5e9f2 100%);
 }
 
 .source-backdrop-circles {
@@ -30,14 +34,14 @@
   transform: rotate(var(--sc-rot, 0deg));
   background: linear-gradient(
     140deg,
-    rgba(255, 255, 255, .97) 0%,
-    rgba(228, 245, 248, .94) 38%,
-    rgba(178, 222, 231, .9) 72%,
-    rgba(128, 196, 211, .88) 100%
+    #2b6a93 0%,
+    #1f5378 45%,
+    #1a4a6d 75%,
+    #163f5e 100%
   );
   box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, .75),
-    0 50px 120px -50px rgba(31, 113, 140, .38);
+    inset 0 0 0 1.5px rgba(125, 211, 252, .28),
+    0 50px 120px -50px rgba(13, 55, 95, .55);
 }
 /* A soft teal sweep along the rim: makes the turning visible. */
 .sb-circle::after {
@@ -92,51 +96,52 @@
   }
 }
 
-/* Text colour follows what is behind it, letter by letter: the original
-   white and light blue over the blue, navy and blue over a light circle.
-   SourceBackdrop.tsx marks the text with data-sb-text and sets, on each
-   element, where the two circles are relative to that element
-   (--sba-* / --sbb-*); the text is painted with the same two circles,
-   clipped to the glyphs. (Not background-attachment: fixed: Chrome drops
-   that on transformed elements such as the step numbers.) The dark step
-   circles keep their white text. */
+/* Text colour follows what is behind it, letter by letter: navy and blue
+   over the light background, the original white and light blue inside a
+   blue circle. SourceBackdrop.tsx marks the text with data-sb-text and
+   sets, on each element, where the two circles are relative to that
+   element (--sba-* / --sbb-*); the text is painted with the same two
+   circles, clipped to the glyphs. (Not background-attachment: fixed:
+   Chrome drops that on transformed elements such as the step numbers.)
+   The dark step circles keep their white text. */
 html body main .steps-section .eyebrow[data-sb-text],
 html body main .featured-open > .section-head .eyebrow[data-sb-text] {
-  --sb-on-blue: rgb(200, 240, 255);
-  --sb-on-light: #1a6aa0;
+  --sb-out: #1a6aa0;
+  --sb-in: rgb(200, 240, 255);
 }
 html body main .steps-section h2 .word[data-sb-text],
 html body main .featured-open > .section-head h2 .word[data-sb-text] {
-  --sb-on-blue: #fff;
-  --sb-on-light: #0a2a47;
+  --sb-out: #0a2a47;
+  --sb-in: #fff;
 }
 html body main .steps-section .step > span[data-sb-text] {
-  --sb-on-blue: rgba(255, 255, 255, .92);
-  --sb-on-light: #0d3a63;
+  --sb-out: #0d3a63;
+  --sb-in: rgba(255, 255, 255, .92);
 }
 html body main [data-sb-text] {
-  color: var(--sb-on-blue) !important;
+  color: var(--sb-out) !important;
   background-image:
     radial-gradient(circle var(--sba-r) at var(--sba-x) var(--sba-y),
-      var(--sb-on-light) calc(var(--sba-r) - .5px), transparent var(--sba-r)),
+      var(--sb-in) calc(var(--sba-r) - .5px), transparent var(--sba-r)),
     radial-gradient(circle var(--sbb-r) at var(--sbb-x) var(--sbb-y),
-      var(--sb-on-light) calc(var(--sbb-r) - .5px), transparent var(--sbb-r)),
-    linear-gradient(var(--sb-on-blue), var(--sb-on-blue)) !important;
+      var(--sb-in) calc(var(--sbb-r) - .5px), transparent var(--sbb-r)),
+    linear-gradient(var(--sb-out), var(--sb-out)) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   text-shadow: none !important;
 }
-/* The eyebrow's dot is its own element: it switches as a whole. */
-html body main .steps-section .eyebrow > span[data-sb-light],
-html body main .featured-open > .section-head .eyebrow > span[data-sb-light] {
+/* The eyebrow's dot is its own element: it switches as a whole (it keeps
+   its original light blue inside a circle). */
+html body main .steps-section .eyebrow > span:not([data-sb-in]),
+html body main .featured-open > .section-head .eyebrow > span:not([data-sb-in]) {
   background: #2c8fbf !important;
 }
 html body main .featured-open > .section-head .pill-link {
   color: #0d4779 !important;
   background: rgba(255, 255, 255, .9) !important;
-  border-color: rgba(255, 255, 255, .6) !important;
-  box-shadow: 0 8px 18px -12px rgba(7, 30, 52, .55);
+  border-color: rgba(13, 71, 121, .22) !important;
+  box-shadow: 0 8px 18px -12px rgba(13, 71, 121, .45);
 }
 html body main .featured-open > .section-head .pill-link svg {
   color: #0d4779 !important;
@@ -163,7 +168,7 @@ html body main .featured-open .fc-card[data-pos="0"] {
 html body main .featured-open .fc-arrow {
   border-color: rgba(13, 71, 121, .14);
 }
-html body main .featured-open .fc-dot[data-sb-light] {
+html body main .featured-open .fc-dot:not([data-sb-in]) {
   border-color: rgba(13, 71, 121, .45);
 }
 html body main .featured-open .fc-dot.is-active {
