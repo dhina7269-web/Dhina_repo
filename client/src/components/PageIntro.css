@@ -333,3 +333,37 @@ body:has(main > .page-intro.has-banner:first-child) .header:not(.scrolled):not(:
 body:has(main > .page-intro.has-banner:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search {
   background: rgba(255, 255, 255, .92);
 }
+/* Banner text on light photos (About, Contact, category pages): a soft white
+   glow keeps the dark words readable over busy parts of the picture. */
+main > .page-intro:first-child:has(+ .about-lead) :is(.eyebrow, h1, p),
+.page-intro.has-filled-banner[data-tone="light"] :is(.eyebrow, h1, p) {
+  text-shadow:
+    0 0 1px rgba(255, 255, 255, .9),
+    0 0 14px rgba(255, 255, 255, .85),
+    0 0 30px rgba(255, 255, 255, .65);
+}
+
+/* A centred black line between the banner and the page content
+   (About, Products and Contact). */
+main > .page-intro + :is(.about-lead, .catalog-layout, .contact-layout) {
+  position: relative;
+}
+main > .page-intro + :is(.about-lead, .catalog-layout, .contact-layout)::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: min(780px, calc(100% - 40px));
+  height: 1px;
+  background: #0b0f14;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+main > .page-intro + .about-lead::before {
+  top: 28px;
+}
+@media (max-width: 640px) {
+  main > .page-intro + .about-lead::before {
+    top: 6px;
+  }
+}
