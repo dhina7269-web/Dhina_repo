@@ -893,20 +893,28 @@ export function InteractiveParticles({
 
     let disposed = false;
     // Optional room around the stage for the particles (set from CSS on the
-    // stage): --particle-extend-top (px) lets the canvas reach above it, and
-    // --particle-bleed-x: 1 widens it to the page edges (the stage is centred).
+    // stage): --particle-extend-top / --particle-extend-bottom (px or vh) let
+    // the canvas reach above / below it, and --particle-bleed-x: 1 widens it
+    // to the page edges (the stage is centred).
     // The OP logo and "Welcome to OPRL" stay framed in the stage itself; only
     // the falling and floating particles use the extra room.
     let extendTop = 0;
+    let extendBottom = 0;
     let extendX = 0;
+    const lengthToPx = (raw: string) => {
+      const v = raw.trim();
+      const n = parseFloat(v) || 0;
+      return Math.max(0, v.endsWith("vh") ? (n * window.innerHeight) / 100 : n);
+    };
     const readExtension = () => {
       const cs = window.getComputedStyle(container);
-      extendTop = Math.max(0, parseFloat(cs.getPropertyValue("--particle-extend-top")) || 0);
+      extendTop = Math.round(lengthToPx(cs.getPropertyValue("--particle-extend-top")));
+      extendBottom = Math.round(lengthToPx(cs.getPropertyValue("--particle-extend-bottom")));
       const bleed = parseFloat(cs.getPropertyValue("--particle-bleed-x")) > 0;
       extendX = bleed
         ? Math.max(0, Math.floor((document.documentElement.clientWidth - container.clientWidth) / 2))
         : 0;
-      if (extendTop > 0 || extendX > 0) {
+      if (extendTop > 0 || extendBottom > 0 || extendX > 0) {
         canvas.style.position = "absolute";
         canvas.style.top = `${-extendTop}px`;
         canvas.style.left = `${-extendX}px`;
@@ -920,7 +928,7 @@ export function InteractiveParticles({
       readExtension();
       return {
         width: (container.clientWidth || 1) + extendX * 2,
-        height: (container.clientHeight || 1) + extendTop,
+        height: (container.clientHeight || 1) + extendTop + extendBottom,
       };
     };
     let view = getSize();
@@ -1102,9 +1110,11 @@ export function InteractiveParticles({
       const fullVisW = fullVisH * camera.aspect;
       // Focus area = the stage box (canvas minus the extra room above and at
       // the sides); the logo and text are sized and placed in it.
-      const visH = fullVisH * ((view.height - extendTop) / view.height);
+      const visH = fullVisH * ((view.height - extendTop - extendBottom) / view.height);
       const visW = fullVisW * (focusWidth() / view.width);
-      const focusY = -(fullVisH - visH) * 0.5;
+      // The stage's centre sits (extendTop - extendBottom) / 2 px below the
+      // canvas centre.
+      const focusY = -((extendTop - extendBottom) * 0.5 * fullVisH) / view.height;
       uniforms.uFocusY.value = focusY;
       uniforms.uVisHeight.value = visH;
       // Floating dust and the scatter use the whole canvas.
