@@ -3,25 +3,21 @@
 Things to do before (and right after) putting the site on the live server.
 Tick them off in order. Commands are run in the project folder on the server.
 
-## 1. Fix first (known issues in the code)
+## 1. Site address and one publish
 
-- [ ] **The enquiry alert email address is public.** The published
-      `settings.json` (shipped with the website) includes `alertTo`, the
-      internal address that receives enquiry alerts. Remove `alertTo` from
-      what gets published (it is only needed by the server), then publish once.
-      See `getSettings` in `server/content/store.ts` and the publish step in
-      `server/products/publish.ts`.
-- [ ] **The site address is hard-coded as `https://www.orangeindia.co.in`.**
-      If the live site uses a different domain, change it in all of these,
-      or search engines will be pointed at the wrong site:
-  - `scripts/prerender.mjs` (`const origin = …`, used for the sitemap and
-    the prerendered pages' canonical links)
-  - `client/src/lib/meta.ts` (canonical link and `og:url`, two places)
-  - `client/public/robots.txt` (`Sitemap:` line)
-  - `client/public/sitemap.xml` (rebuilt by `pnpm build`)
+Both earlier code issues are fixed; these two steps finish them.
 
-  (The `url` fields in `products.json` are the original catalogue source
-  pages, not this site's address — leave them.)
+- [ ] **Set `SITE_URL`** in `.env` to the real public address (section 3).
+      It is now the one place the site address comes from: canonical links,
+      `og:url`, the sitemap and `robots.txt` all use it when the site is
+      built. If it is missing (or a local address such as localhost), the
+      build warns and falls back to `https://www.orangeindia.co.in`.
+      (The `url` fields in `products.json` are the products' original
+      catalogue source pages, not this site's address — they stay as they are.)
+- [ ] **Publish once** after going live. The enquiry alert address is no
+      longer included in the public `settings.json`, but copies published
+      before this change still contain the field; the dashboard shows
+      "Site settings" as unpublished until you click **Publish changes**.
 
 ## 2. Server and database
 
@@ -48,7 +44,7 @@ Tick them off in order. Commands are run in the project folder on the server.
 | `DATABASE_URL` | The live PostgreSQL connection string. |
 | `PORT` | Port the Node server listens on (nginx forwards to it). |
 | `TRUST_PROXY` | `1` when behind nginx / a load balancer, so the visitor's real IP is used for sign-in limits and enquiry records. |
-| `SITE_URL` | The real public address, e.g. `https://www.example.com` (the same domain as in section 1). **Required** — without it password-reset emails are not sent and alert emails have no admin link. |
+| `SITE_URL` | The real public address, e.g. `https://www.example.com` (see section 1). **Required** — without it password-reset emails are not sent and alert emails have no admin link. |
 | `SITE_TIMEZONE` | `Asia/Kolkata` (default) unless the business is elsewhere. |
 | `UPLOAD_DIR` | A folder **outside** the website folder for uploaded CVs, e.g. `/var/oprl/uploads`. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | The mail account that sends alerts, reset links, quotations and the daily digest. For Gmail use an App Password. |

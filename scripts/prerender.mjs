@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import 'dotenv/config';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // "Publish changes" builds into a side folder and swaps it in when done, so
@@ -12,7 +13,14 @@ const photoTiles = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/p
 const featuredImages = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/home-featured.json'), 'utf8'));
 const slug = (value) => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const origin = 'https://www.orangeindia.co.in';
+// The site's public address: SITE_URL in .env. Same rule as shared/siteOrigin.ts.
+const FALLBACK_ORIGIN = 'https://www.orangeindia.co.in';
+const origin = (() => {
+  const value = (process.env.SITE_URL || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\/[^/]+$/i.test(value) && !/\/\/(localhost|127\.0\.0\.1|\[::1\])(:|$)/i.test(value)) return value;
+  console.warn(`SITE_URL ${value ? `(${value}) is not a public address` : 'is not set'}; using ${FALLBACK_ORIGIN} for canonical links, the sitemap and robots.txt.`);
+  return FALLBACK_ORIGIN;
+})();
 const imageUrl = (name) => name ? `/images/${path.parse(name).name}.webp` : '';
 const productPath = (product, index) => `/products/${product.slug || `${slug(product.name)}-${index + 1}`}`;
 const categories = [...new Map(products.map((product) => [product.category, product])).entries()]

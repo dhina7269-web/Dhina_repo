@@ -1,5 +1,8 @@
 import { useEffect } from "react";
 
+/** The site's public address, from SITE_URL at build time (see vite.config.ts). */
+declare const __SITE_ORIGIN__: string;
+
 export function meta(title: string, description: string, rawTitle = false) {
   useEffect(() => {
     const fullTitle = rawTitle ? title : `${title} | Oprl Biosciences`;
@@ -29,7 +32,7 @@ export function meta(title: string, description: string, rawTitle = false) {
     });
     upsert('meta[property="og:url"]', {
       property: "og:url",
-      content: `https://www.orangeindia.co.in${window.location.pathname}`,
+      content: `${__SITE_ORIGIN__}${window.location.pathname}`,
     });
     upsert('meta[name="twitter:card"]', {
       name: "twitter:card",
@@ -51,6 +54,6 @@ export function meta(title: string, description: string, rawTitle = false) {
       c.rel = "canonical";
       document.head.appendChild(c);
     }
-    c.href = `https://www.orangeindia.co.in${window.location.pathname}`;
+    c.href = `${__SITE_ORIGIN__}${window.location.pathname}`;
   }, [title, description, rawTitle]);
 }

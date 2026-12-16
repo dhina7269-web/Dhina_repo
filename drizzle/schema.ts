@@ -259,7 +259,8 @@ export type SiteSettingsJson = {
   whatsapp: string;
   email: string;
   address: string[];
-  alertTo: string;
+  /** Internal: who receives enquiry alerts. Kept in the database only, never published. */
+  alertTo?: string;
   /** Banner across the top of the site; absent or empty = none. */
   announcement?: string;
 };

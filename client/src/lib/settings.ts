@@ -7,7 +7,6 @@ export const siteSettings = settingsData as {
   whatsapp: string;
   email: string;
   address: string[];
-  alertTo: string;
   announcement?: string;
 };
 

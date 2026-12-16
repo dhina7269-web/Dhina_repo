@@ -17,6 +17,7 @@ import {
   exportJobs,
   exportReviews,
   getSettings,
+  publicSettings,
 } from "../content/store";
 import { galleryPhotos, heroSlides, homeImageSlots } from "../../drizzle/schema";
 
@@ -130,7 +131,7 @@ export function writeSnapshotFiles(s: Snapshot) {
     ["cardImages", s.cardImages],
     ["photos", s.photos],
     ["redirects", s.redirects],
-    ["settings", s.settings],
+    ["settings", s.settings && publicSettings(s.settings)],
     ["jobs", s.jobs],
     ["reviews", s.reviews],
     ["heroSlides", s.heroSlides],
@@ -273,7 +274,7 @@ async function snapshotFromDatabase(): Promise<Snapshot> {
     cardImages: mergeCardImages({ entries: previousEntries, picks: previousPicks }, entries),
     photos: gallery ?? remapPhotos(photoRows, entries),
     redirects: buildLegacyRedirects(previousEntries, entries, previousRedirects),
-    settings: await getSettings(),
+    settings: publicSettings(await getSettings()),
     jobs: await exportJobs(),
     reviews: await exportReviews(),
     heroSlides: await exportHeroSlides(),

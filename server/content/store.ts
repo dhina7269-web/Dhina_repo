@@ -88,6 +88,17 @@ export async function saveSettings(input: SiteSettingsJson, userId: number) {
   return getSettings();
 }
 
+/**
+ * The copy of the settings that goes into the public website bundle. The alert
+ * recipient is internal (it would expose the inbox to anyone reading the site's
+ * files), so it is always left out — including when an older snapshot that
+ * still has it is restored.
+ */
+export function publicSettings(s: SiteSettingsJson): SiteSettingsJson {
+  const { alertTo: _internal, ...rest } = s;
+  return rest;
+}
+
 /** The alert recipient for enquiry emails: DB setting wins over SMTP env. */
 export async function alertRecipient(): Promise<string> {
   try {

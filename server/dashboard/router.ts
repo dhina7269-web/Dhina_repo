@@ -8,6 +8,7 @@ import {
   exportJobs,
   exportReviews,
   getSettings,
+  publicSettings,
 } from "../content/store";
 import { requireDb } from "../db";
 import { protectedProcedure, router } from "../_core/trpc";
@@ -80,7 +81,7 @@ function canonical(v: unknown): string {
 }
 
 const CONTENT_SECTIONS = {
-  settings: { label: "Site settings", load: getSettings },
+  settings: { label: "Site settings", load: async () => publicSettings(await getSettings()) },
   heroSlides: { label: "Home page slides", load: exportHeroSlides },
   homeFeatured: { label: "Home page featured products", load: exportHomeFeatured },
   homeImages: { label: "Home page pictures", load: exportHomeImages },
