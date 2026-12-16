@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { FeaturedShelf } from "@/pages/Home/sections/FeaturedShelf";
+import { FeaturedCarousel } from "@/pages/Home/sections/FeaturedCarousel";
 import {
   brand,
   sku,
@@ -34,5 +34,5 @@ export function FeaturedGallery() {
         }),
     []
   );
-  return <FeaturedShelf items={items} label="Featured products" />;
+  return <FeaturedCarousel items={items} label="Featured products" />;
 }
