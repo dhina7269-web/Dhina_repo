@@ -193,7 +193,10 @@ body:has(.header.is-hidden) .catalog-layout { --bar-top: 16px; }
   content: "";
   position: absolute;
   z-index: -1;
-  top: calc(-1 * var(--bar-top));
+  /* Reaches well above the screen whatever the header is doing (also while
+     the bar slides up or down); the clip-path on .catalog-layout cuts it off
+     at the divider line when the page is at the top. */
+  top: -100vh;
   right: -6px;
   bottom: 0;
   left: -6px;
