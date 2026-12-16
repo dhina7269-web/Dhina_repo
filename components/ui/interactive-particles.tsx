@@ -945,8 +945,14 @@ export function InteractiveParticles({
     const camera = new THREE.PerspectiveCamera(42, view.width / view.height, 1, 3000);
     camera.position.z = 420;
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Phones: lighter on the GPU (the canvas is redrawn every frame): no MSAA
+    // (the particles are soft dots anyway), a lower pixel-ratio cap (particle
+    // size is in scene units, so they look the same), and idle drift drawn at
+    // half rate (see renderFrame).
+    const lowPower = view.width < 640;
+    const maxPixelRatio = lowPower ? 1.5 : 2;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
     renderer.setSize(view.width, view.height);
     renderer.setClearColor(0x000000, 0);
 
@@ -1070,7 +1076,7 @@ export function InteractiveParticles({
       view = getSize();
       camera.aspect = view.width / view.height;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
       renderer.setSize(view.width, view.height);
 
       const fullVisH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5) * camera.position.z;
@@ -1129,8 +1135,16 @@ export function InteractiveParticles({
     let smoothProgress = progressRef ? progressRef.current : 0;
     let isInViewport = true;
 
+    let skipThisFrame = false;
     const renderFrame = () => {
       if (disposed) return;
+      if (lowPower) {
+        // While the scroll isn't changing the shape, only the slow drift and
+        // twinkle move: drawing every other frame is enough for that.
+        const settled = Math.abs((progressRef ? progressRef.current : 0) - smoothProgress) < 0.002;
+        skipThisFrame = settled && !skipThisFrame;
+        if (skipThisFrame) return;
+      }
       const delta = Math.min(clock.getDelta(), 0.05);
       uniforms.uTime.value += delta;
 
