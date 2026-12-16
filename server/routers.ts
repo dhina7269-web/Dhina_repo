@@ -6,6 +6,8 @@ import { contentRouter } from "./content/router";
 import { mediaRouter } from "./media/router";
 import { dashboardRouter } from "./dashboard/router";
 import { productsRouter } from "./products/router";
+import { quotesRouter } from "./quotes/router";
+import { customersRouter } from "./customers/router";
 import { usersRouter } from "./users/router";
 import { systemRouter } from "./_core/systemRouter";
 import { router } from "./_core/trpc";
@@ -22,6 +24,8 @@ export const appRouter = router({
   categories: categoriesRouter,
   content: contentRouter,
   media: mediaRouter,
+  quotes: quotesRouter,
+  customers: customersRouter,
 });
 
 export type AppRouter = typeof appRouter;

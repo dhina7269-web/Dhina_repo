@@ -2,6 +2,7 @@ import { useLocation } from "wouter";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { Announcement } from "@/components/layout/Announcement";
 import { useHeaderTint } from "@/lib/modernUi";
 import { useCursorGlow } from "@/lib/motion/useCursorGlow";
 import { useImageFade } from "@/lib/motion/useImageFade";
@@ -21,6 +22,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useHeaderTint(pageKey);
   return (
     <>
+      <Announcement />
       <Header />
       {children}
       <Footer />

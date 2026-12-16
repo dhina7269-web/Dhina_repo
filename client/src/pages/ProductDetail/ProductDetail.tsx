@@ -25,6 +25,13 @@ import { meta } from "@/lib/meta";
 import { NotFound } from "@/pages/NotFound/NotFound";
 import "./ProductDetail.css";
 
+/** Badge text for the availability set in the admin panel. */
+const AVAILABILITY: Record<string, string> = {
+  in_stock: "In stock",
+  made_to_order: "Made to order",
+  discontinued: "Discontinued",
+};
+
 /** ?preview=<id> renders the unpublished database version (staff only). */
 export function ProductDetail({ slug: routeSlug }: { slug: string }) {
   const [active, setActive] = useState(0);
@@ -70,6 +77,7 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
       mainImage: d.mainImage ?? "",
       seoTitle: d.seoTitle ?? undefined,
       seoDescription: d.seoDescription ?? undefined,
+      availability: d.availability ?? undefined,
     } satisfies Product;
     previewing = true;
   }
@@ -158,6 +166,11 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
             </div>
           )}
           <div className="detail-price">{price(product)}</div>
+          {product.availability && AVAILABILITY[product.availability] && (
+            <div className={`detail-availability is-${product.availability}`}>
+              {AVAILABILITY[product.availability]}
+            </div>
+          )}
           <p>
             Product information is provided from the supplied catalogue. Contact
             us for a quotation and availability.

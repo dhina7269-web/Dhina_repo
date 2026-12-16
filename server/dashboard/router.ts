@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
-import { categories, emailLog, enquiries, galleryPhotos, products, publishes, users } from "../../drizzle/schema";
+import { categories, emailLog, enquiries, galleryPhotos, products, publishes, quotes, users } from "../../drizzle/schema";
 import {
   exportGalleryPhotos,
   exportHeroSlides,
@@ -12,7 +12,8 @@ import {
 import { requireDb } from "../db";
 import { protectedProcedure, router } from "../_core/trpc";
 import { countCatalogueDiff, loadCatalogueEntries, type CatalogueEntry } from "../products/catalogue";
-import { missingImagesSql, missingPriceSql } from "../products/store";
+import { missingImagesSql, missingPriceSql, weakSeoSql } from "../products/store";
+import { quoteTotals } from "@shared/quote";
 import { SITE_TZ } from "../time";
 
 const DAY = 24 * 60 * 60_000;
@@ -167,11 +168,41 @@ async function emailHealth() {
   };
 }
 
+/** Where the last 30 days' enquiries came from (spam and job applications left out). */
+async function enquirySources() {
+  const db = await requireDb();
+  const rows = await db
+    .select({ source: enquiries.source, kind: enquiries.kind, n: sql<number>`count(*)::int` })
+    .from(enquiries)
+    .where(and(sql`${enquiries.status} <> 'spam'`, sql`${enquiries.kind} <> 'job'`, sql`${enquiries.createdAt} >= now() - interval '30 days'`))
+    .groupBy(enquiries.source, enquiries.kind);
+  return rows.map(r => ({ source: r.source, kind: r.kind, count: Number(r.n) }));
+}
+
+/** Quotations in the last 30 days: how many went out and what was won. */
+async function quoteStats() {
+  const db = await requireDb();
+  const rows = await db
+    .select({ status: quotes.status, items: quotes.items, gstPct: quotes.gstPct, sentAt: quotes.sentAt, updatedAt: quotes.updatedAt })
+    .from(quotes)
+    .where(sql`${quotes.createdAt} >= now() - interval '30 days' or ${quotes.status} in ('draft', 'sent')`);
+  const recent = (d: Date | null) => d !== null && Date.now() - d.getTime() <= 30 * DAY;
+  const value = (r: (typeof rows)[number]) => quoteTotals(r.items, Number(r.gstPct)).total;
+  return {
+    drafts: rows.filter(r => r.status === "draft").length,
+    awaiting: rows.filter(r => r.status === "sent").length,
+    awaitingValue: rows.filter(r => r.status === "sent").reduce((s, r) => s + value(r), 0),
+    sent30d: rows.filter(r => recent(r.sentAt)).length,
+    won30d: rows.filter(r => r.status === "accepted" && recent(r.updatedAt)).length,
+    wonValue30d: rows.filter(r => r.status === "accepted" && recent(r.updatedAt)).reduce((s, r) => s + value(r), 0),
+  };
+}
+
 export const dashboardRouter = router({
   overview: protectedProcedure.query(async () => {
     const db = await requireDb();
 
-    const [enquiryStats, trend, topProducts, health, recent, pending, email] = await Promise.all([
+    const [enquiryStats, trend, topProducts, health, recent, pending, email, sources, sales] = await Promise.all([
       enquiryCounts(),
       enquiryTrend(),
       db
@@ -187,6 +218,7 @@ export const dashboardRouter = router({
           hidden: sql<number>`count(*) filter (where ${products.hidden} = true)`,
           missingImages: sql<number>`count(*) filter (where ${products.hidden} = false and ${missingImagesSql})`,
           missingPrice: sql<number>`count(*) filter (where ${products.hidden} = false and ${missingPriceSql})`,
+          weakSeo: sql<number>`count(*) filter (where ${products.hidden} = false and ${weakSeoSql})`,
         })
         .from(products),
       db
@@ -207,6 +239,8 @@ export const dashboardRouter = router({
         .limit(8),
       pendingChanges(),
       emailHealth(),
+      enquirySources(),
+      quoteStats(),
     ]);
 
     const h = health[0];
@@ -218,7 +252,10 @@ export const dashboardRouter = router({
         hidden: Number(h?.hidden ?? 0),
         missingImages: Number(h?.missingImages ?? 0),
         missingPrice: Number(h?.missingPrice ?? 0),
+        weakSeo: Number(h?.weakSeo ?? 0),
       },
+      sources,
+      sales,
       pending,
       publishes: recent,
       email,

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useUi } from "./ui";
+import { formatInr, greetingName } from "@shared/quote";
+import { QUOTE_STATUS_LABEL } from "./Quotes";
 
 type Kind = "quote" | "contact" | "job";
 type Status = "new" | "contacted" | "closed" | "spam";
@@ -315,6 +317,12 @@ export function EnquiryList() {
   );
 }
 
+/** 1 → "1st", 2 → "2nd", 11 → "11th". */
+const ordinal = (n: number) => {
+  const t = n % 100;
+  return `${n}${t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+};
+
 export function EnquiryDetail({ id }: { id: number }) {
   const utils = trpc.useUtils();
   const q = trpc.enquiries.get.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0, retry: false });
@@ -368,6 +376,8 @@ export function EnquiryDetail({ id }: { id: number }) {
   });
   const duplicates = trpc.enquiries.duplicates.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0 });
   const replies = trpc.enquiries.replies.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0 });
+  const customer = trpc.customers.forEnquiry.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0 });
+  const enquiryQuotes = trpc.quotes.list.useQuery({ enquiryId: id }, { enabled: Number.isInteger(id) && id > 0 });
   const reply = trpc.enquiries.reply.useMutation({
     onSuccess: () => {
       setReplyBody("");
@@ -403,7 +413,12 @@ export function EnquiryDetail({ id }: { id: number }) {
   const detailsDirty = notes !== (e.notes || "") || followUpDate !== toLocalInput(e.followUpDate);
 
   const phoneDigits = e.phone?.replace(/[^0-9]/g, "") || "";
-  const whatsappUrl = phoneDigits ? `https://wa.me/${phoneDigits.startsWith("91") ? phoneDigits : "91" + phoneDigits}` : "";
+  // Ready-made opening line, so following up on WhatsApp is one tap.
+  const waText = `Hi ${greetingName(e.name) || "there"}, this is OPRL Biosciences following up on your enquiry${e.product ? ` about ${e.product}` : ""}.`;
+  const whatsappUrl = phoneDigits
+    ? `https://wa.me/${phoneDigits.length === 10 ? "91" + phoneDigits : phoneDigits}?text=${encodeURIComponent(waText)}`
+    : "";
+  const c = customer.data;
 
   return (
     <>
@@ -413,6 +428,15 @@ export function EnquiryDetail({ id }: { id: number }) {
           <h1>{e.name}</h1>
           <p className="adm-muted">
             <span className={`adm-badge k-${e.kind}`}>{KIND_LABEL[e.kind]}</span> Received {fmt(e.createdAt)}
+            {c && c.total > 0 && e.kind !== "job" && (
+              <>
+                {" · "}
+                <Link href={`/admin/customers/${encodeURIComponent(c.key)}`}>
+                  {c.total > 1 ? `${ordinal(c.nth)} of ${c.total} enquiries from this customer` : "First enquiry from this customer"}
+                  {c.quotes ? ` · ${c.quotes} quote${c.quotes === 1 ? "" : "s"}` : ""}
+                </Link>
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -449,6 +473,30 @@ export function EnquiryDetail({ id }: { id: number }) {
           <h2 className="adm-sub">Message</h2>
           <p className="adm-message">{e.message}</p>
         </section>
+
+        {e.kind !== "job" && (
+          <section className="adm-card">
+            <div className="adm-card-head">
+              <h2>Quotations</h2>
+              <Link href={`/admin/quotes/new?enquiry=${e.id}`} className="adm-btn adm-btn-sm">Create quote</Link>
+            </div>
+            {enquiryQuotes.data && enquiryQuotes.data.rows.length === 0 && (
+              <p className="adm-muted adm-small">No quote yet. Build one with prices from the catalogue and email it from here.</p>
+            )}
+            {enquiryQuotes.data && enquiryQuotes.data.rows.length > 0 && (
+              <ul className="adm-dup-list">
+                {enquiryQuotes.data.rows.map(qt => (
+                  <li key={qt.id}>
+                    <Link href={`/admin/quotes/${qt.id}`} className="adm-dup-link">{qt.number}</Link>
+                    <span className="adm-muted adm-small">
+                      {" "}— {QUOTE_STATUS_LABEL[qt.status]} · {formatInr(qt.totals.total)} · {fmt(qt.sentAt ?? qt.createdAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         {duplicates.data && duplicates.data.length > 0 && (
           <section className="adm-card">

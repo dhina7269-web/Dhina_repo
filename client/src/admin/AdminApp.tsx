@@ -1,6 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Switch, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
+import {
+  Contact, ExternalLink, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
+  LayoutTemplate, LogOut, Menu, Package, UserCog, X, type LucideIcon,
+} from "lucide-react";
 import { ChangePassword } from "./Account";
 import { Backup, Devices, TwoFactor } from "./Security";
 import Activity from "./Activity";
@@ -12,6 +16,9 @@ import { UsersPage } from "./Users";
 import { ContentIndex, ContentJobs, ContentReviews, ContentSettings } from "./Content";
 import { ContentGallery, ContentHome } from "./ContentHome";
 import { Media } from "./Media";
+import { QuoteEdit, QuoteList, QuotePrint } from "./Quotes";
+import { CustomerDetail, CustomerList } from "./Customers";
+import { useUi } from "./ui";
 import { UiProvider } from "./ui";
 import "./admin.css";
 
@@ -22,6 +29,23 @@ function Brand() {
       <div>
         <b>OPRL</b>
         <small>Admin</small>
+      </div>
+    </div>
+  );
+}
+
+/** The brand panel on the sign-in screens (hidden on phones). */
+function LoginAside() {
+  return (
+    <div className="adm-login-aside" aria-hidden="true">
+      <div className="adm-login-aside-inner">
+        <span className="adm-login-kicker">OPRL Biosciences</span>
+        <p className="adm-login-quote">Enquiries, quotations and the catalogue — in one place.</p>
+        <ul>
+          <li>Reply to every enquiry on time</li>
+          <li>Send priced quotations in minutes</li>
+          <li>Keep the website catalogue up to date</li>
+        </ul>
       </div>
     </div>
   );
@@ -55,7 +79,7 @@ function LoginPage() {
   const utils = trpc.useUtils();
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const [ticket, setTicket] = useState<string | null>(null);
-  const finish = (user: { id: number; email: string; name: string; role: "admin" | "staff"; totpEnabled: boolean }) => {
+  const finish = (user: { id: number; email: string; name: string; role: "admin" | "staff"; totpEnabled: boolean; digestEmails: boolean }) => {
     utils.auth.me.setData(undefined, user);
     navigate(next, { replace: true });
   };
@@ -91,6 +115,7 @@ function LoginPage() {
 
   return (
     <div className="adm adm-login">
+      <LoginAside />
       <form className="adm-login-card" onSubmit={submit} noValidate>
         <Brand />
         <h1>Sign in</h1>
@@ -149,6 +174,7 @@ function ForgotPage() {
 
   return (
     <div className="adm adm-login">
+      <LoginAside />
       <form className="adm-login-card" onSubmit={submit} noValidate>
         <Brand />
         <h1>Reset password</h1>
@@ -204,6 +230,7 @@ function ResetPage() {
 
   return (
     <div className="adm adm-login">
+      <LoginAside />
       <form className="adm-login-card" onSubmit={submit} noValidate>
         <Brand />
         <h1>Choose a new password</h1>
@@ -244,19 +271,28 @@ function ResetPage() {
   );
 }
 
-function NavLink({ href, children, match }: { href: string; children: ReactNode; match: (p: string) => boolean }) {
+function NavLink({ href, icon: Icon, children, match, count }: {
+  href: string; icon: LucideIcon; children: ReactNode; match: (p: string) => boolean; count?: number;
+}) {
   const [path] = useLocation();
+  const on = match(path);
   return (
-    <Link href={href} className={match(path) ? "adm-nav-link on" : "adm-nav-link"}>
-      {children}
+    <Link href={href} className={on ? "adm-nav-link on" : "adm-nav-link"} aria-current={on ? "page" : undefined}>
+      <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
+      <span className="adm-nav-text">{children}</span>
+      {count ? <span className="adm-count">{count > 99 ? "99+" : count}</span> : null}
     </Link>
   );
 }
 
-/** Signed-in layout: top bar with navigation; redirects to sign-in when needed. */
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join("") || "?";
+
+/** Signed-in layout: sidebar navigation grouped by task; redirects to sign-in when needed. */
 function Shell({ children }: { children: ReactNode }) {
-  const [, navigate] = useLocation();
+  const [path, navigate] = useLocation();
   const utils = trpc.useUtils();
+  const [menuOpen, setMenuOpen] = useState(false);
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
   const counts = trpc.enquiries.counts.useQuery(undefined, { enabled: Boolean(me.data), refetchInterval: 60_000 });
   const logout = trpc.auth.logout.useMutation({
@@ -273,6 +309,15 @@ function Shell({ children }: { children: ReactNode }) {
     }
   }, [me.isSuccess, me.data, navigate]);
 
+  // The phone menu closes when a page is picked, and on Escape.
+  useEffect(() => setMenuOpen(false), [path]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   if (me.isLoading || !me.data) {
     return (
       <div className="adm adm-login">
@@ -282,41 +327,123 @@ function Shell({ children }: { children: ReactNode }) {
   }
   const user = me.data;
   const newCount = counts.data?.new ?? 0;
+  const under = (base: string) => (p: string) => p.startsWith(base);
 
   return (
-    <div className="adm">
-      <header className="adm-top">
-        <div className="adm-top-left">
+    <div className={`adm adm-shell${menuOpen ? " menu-open" : ""}`}>
+      <header className="adm-mobilebar">
+        <button type="button" className="adm-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+          <Menu size={20} />
+        </button>
+        <Brand />
+        {newCount > 0 && <Link href="/admin/enquiries" className="adm-count adm-count-lg">{newCount} new</Link>}
+      </header>
+      <div className="adm-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+
+      <aside className="adm-sidebar" aria-label="Admin sections">
+        <div className="adm-sidebar-top">
           <Brand />
-          <nav className="adm-nav">
-            <NavLink href="/admin" match={p => p === "/admin"}>Dashboard</NavLink>
-            <NavLink href="/admin/enquiries" match={p => p.startsWith("/admin/enquiries")}>
-              Enquiries{newCount > 0 && <span className="adm-count">{newCount}</span>}
-            </NavLink>
-            <NavLink href="/admin/products" match={p => p.startsWith("/admin/products")}>Products</NavLink>
-            <NavLink href="/admin/media" match={p => p.startsWith("/admin/media")}>Media</NavLink>
-            <NavLink href="/admin/content" match={p => p.startsWith("/admin/content")}>Content</NavLink>
-            {user.role === "admin" && (
-              <>
-                <NavLink href="/admin/users" match={p => p.startsWith("/admin/users")}>Users</NavLink>
-                <NavLink href="/admin/categories" match={p => p.startsWith("/admin/categories")}>Categories</NavLink>
-                <NavLink href="/admin/activity" match={p => p.startsWith("/admin/activity")}>Activity</NavLink>
-              </>
-            )}
-            <NavLink href="/admin/account" match={p => p.startsWith("/admin/account")}>Account</NavLink>
-          </nav>
-        </div>
-        <div className="adm-user">
-          <span>{user.name}</span>
-          <button className="adm-btn adm-btn-ghost" type="button" onClick={() => logout.mutate()} disabled={logout.isPending}>
-            Sign out
+          <button type="button" className="adm-menu-btn adm-menu-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">
+            <X size={20} />
           </button>
         </div>
-      </header>
+        <nav className="adm-nav">
+          <NavLink href="/admin" icon={LayoutDashboard} match={p => p === "/admin" || p === "/admin/"}>Dashboard</NavLink>
+
+          <div className="adm-nav-group">Sales</div>
+          <NavLink href="/admin/enquiries" icon={Inbox} match={under("/admin/enquiries")} count={newCount}>Enquiries</NavLink>
+          <NavLink href="/admin/quotes" icon={FileText} match={under("/admin/quotes")}>Quotes</NavLink>
+          <NavLink href="/admin/customers" icon={Contact} match={under("/admin/customers")}>Customers</NavLink>
+
+          <div className="adm-nav-group">Catalogue</div>
+          <NavLink href="/admin/products" icon={Package} match={under("/admin/products")}>Products</NavLink>
+          {user.role === "admin" && (
+            <NavLink href="/admin/categories" icon={FolderTree} match={under("/admin/categories")}>Categories</NavLink>
+          )}
+          <NavLink href="/admin/media" icon={Images} match={under("/admin/media")}>Media</NavLink>
+
+          <div className="adm-nav-group">Website</div>
+          <NavLink href="/admin/content" icon={LayoutTemplate} match={under("/admin/content")}>Site content</NavLink>
+
+          {user.role === "admin" && (
+            <>
+              <div className="adm-nav-group">Team</div>
+              <NavLink href="/admin/users" icon={UserCog} match={under("/admin/users")}>Logins</NavLink>
+              <NavLink href="/admin/activity" icon={History} match={under("/admin/activity")}>Activity</NavLink>
+            </>
+          )}
+        </nav>
+
+        <div className="adm-sidebar-foot">
+          <a href="/" target="_blank" rel="noreferrer" className="adm-nav-link adm-nav-site">
+            <ExternalLink size={18} strokeWidth={1.9} aria-hidden="true" />
+            <span className="adm-nav-text">View website</span>
+          </a>
+          <div className="adm-me">
+            <Link href="/admin/account" className="adm-me-link" title="Your account">
+              <span className="adm-avatar" aria-hidden="true">{initials(user.name)}</span>
+              <span className="adm-me-text">
+                <b>{user.name}</b>
+                <small>{user.role === "admin" ? "Admin" : "Staff"} · Account</small>
+              </span>
+            </Link>
+            <button type="button" className="adm-me-out" onClick={() => logout.mutate()} disabled={logout.isPending} title="Sign out" aria-label="Sign out">
+              <LogOut size={17} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
       <UiProvider>
         <main className="adm-main">{children}</main>
       </UiProvider>
     </div>
+  );
+}
+
+/** Route params may arrive encoded or not, depending on the router version. */
+const safeDecode = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
+/** The daily follow-up digest: on/off, and a copy now to see it. */
+function Notifications() {
+  const me = trpc.auth.me.useQuery();
+  const utils = trpc.useUtils();
+  const { toast } = useUi();
+  const setDigest = trpc.auth.setDigest.useMutation({
+    onSuccess: (_d, v) => {
+      void utils.auth.me.invalidate();
+      toast(v.on ? "You'll get the daily follow-up email." : "Daily follow-up email turned off.");
+    },
+    onError: e => toast(e.message, "error"),
+  });
+  const sendNow = trpc.auth.sendDigestNow.useMutation({
+    onSuccess: d => toast(d.sent ? "Sent — check your inbox." : "Nothing is due for you today, so no email was sent.", d.sent ? "ok" : "info"),
+    onError: e => toast(e.message, "error"),
+  });
+  const on = me.data?.digestEmails ?? true;
+  return (
+    <section className="adm-card" style={{ marginTop: 20 }}>
+      <h2>Email notifications</h2>
+      <p className="adm-card-sub">
+        Each morning, a list of enquiries whose follow-up date is today or past, for enquiries assigned to you
+        {me.data?.role === "admin" ? " and any that nobody is assigned to" : ""}. No email on days with nothing due.
+      </p>
+      <label className="adm-check">
+        <input type="checkbox" checked={on} disabled={setDigest.isPending} onChange={e => setDigest.mutate({ on: e.target.checked })} />
+        Send me the daily follow-up email
+      </label>
+      <p style={{ marginTop: 12 }}>
+        <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" disabled={sendNow.isPending} onClick={() => sendNow.mutate()}>
+          {sendNow.isPending ? "Sending…" : "Email me today's list now"}
+        </button>
+      </p>
+    </section>
   );
 }
 
@@ -329,6 +456,7 @@ function AccountPage() {
         Signed in as {me.data?.name} ({me.data?.email}) · {me.data?.role}
       </p>
       <ChangePassword />
+      <Notifications />
       <TwoFactor />
       <Devices />
       {me.data?.role === "admin" && <Backup />}
@@ -352,6 +480,12 @@ export default function AdminApp() {
             <Route path="/admin/products/new">{() => <ProductEdit id="new" />}</Route>
             <Route path="/admin/products">{() => <ProductList />}</Route>
             <Route path="/admin/products/:id">{p => <ProductEdit id={p.id} />}</Route>
+            <Route path="/admin/quotes" component={QuoteList} />
+            <Route path="/admin/quotes/new">{() => <QuoteEdit id="new" />}</Route>
+            <Route path="/admin/quotes/:id/print">{p => <QuotePrint id={Number(p.id)} />}</Route>
+            <Route path="/admin/quotes/:id">{p => <QuoteEdit id={p.id} />}</Route>
+            <Route path="/admin/customers" component={CustomerList} />
+            <Route path="/admin/customers/:key">{p => <CustomerDetail customerKey={safeDecode(p.key)} />}</Route>
             <Route path="/admin/media" component={Media} />
             <Route path="/admin/content" component={ContentIndex} />
             <Route path="/admin/content/settings" component={ContentSettings} />

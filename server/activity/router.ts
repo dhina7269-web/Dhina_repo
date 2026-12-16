@@ -14,7 +14,7 @@ export const activityRouter = router({
   list: adminProcedure
     .input(
       z.object({
-        entityType: z.enum(["product", "enquiry", "user", "category", "publish", "content", "system"]).optional(),
+        entityType: z.enum(["product", "enquiry", "user", "category", "publish", "content", "system", "quote"]).optional(),
         entityId: z.number().int().positive().optional(),
         userId: z.number().int().positive().optional(),
         action: z.enum(ACTIONS).optional(),

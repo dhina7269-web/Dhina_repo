@@ -73,6 +73,8 @@ export async function getSettings(): Promise<SiteSettingsJson> {
     email: r.email ?? base.email,
     address: r.address ?? base.address,
     alertTo: r.alertTo ?? base.alertTo,
+    // Only present when set, so older published copies still compare equal.
+    ...((r.announcement ?? base.announcement) ? { announcement: (r.announcement ?? base.announcement)! } : {}),
   };
 }
 
@@ -80,8 +82,8 @@ export async function saveSettings(input: SiteSettingsJson, userId: number) {
   const db = await requireDb();
   await db
     .insert(siteSettings)
-    .values({ id: 1, ...input })
-    .onConflictDoUpdate({ target: siteSettings.id, set: { ...input, updatedAt: new Date() } });
+    .values({ id: 1, ...input, announcement: input.announcement ?? "" })
+    .onConflictDoUpdate({ target: siteSettings.id, set: { ...input, announcement: input.announcement ?? "", updatedAt: new Date() } });
   await logActivity({ action: "updated", entityType: "publish", entityId: 0, userId, changes: { content: "site settings" } });
   return getSettings();
 }

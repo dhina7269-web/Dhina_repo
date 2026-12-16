@@ -2,13 +2,13 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { products, publishes } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { logActivity } from "../activity/store";
 import { dataDir, projectRoot, publicImagesDir, UPLOADED_IMAGE } from "./paths";
-import { buildLegacyRedirects, loadCatalogueEntries, mergeCardImages, remapPhotos, type CatalogueEntry } from "./catalogue";
+import { buildLegacyRedirects, listCatalogueDiff, loadCatalogueEntries, mergeCardImages, remapPhotos, type CatalogueChange, type CatalogueEntry } from "./catalogue";
 import {
   exportGalleryPhotos,
   exportHeroSlides,
@@ -382,4 +382,20 @@ export async function markInterruptedPublishes() {
   for (const name of fs.existsSync(dist) ? fs.readdirSync(dist) : []) {
     if (/^\.(build|old)-\d+$/.test(name)) fs.rmSync(path.join(dist, name), { recursive: true, force: true });
   }
+}
+
+/**
+ * The product-by-product list of what "Publish changes" will change, against
+ * the newest published snapshot. Null before the first publish.
+ */
+export async function pendingProductChanges(): Promise<CatalogueChange[] | null> {
+  const db = await requireDb();
+  const [latest] = await db
+    .select({ snapshot: publishes.snapshot })
+    .from(publishes)
+    .where(and(isNotNull(publishes.snapshot), inArray(publishes.status, ["success", "rollback"])))
+    .orderBy(desc(publishes.id))
+    .limit(1);
+  if (!latest?.snapshot?.products) return null;
+  return listCatalogueDiff(await loadCatalogueEntries(), latest.snapshot.products as CatalogueEntry[]);
 }

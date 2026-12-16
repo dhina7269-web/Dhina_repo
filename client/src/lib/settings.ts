@@ -8,6 +8,7 @@ export const siteSettings = settingsData as {
   email: string;
   address: string[];
   alertTo: string;
+  announcement?: string;
 };
 
 export const phoneHref = siteSettings.phoneIntl

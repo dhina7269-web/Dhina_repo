@@ -4,6 +4,7 @@ import { categories, products, type Category, type Product } from "../../drizzle
 import { requireDb } from "../db";
 import { diffFields, logActivities, logActivity } from "../activity/store";
 import { slugify, uniqueSlug } from "./catalogue";
+import { recordPriceChange } from "./priceHistory";
 
 const text = (max: number) => z.string().max(max);
 const stringList = (maxItems: number, maxLen = 5000) =>
@@ -33,6 +34,8 @@ export const productInput = z.object({
   youtube: z.array(text(200)).max(20).default([]),
   extraTables: z.array(z.array(z.array(text(1000)))).max(50).default([]),
   hidden: z.boolean().default(false),
+  /** Badge on the product page; "" shows none. */
+  availability: z.enum(["", "in_stock", "made_to_order", "discontinued"]).default(""),
 });
 export type ProductInput = z.infer<typeof productInput>;
 
@@ -41,7 +44,7 @@ export const listInput = z.object({
   categoryId: z.number().int().positive().optional(),
   visibility: z.enum(["all", "live", "hidden"]).default("all"),
   /** Products with a gap to fill (the dashboard links here). */
-  missing: z.enum(["images", "price"]).optional(),
+  missing: z.enum(["images", "price", "seo"]).optional(),
   sort: z.enum(["site", "updated", "name", "price"]).default("site"),
   page: z.number().int().min(1).max(10_000).default(1),
 });
@@ -50,6 +53,8 @@ export type ListInput = z.infer<typeof listInput>;
 /** SQL for "no picture" and "no price", shared with the dashboard counts. */
 export const missingImagesSql = sql`(${products.images} = '[]'::jsonb and (${products.mainImage} is null or ${products.mainImage} = ''))`;
 export const missingPriceSql = sql`(${products.price} is null or btrim(${products.price}) = '')`;
+/** No search-result text of its own: no SEO description and under 150 characters of description. */
+export const weakSeoSql = sql`((${products.seoDescription} is null or btrim(${products.seoDescription}) = '') and length(coalesce((select string_agg(x, ' ') from jsonb_array_elements_text(${products.description}) as x), '')) < 150)`;
 
 /** Prices are stored as shown ("4,850"); sort on the number inside. */
 const priceNumber = sql`nullif(regexp_replace(coalesce(${products.price}, ''), '[^0-9.]', '', 'g'), '')::numeric`;
@@ -74,6 +79,7 @@ function listWhere(f: ListInput): SQL | undefined {
   if (f.visibility === "hidden") parts.push(eq(products.hidden, true));
   if (f.missing === "images") parts.push(missingImagesSql);
   if (f.missing === "price") parts.push(missingPriceSql);
+  if (f.missing === "seo") parts.push(weakSeoSql);
   const q = f.q?.trim();
   if (q) {
     const pat = `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%`;
@@ -181,6 +187,7 @@ export async function createProduct(input: ProductInput, userId: number): Promis
       ...input,
       seoTitle: input.seoTitle || null,
       seoDescription: input.seoDescription || null,
+      availability: input.availability || null,
       slug,
       position: Number(next),
     })
@@ -191,7 +198,7 @@ export async function createProduct(input: ProductInput, userId: number): Promis
 
 /** Fields compared for the activity log. */
 const LOGGED_FIELDS = [
-  "name", "slug", "categoryId", "price", "unit", "url", "brochure", "mainImage", "seoTitle", "seoDescription", "hidden",
+  "name", "slug", "categoryId", "price", "unit", "url", "brochure", "mainImage", "seoTitle", "seoDescription", "hidden", "availability",
   "specs", "description", "additional", "images", "youtube",
 ] as const;
 
@@ -232,6 +239,7 @@ export async function updateProduct(
       youtube: input.youtube,
       extraTables: input.extraTables,
       hidden: input.hidden,
+      availability: input.availability || null,
     })
     .where(sameVersion ? and(eq(products.id, id), sameVersion) : eq(products.id, id))
     .returning({ id: products.id });
@@ -246,7 +254,9 @@ export async function updateProduct(
     mainImage: norm(input.mainImage),
     seoTitle: norm(input.seoTitle),
     seoDescription: norm(input.seoDescription),
+    availability: norm(input.availability),
   };
+  await recordPriceChange({ productId: id, oldPrice: before.price, newPrice: after.price, oldUnit: before.unit, newUnit: after.unit, source: "edit", userId });
   const changes = diffFields(before as unknown as Record<string, unknown>, after, [...LOGGED_FIELDS]);
   await logActivity({ action: "updated", entityType: "product", entityId: id, userId, changes: Object.keys(changes).length ? changes : undefined });
   return (await getProduct(id))!;
@@ -281,6 +291,7 @@ export async function duplicateProduct(id: number, userId: number): Promise<numb
       categoryId: p.categoryId,
       price: p.price ?? "",
       unit: p.unit ?? "",
+      availability: (p.availability ?? "") as ProductInput["availability"],
       url: p.url ?? "",
       brochure: p.brochure ?? "",
       mainImage: p.mainImage ?? "",
@@ -338,6 +349,7 @@ export async function bulkPriceUpdate(ids: number[], percent: number, userId: nu
       continue;
     }
     await db.update(products).set({ price: next }).where(eq(products.id, r.id));
+    await recordPriceChange({ productId: r.id, oldPrice: r.price, newPrice: next, oldUnit: null, newUnit: null, source: "bulk", userId });
     await logActivity({
       action: "updated",
       entityType: "product",

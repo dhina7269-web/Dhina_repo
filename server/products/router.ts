@@ -1,7 +1,8 @@
 import { TRPCError } from "@trpc/server";
+import { listPriceHistory } from "./priceHistory";
 import { z } from "zod";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
-import { latestPublish, publishCatalogue, rollbackPublish } from "./publish";
+import { latestPublish, pendingProductChanges, publishCatalogue, rollbackPublish } from "./publish";
 import {
   bulkPriceUpdate,
   bulkUpdateProducts,
@@ -126,5 +127,11 @@ export const productsRouter = router({
     .mutation(({ ctx, input }) => rollbackPublish(input.publishId, ctx.user.id)),
 
   /** The newest publish job, polled while one is running. */
+  /** Every recorded price or unit change for one product, newest first. */
+  priceHistory: protectedProcedure.input(idInput).query(({ input }) => listPriceHistory(input.id)),
+
+  /** What the next publish will change, product by product. */
+  pendingChanges: protectedProcedure.query(() => pendingProductChanges()),
+
   publishState: protectedProcedure.query(() => latestPublish()),
 });

@@ -4,6 +4,7 @@ import { requireDb } from "../db";
 import { logActivity } from "../activity/store";
 import { csvCell } from "../enquiries/csv";
 import { SLUG_RE } from "./store";
+import { recordPriceChange } from "./priceHistory";
 
 /**
  * CSV export/import for the product catalogue. Complex fields travel as
@@ -24,6 +25,7 @@ export const PRODUCTS_CSV_HEADER = [
   "price",
   "unit",
   "hidden",
+  "availability",
   "seoTitle",
   "seoDescription",
   "brochure",
@@ -56,6 +58,7 @@ export async function productsCsv(): Promise<string> {
         p.price ?? "",
         p.unit ?? "",
         p.hidden ? "yes" : "no",
+        p.availability ?? "",
         p.seoTitle ?? "",
         p.seoDescription ?? "",
         p.brochure ?? "",
@@ -143,6 +146,7 @@ export async function importProductsCsv(rows: string[][], userId: number): Promi
     price: col("price"),
     unit: col("unit"),
     hidden: col("hidden"),
+    availability: col("availability"),
     seoTitle: col("seotitle"),
     seoDescription: col("seodescription"),
     brochure: col("brochure"),
@@ -206,6 +210,17 @@ export async function importProductsCsv(rows: string[][], userId: number): Promi
       changed.hidden = set.hidden;
     }
 
+    if (scalarCols.availability >= 0 && at(scalarCols.availability) !== "") {
+      const a = at(scalarCols.availability).toLowerCase().replace(/[\s-]+/g, "_");
+      if (a === "none" || a === "clear") set.availability = null;
+      else if (["in_stock", "made_to_order", "discontinued"].includes(a)) set.availability = a;
+      else {
+        summary.skipped.push({ row: rowNo, reason: `Bad availability: "${at(scalarCols.availability)}" (use in_stock, made_to_order, discontinued or none).` });
+        continue;
+      }
+      changed.availability = set.availability;
+    }
+
     const catIdx = header.indexOf("category");
     if (catIdx >= 0 && at(catIdx) !== "") {
       const id = catByName.get(at(catIdx).toLowerCase());
@@ -249,6 +264,17 @@ export async function importProductsCsv(rows: string[][], userId: number): Promi
       continue;
     }
     await db.update(products).set(set).where(eq(products.id, p.id));
+    if ("price" in set || "unit" in set) {
+      await recordPriceChange({
+        productId: p.id,
+        oldPrice: p.price,
+        newPrice: "price" in set ? (set.price as string) : p.price,
+        oldUnit: p.unit,
+        newUnit: "unit" in set ? (set.unit as string) : p.unit,
+        source: "import",
+        userId,
+      });
+    }
     await logActivity({
       action: "updated",
       entityType: "product",

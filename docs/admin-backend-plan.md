@@ -297,3 +297,34 @@ install (the `postgresql-x64-18` service); any PostgreSQL server works.
 - Email alerts: fill in the SMTP settings in `.env` (see `.env.example`).
   Each alert contains the details, the CV as an attachment, and a link to
   the enquiry; replying to it answers the visitor.
+
+## Sales features
+
+- **Quotations** (Admin → Quotes, or "Create quote" on an enquiry): pick
+  products from the catalogue (price and unit filled in, editable), set
+  quantity, discount and GST, validity and terms. Totals are worked out the
+  same way everywhere (`shared/quote.ts`). Email it as a formatted quote
+  (logged on the enquiry; a new enquiry becomes "contacted"), print or save
+  as PDF, or share the summary on WhatsApp. A sent quote is frozen; "Copy as
+  new version" makes a revised draft. Mark won or lost (closes the enquiry).
+  Numbers look like `Q-2026-0042`.
+- **Customers** (Admin → Customers): built from enquiries, grouped by email
+  (or the last 10 phone digits when there is no email). Shows enquiries,
+  open ones, quotes and value won. Each enquiry shows "2nd of 3 enquiries
+  from this customer".
+- **Daily follow-up digest**: at `DIGEST_HOUR` (default 9, site time) each
+  login gets its overdue and due-today follow-ups by email; admins also get
+  unassigned ones. Turn it off, or send a copy now, under Account.
+- **WhatsApp follow-up**: the WhatsApp link on an enquiry opens with a
+  ready-written opening line.
+- **Price history**: every price or unit change (editor, bulk price,
+  spreadsheet import) is kept; see "Price history" in the product editor.
+- **Availability**: in stock / made to order / discontinued badge on the
+  product page (also a CSV column).
+- **Before publishing**: the dashboard lists which products will change and
+  what about them (old → new price).
+- **Dashboard**: quote tiles (drafts, awaiting reply, sent and won in 30
+  days), where enquiries come from (website vs IndiaMART), and products with
+  weak search text (no SEO description and a short description).
+- **Announcement bar**: Content → Settings; shown across the top of the
+  site after publishing; visitors can close it.

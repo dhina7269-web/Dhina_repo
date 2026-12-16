@@ -4,7 +4,8 @@ import { and, desc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { loginTickets, passwordResets, sessions, users, type User } from "../../drizzle/schema";
 import { getUserByEmail, requireDb } from "../db";
-import { sendMail } from "../enquiries/notify";
+import { mailConfigured, sendMail } from "../enquiries/notify";
+import { sendFollowUpDigests } from "../followups/digest";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { getDummyHash, hashPassword, passwordProblem, verifyPassword } from "./password";
 import { createLimiter, loginByEmail, loginByIp, twoFactorByUser } from "./rateLimit";
@@ -19,6 +20,7 @@ export const publicUser = (u: User) => ({
   name: u.name,
   role: u.role,
   totpEnabled: u.totpEnabled,
+  digestEmails: u.digestEmails,
 });
 
 const LOGIN_FAILED = "Email or password is incorrect.";
@@ -265,6 +267,21 @@ export const authRouter = router({
       await db.delete(sessions).where(and(...conds));
       return { success: true } as const;
     }),
+
+  /** Turn this login's daily follow-up digest email on or off. */
+  setDigest: protectedProcedure.input(z.object({ on: z.boolean() })).mutation(async ({ ctx, input }) => {
+    const db = await requireDb();
+    await db.update(users).set({ digestEmails: input.on }).where(eq(users.id, ctx.user.id));
+    return { success: true } as const;
+  }),
+
+  /** Send this login's digest now, to see what it looks like. */
+  sendDigestNow: protectedProcedure.mutation(async ({ ctx }) => {
+    if (!mailConfigured()) {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Email is not set up on the server (SMTP_HOST is empty)." });
+    }
+    return { sent: await sendFollowUpDigests(ctx.user.id) };
+  }),
 
   /** Begin two-factor setup: returns a fresh secret + QR for the authenticator app. */
   twoFactorSetup: protectedProcedure.mutation(async ({ ctx }) => {

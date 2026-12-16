@@ -90,6 +90,7 @@ export const contentRouter = router({
           email: z.string().trim().max(320),
           address: z.array(z.string().trim().max(300)).max(20),
           alertTo: z.string().trim().max(500),
+          announcement: z.string().trim().max(300).default(""),
         })
       )
       .mutation(({ ctx, input }) => saveSettings(input, ctx.user.id)),

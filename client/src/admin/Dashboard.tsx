@@ -1,6 +1,9 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
+import {
+  AlarmClock, ArrowUpRight, CalendarDays, CalendarRange, FilePen, Hourglass, Inbox, Send, Trophy, TimerReset, type LucideIcon,
+} from "lucide-react";
 import { PublishProgress, usePublishJob } from "./publishing";
 import { useUi } from "./ui";
 
@@ -32,19 +35,104 @@ function EnquiryTrend({ trend }: { trend: { day: string; n: number }[] }) {
         <span>{trend[0]?.day.slice(5).split("-").reverse().join("/")}</span>
         <span>{trend[trend.length - 1]?.day.slice(5).split("-").reverse().join("/")}</span>
       </div>
-      <p className="adm-muted adm-small">{total} enquiry{total === 1 ? "" : "ies"} in the last 14 days (spam excluded)</p>
+      <p className="adm-muted adm-small">{total} {total === 1 ? "enquiry" : "enquiries"} in the last 14 days (spam excluded)</p>
     </>
   );
 }
 
-function Stat({ n, label, href, warn }: { n: number; label: string; href?: string; warn?: boolean }) {
+function Stat({ n, label, href, warn, ok, icon: Icon }: {
+  n: number; label: string; href?: string; warn?: boolean; ok?: boolean; icon?: LucideIcon;
+}) {
+  const tone = warn && n > 0 ? " is-warn" : ok && n > 0 ? " is-ok" : "";
   const body: ReactNode = (
     <>
+      {Icon && <span className="adm-stat-icon" aria-hidden="true"><Icon size={18} strokeWidth={2} /></span>}
       <span className={`adm-stat-n${warn && n > 0 ? " adm-stat-warn" : ""}`}>{n}</span>
-      <span className="adm-stat-l">{label}{href && " →"}</span>
+      <span className="adm-stat-l">{label}</span>
+      {href && <ArrowUpRight className="adm-stat-go" size={16} aria-hidden="true" />}
     </>
   );
-  return <div className="adm-stat">{href ? <Link href={href} className="adm-stat-link">{body}</Link> : body}</div>;
+  return <div className={`adm-stat${tone}`}>{href ? <Link href={href} className="adm-stat-link">{body}</Link> : body}</div>;
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+const inr = (n: number) => "Rs " + Math.round(n).toLocaleString("en-IN");
+const SOURCE_NAME: Record<string, string> = { website: "Website", indiamart: "IndiaMART" };
+const KIND_NAME: Record<string, string> = { quote: "quote requests", contact: "contact messages" };
+
+/** Enquiries by channel and type, as bars, so it's clear what brings work in. */
+function SourceBreakdown({ rows }: { rows: { source: string; kind: string; count: number }[] }) {
+  if (!rows.length) return <p className="adm-muted">No enquiries in the last 30 days.</p>;
+  const bySource = new Map<string, { total: number; kinds: string[] }>();
+  for (const r of rows) {
+    const e = bySource.get(r.source) ?? { total: 0, kinds: [] };
+    e.total += r.count;
+    e.kinds.push(`${r.count} ${KIND_NAME[r.kind] ?? r.kind}`);
+    bySource.set(r.source, e);
+  }
+  const all = [...bySource.values()].reduce((s, e) => s + e.total, 0);
+  return (
+    <table className="adm-table">
+      <tbody>
+        {[...bySource.entries()]
+          .sort((a, b) => b[1].total - a[1].total)
+          .map(([source, e]) => (
+            <tr key={source}>
+              <td style={{ width: "40%" }}>
+                {SOURCE_NAME[source] ?? source}
+                <div className="adm-muted adm-small">{e.kinds.join(", ")}</div>
+              </td>
+              <td>
+                <div className="adm-meter" aria-hidden="true"><span style={{ width: `${Math.round((e.total / all) * 100)}%` }} /></div>
+              </td>
+              <td className="adm-num">{e.total} · {Math.round((e.total / all) * 100)}%</td>
+            </tr>
+          ))}
+      </tbody>
+    </table>
+  );
+}
+
+const KIND_TEXT = { changed: "Edited", added: "New on the site", removed: "Removed or hidden" } as const;
+
+/** The products the next publish will change, opened on demand. */
+function PendingList() {
+  const [open, setOpen] = useState(false);
+  const q = trpc.products.pendingChanges.useQuery(undefined, { enabled: open });
+  return (
+    <div style={{ margin: "0 0 12px" }}>
+      <button type="button" className="adm-linklike" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        {open ? "Hide the list" : "See which products change"}
+      </button>
+      {open && q.isLoading && <p className="adm-muted adm-small">Comparing with the live site…</p>}
+      {open && q.data && (
+        <div className="adm-users-table-wrap" style={{ maxHeight: 360, overflow: "auto", marginTop: 8 }}>
+          <table className="adm-table">
+            <thead>
+              <tr><th>Product</th><th>Change</th><th>What</th></tr>
+            </thead>
+            <tbody>
+              {q.data.map((c, i) => (
+                <tr key={`${c.id}-${i}`}>
+                  <td>{c.id && c.kind !== "removed" ? <Link href={`/admin/products/${c.id}`}>{c.name}</Link> : c.name}</td>
+                  <td className="adm-small">{KIND_TEXT[c.kind]}</td>
+                  <td className="adm-small">
+                    {c.price ? <b>Price {c.price.from || "—"} → {c.price.to || "—"}</b> : null}
+                    {c.price && c.fields.length > 1 ? " · " : ""}
+                    {c.fields.filter(f => f !== "price").join(", ")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Dashboard() {
@@ -108,7 +196,13 @@ export default function Dashboard() {
 
   return (
     <div className="adm-dash">
-      <h1>Dashboard</h1>
+      <div className="adm-dash-hello">
+        <div>
+          <h1>{greeting()}{me.data?.name ? `, ${me.data.name.split(/\s+/)[0]}` : ""}</h1>
+          <p>{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · here's what needs attention.</p>
+        </div>
+        <Link href="/admin/quotes/new" className="adm-btn">New quotation</Link>
+      </div>
 
       {emailProblem && <p className="adm-banner" role="alert">{emailProblem}</p>}
       {email.configured && !email.lastFailure && email.lastSuccessAt === null && (
@@ -116,11 +210,19 @@ export default function Dashboard() {
       )}
 
       <div className="adm-stats">
-        <Stat n={d.enquiries.unread} label="Unread enquiries" href="/admin/enquiries" warn />
-        <Stat n={d.enquiries.unansweredOver24h} label="New for over 24 hours" href="/admin/enquiries?status=new" warn />
-        <Stat n={d.enquiries.followUpsDue} label="Follow-ups due" href="/admin/enquiries?followUp=true" warn />
-        <Stat n={d.enquiries.today} label="Enquiries today" />
-        <Stat n={d.enquiries.week} label="Last 7 days" />
+        <Stat icon={Inbox} n={d.enquiries.unread} label="Unread enquiries" href="/admin/enquiries" warn />
+        <Stat icon={TimerReset} n={d.enquiries.unansweredOver24h} label="Waiting over 24 hours" href="/admin/enquiries?status=new" warn />
+        <Stat icon={AlarmClock} n={d.enquiries.followUpsDue} label="Follow-ups due" href="/admin/enquiries?followUp=true" warn />
+        <Stat icon={CalendarDays} n={d.enquiries.today} label="Enquiries today" />
+        <Stat icon={CalendarRange} n={d.enquiries.week} label="Last 7 days" />
+      </div>
+
+      <h2 className="adm-stats-title">Quotations</h2>
+      <div className="adm-stats">
+        <Stat icon={FilePen} n={d.sales.drafts} label="Draft quotes" href="/admin/quotes?status=draft" />
+        <Stat icon={Hourglass} n={d.sales.awaiting} label={`Quotes awaiting reply${d.sales.awaitingValue ? ` · ${inr(d.sales.awaitingValue)}` : ""}`} href="/admin/quotes?status=sent" />
+        <Stat icon={Send} n={d.sales.sent30d} label="Quotes sent, 30 days" href="/admin/quotes" />
+        <Stat icon={Trophy} ok n={d.sales.won30d} label={`Won, 30 days${d.sales.wonValue30d ? ` · ${inr(d.sales.wonValue30d)}` : ""}`} href="/admin/quotes?status=accepted" />
       </div>
 
       <div className="adm-grid-2">
@@ -165,6 +267,7 @@ export default function Dashboard() {
                 <strong>Unpublished content:</strong> <span className="adm-muted">{contentChanged.join(", ")}</span>
               </p>
             )}
+            {productCount! > 0 && <PendingList />}
           </>
         )}
         {lastPublish && (
@@ -200,12 +303,20 @@ export default function Dashboard() {
                 <td>Live products without a price</td>
                 <td className="adm-num">{d.catalogue.missingPrice ? <Link href="/admin/products?vis=live&missing=price">{d.catalogue.missingPrice}</Link> : 0}</td>
               </tr>
+              <tr>
+                <td title="No SEO description and under 150 characters of description, so search engines have little to show">
+                  Live products with weak search text
+                </td>
+                <td className="adm-num">{d.catalogue.weakSeo ? <Link href="/admin/products?vis=live&missing=seo">{d.catalogue.weakSeo}</Link> : 0}</td>
+              </tr>
             </tbody>
           </table>
         </section>
 
         <section className="adm-card">
-          <h2>Most requested products</h2>
+          <h2>Where enquiries come from — 30 days</h2>
+          <SourceBreakdown rows={d.sources} />
+          <h2 className="adm-sub">Most requested products</h2>
           {d.topProducts.length === 0 ? (
             <p className="adm-muted">No quote requests with a product yet.</p>
           ) : (

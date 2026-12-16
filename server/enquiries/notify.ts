@@ -92,7 +92,7 @@ export function mailConfigured(): boolean {
   return Boolean(process.env.SMTP_HOST);
 }
 
-export type MailKind = "enquiry_alert" | "password_reset" | "enquiry_reply";
+export type MailKind = "enquiry_alert" | "password_reset" | "enquiry_reply" | "quote" | "followup_digest" | "followup_digest_test";
 
 /**
  * Send a plain-text email through the configured SMTP (or log mode).
@@ -104,6 +104,9 @@ export async function sendMail(opts: {
   to: string;
   subject: string;
   text: string;
+  /** Optional formatted version; text stays as the fallback. */
+  html?: string;
+  replyTo?: string;
   kind?: MailKind;
   enquiryId?: number;
   userId?: number;
@@ -119,6 +122,8 @@ export async function sendMail(opts: {
       to: opts.to,
       subject: opts.subject,
       text: opts.text,
+      html: opts.html,
+      replyTo: opts.replyTo,
     });
     if (process.env.SMTP_HOST === "log") console.log("[Mail] (log mode)", JSON.stringify(JSON.parse(info.message as string), null, 1));
     await recordEmail({ kind, to: opts.to, subject: opts.subject, ok: true, enquiryId: opts.enquiryId, userId: opts.userId, body: opts.keepBody ? opts.text : undefined });

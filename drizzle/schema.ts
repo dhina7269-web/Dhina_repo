@@ -1,11 +1,12 @@
-import { boolean, index, integer, jsonb, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const userRoleEnum = pgEnum("user_role", ["admin", "staff"]);
 export const enquiryKindEnum = pgEnum("enquiry_kind", ["quote", "contact", "job"]);
 export const enquirySourceEnum = pgEnum("enquiry_source", ["website", "indiamart"]);
 export const enquiryStatusEnum = pgEnum("enquiry_status", ["new", "contacted", "closed", "spam"]);
 export const activityActionEnum = pgEnum("activity_action", ["created", "updated", "deleted", "status_changed", "published", "rollback", "login", "password_reset", "backup"]);
-export const activityEntityEnum = pgEnum("activity_entity", ["product", "enquiry", "user", "category", "publish", "content", "system"]);
+export const activityEntityEnum = pgEnum("activity_entity", ["product", "enquiry", "user", "category", "publish", "content", "system", "quote"]);
+export const quoteStatusEnum = pgEnum("quote_status", ["draft", "sent", "accepted", "lost"]);
 
 const createdAt = () => timestamp("createdAt", { withTimezone: true }).defaultNow().notNull();
 const updatedAt = () =>
@@ -22,6 +23,8 @@ export const users = pgTable("users", {
   // Two-factor (TOTP): secret is set at setup, enabled once a code verifies.
   totpSecret: varchar("totpSecret", { length: 64 }),
   totpEnabled: boolean("totpEnabled").default(false).notNull(),
+  // Daily email of this login's overdue follow-ups (admins also get unassigned ones).
+  digestEmails: boolean("digestEmails").default(true).notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   lastSignedIn: timestamp("lastSignedIn", { withTimezone: true }),
@@ -153,6 +156,8 @@ export const products = pgTable(
     // Optional SEO overrides for the product's public page; empty = auto-generated.
     seoTitle: varchar("seoTitle", { length: 300 }),
     seoDescription: varchar("seoDescription", { length: 500 }),
+    // in_stock | made_to_order | discontinued; null shows no badge.
+    availability: varchar("availability", { length: 20 }),
     hidden: boolean("hidden").default(false).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -161,6 +166,58 @@ export const products = pgTable(
 );
 
 export type Product = typeof products.$inferSelect;
+
+/** Every price or unit change, so old quotes can be explained and bulk mistakes spotted. */
+export const productPriceHistory = pgTable(
+  "product_price_history",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("productId").notNull(),
+    oldPrice: varchar("oldPrice", { length: 40 }),
+    newPrice: varchar("newPrice", { length: 40 }),
+    oldUnit: varchar("oldUnit", { length: 40 }),
+    newUnit: varchar("newUnit", { length: 40 }),
+    // edit | bulk | import
+    source: varchar("source", { length: 20 }).notNull(),
+    userId: integer("userId"),
+    createdAt: createdAt(),
+  },
+  table => [index("price_history_product_idx").on(table.productId, table.createdAt)],
+);
+
+export type QuoteItem = {
+  productId?: number;
+  name: string;
+  qty: number;
+  unit: string;
+  unitPrice: number;
+  discountPct: number;
+};
+
+/** Price quotations sent to customers, usually from an enquiry. */
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: serial("id").primaryKey(),
+    enquiryId: integer("enquiryId"),
+    customerName: varchar("customerName", { length: 160 }).notNull(),
+    customerEmail: varchar("customerEmail", { length: 320 }),
+    customerPhone: varchar("customerPhone", { length: 40 }),
+    customerCompany: varchar("customerCompany", { length: 200 }),
+    items: jsonb("items").$type<QuoteItem[]>().notNull(),
+    gstPct: numeric("gstPct", { precision: 5, scale: 2 }).default("18").notNull(),
+    notes: text("notes"),
+    validUntil: timestamp("validUntil", { withTimezone: true }),
+    status: quoteStatusEnum("status").default("draft").notNull(),
+    sentAt: timestamp("sentAt", { withTimezone: true }),
+    createdBy: integer("createdBy"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index("quotes_enquiry_idx").on(table.enquiryId), index("quotes_created_idx").on(table.createdAt)],
+);
+
+export type Quote = typeof quotes.$inferSelect;
 export type InsertProduct = typeof products.$inferInsert;
 
 /** One row per "Publish changes" run (and per rollback). snapshot holds the
@@ -203,6 +260,8 @@ export type SiteSettingsJson = {
   email: string;
   address: string[];
   alertTo: string;
+  /** Banner across the top of the site; absent or empty = none. */
+  announcement?: string;
 };
 export type JobJson = { title: string; location: string; points: string[] };
 export type HeroSlideJson = {
@@ -225,6 +284,8 @@ export const siteSettings = pgTable("site_settings", {
   email: varchar("email", { length: 320 }),
   address: jsonb("address").$type<string[]>(),
   alertTo: varchar("alertTo", { length: 500 }),
+  // Short banner shown across the top of the public site; empty = no banner.
+  announcement: varchar("announcement", { length: 300 }),
   updatedAt: updatedAt(),
 });
 

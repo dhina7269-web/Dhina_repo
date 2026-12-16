@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 
-type Entity = "product" | "enquiry" | "user" | "category" | "publish" | "content" | "system";
+type Entity = "product" | "enquiry" | "user" | "category" | "publish" | "content" | "system" | "quote";
 type Action = "created" | "updated" | "deleted" | "status_changed" | "published" | "rollback" | "login" | "password_reset" | "backup";
 
 const ACTION_LABEL: Record<Action, string> = {
@@ -25,6 +25,7 @@ const ENTITY_LABEL: Record<Entity, string> = {
   publish: "Publish",
   content: "Content",
   system: "System",
+  quote: "Quote",
 };
 
 /** Where an entry's subject can be opened, if it still has a page. */
@@ -36,6 +37,7 @@ function entityHref(type: string, id: number, action: string): string | null {
   if (type === "category") return "/admin/categories";
   if (type === "content") return "/admin/content";
   if (type === "publish") return "/admin";
+  if (type === "quote") return `/admin/quotes/${id}`;
   return null;
 }
 
@@ -141,7 +143,7 @@ export default function ActivityPage() {
       {rows.length > 0 && (
         <div className="adm-card" aria-busy={list.isFetching}>
           <div className="adm-users-table-wrap">
-            <table className="adm-table">
+            <table className="adm-table adm-activity-table">
               <thead>
                 <tr><th>When</th><th>Who</th><th>Action</th><th>What</th><th>Details</th></tr>
               </thead>

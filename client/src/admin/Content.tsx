@@ -137,7 +137,7 @@ export function ContentSettings() {
   const me = trpc.auth.me.useQuery();
   const isAdmin = me.data?.role === "admin";
   const q = trpc.content.settings.get.useQuery();
-  const [form, setForm] = useState({ phone: "", phoneIntl: "", whatsapp: "", email: "", address: "", alertTo: "" });
+  const [form, setForm] = useState({ phone: "", phoneIntl: "", whatsapp: "", email: "", address: "", alertTo: "", announcement: "" });
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -149,6 +149,7 @@ export function ContentSettings() {
         email: q.data.email || "",
         address: (q.data.address || []).join("\n"),
         alertTo: q.data.alertTo || "",
+        announcement: q.data.announcement || "",
       });
       setLoaded(true);
     }
@@ -171,6 +172,7 @@ export function ContentSettings() {
       email: form.email.trim(),
       address: form.address.split("\n").map(s => s.trim()).filter(Boolean),
       alertTo: form.alertTo.trim(),
+      announcement: form.announcement.trim(),
     });
   }
 
@@ -202,6 +204,14 @@ export function ContentSettings() {
         <Field label="Address" hint="One line per row, shown in the footer and Contact page.">
           <textarea className="adm-textarea" rows={4} value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} disabled={!isAdmin} />
         </Field>
+
+        <h2 className="adm-sub">Announcement bar</h2>
+        <Field label="Message across the top of every page" hint="e.g. “Diwali holidays: dispatch resumes 10 Nov.” Visitors can close it. Leave empty for no bar. Goes live after Publish changes.">
+          <input className="adm-input" value={form.announcement} onChange={e => setForm({ ...form, announcement: e.target.value })} maxLength={300} disabled={!isAdmin} />
+        </Field>
+        {form.announcement.trim() && (
+          <div className="announcement-preview" aria-hidden="true">{form.announcement.trim()}</div>
+        )}
 
         <h2 className="adm-sub">Email alerts</h2>
         <Field label="Send enquiry alerts to" hint="Comma-separated email addresses. Overrides the server's ALERT_TO setting; empty uses the server default.">

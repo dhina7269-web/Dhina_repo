@@ -31,6 +31,8 @@ export type CatalogueEntry = {
   /** Optional SEO overrides written by the admin; absent = auto-generated. */
   seoTitle?: string;
   seoDescription?: string;
+  /** in_stock | made_to_order | discontinued; absent = no badge. */
+  availability?: string;
 };
 
 /** The catalogue as the site consumes it: visible products in position order. */
@@ -67,6 +69,7 @@ export async function loadCatalogueEntries(): Promise<CatalogueEntry[]> {
       mainImage: r.mainImage ?? "",
       ...(r.seoTitle ? { seoTitle: r.seoTitle } : {}),
       ...(r.seoDescription ? { seoDescription: r.seoDescription } : {}),
+      ...(r.availability ? { availability: r.availability } : {}),
     };
   });
 }
@@ -161,6 +164,66 @@ export function countCatalogueDiff(
   const added = current.filter(e => !pubById.has(e.id ?? -1)).length;
   const removed = published.filter(e => !curIds.has(e.id ?? -1)).length;
   return { changed, added, removed, total: current.length };
+}
+
+const FIELD_LABEL: Record<string, string> = {
+  name: "name",
+  category: "category",
+  categoryPage: "category",
+  categoryDescription: "category text",
+  price: "price",
+  unit: "unit",
+  url: "source link",
+  specs: "specifications",
+  description: "description",
+  extraTables: "tables",
+  additional: "additional info",
+  images: "pictures",
+  mainImage: "main picture",
+  youtube: "videos",
+  brochure: "brochure",
+  seoTitle: "SEO title",
+  seoDescription: "SEO description",
+  availability: "availability",
+};
+
+export type CatalogueChange = {
+  id: number | null;
+  name: string;
+  kind: "changed" | "added" | "removed";
+  /** Readable names of what changed (changed entries only). */
+  fields: string[];
+  /** Old → new price when the price changed. */
+  price?: { from: string; to: string };
+};
+
+/** Which products a publish will change, and what about them, for the review list. */
+export function listCatalogueDiff(current: CatalogueEntry[], published: CatalogueEntry[]): CatalogueChange[] {
+  const pubById = new Map(published.map(e => [e.id ?? -1, e]));
+  const curIds = new Set(current.map(e => e.id ?? -1));
+  const out: CatalogueChange[] = [];
+  for (const e of current) {
+    const p = pubById.get(e.id ?? -1);
+    if (!p) {
+      out.push({ id: e.id ?? null, name: e.name, kind: "added", fields: [] });
+      continue;
+    }
+    const a = withoutIds(e) as Record<string, unknown>;
+    const b = withoutIds(p) as Record<string, unknown>;
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    const fields = new Set<string>();
+    keys.forEach(k => {
+      if (canon(a[k] ?? null) !== canon(b[k] ?? null)) fields.add(FIELD_LABEL[k] ?? k);
+    });
+    if (!fields.size) continue;
+    const change: CatalogueChange = { id: e.id ?? null, name: e.name, kind: "changed", fields: [...fields] };
+    if ((e.price || "") !== (p.price || "")) change.price = { from: p.price || "", to: e.price || "" };
+    out.push(change);
+  }
+  for (const p of published) {
+    if (!curIds.has(p.id ?? -1)) out.push({ id: p.id ?? null, name: p.name, kind: "removed", fields: [] });
+  }
+  return out;
 }
 
 const nameWords = (s: string) =>

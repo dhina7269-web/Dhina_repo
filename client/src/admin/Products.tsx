@@ -6,7 +6,15 @@ import { useUi } from "./ui";
 
 type Visibility = "all" | "live" | "hidden";
 type Sort = "site" | "updated" | "name" | "price";
-type Missing = "images" | "price";
+type Missing = "images" | "price" | "seo";
+type Availability = "" | "in_stock" | "made_to_order" | "discontinued";
+const AVAILABILITY_LABEL: Record<Availability, string> = {
+  "": "Not shown",
+  in_stock: "In stock",
+  made_to_order: "Made to order",
+  discontinued: "Discontinued",
+};
+const SOURCE_LABEL: Record<string, string> = { edit: "edited", bulk: "bulk price change", import: "spreadsheet import" };
 
 /** Same filename → /images/*.webp mapping the public catalogue uses. */
 const imgUrl = (name: string) =>
@@ -15,7 +23,7 @@ const imgUrl = (name: string) =>
 const VIS_LABEL: Record<Visibility, string> = { all: "All", live: "On site", hidden: "Hidden" };
 const VISITABS: Visibility[] = ["all", "live", "hidden"];
 const SORT_LABEL: Record<Sort, string> = { site: "Site order", updated: "Recently edited", name: "Name A–Z", price: "Price, low to high" };
-const MISSING_LABEL: Record<Missing, string> = { images: "Without a picture", price: "Without a price" };
+const MISSING_LABEL: Record<Missing, string> = { images: "Without a picture", price: "Without a price", seo: "Weak search text" };
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -27,7 +35,7 @@ function useFilters() {
   const categoryId = Number(p.get("cat")) || undefined;
   const q = p.get("q") || "";
   const sort = (Object.keys(SORT_LABEL) as string[]).includes(p.get("sort") || "") ? (p.get("sort") as Sort) : "site";
-  const missing = p.get("missing") === "images" || p.get("missing") === "price" ? (p.get("missing") as Missing) : undefined;
+  const missing = (Object.keys(MISSING_LABEL) as string[]).includes(p.get("missing") ?? "") ? (p.get("missing") as Missing) : undefined;
   const page = Math.max(1, Number(p.get("page")) || 1);
   type F = { vis: Visibility; cat: number | undefined; q: string; sort: Sort; missing: Missing | undefined; page: number };
   function set(next: Partial<F>) {
@@ -283,6 +291,7 @@ export function ProductList() {
           <option value="">Any details</option>
           <option value="images">{MISSING_LABEL.images}</option>
           <option value="price">{MISSING_LABEL.price}</option>
+          <option value="seo">{MISSING_LABEL.seo}</option>
         </select>
       </div>
 
@@ -405,6 +414,7 @@ type Form = {
   seoTitle: string;
   seoDescription: string;
   hidden: boolean;
+  availability: Availability;
   specs: Spec[];
   description: string[];
   additional: string[];
@@ -425,6 +435,7 @@ const EMPTY_FORM: Form = {
   seoTitle: "",
   seoDescription: "",
   hidden: false,
+  availability: "",
   specs: [],
   description: [],
   additional: [],
@@ -445,6 +456,7 @@ type Loaded = {
   seoTitle?: string | null;
   seoDescription?: string | null;
   hidden: boolean;
+  availability?: string | null;
   specs: Spec[];
   description: string[];
   additional: string[];
@@ -465,6 +477,7 @@ const toForm = (p: Loaded): Form => ({
   seoTitle: p.seoTitle ?? "",
   seoDescription: p.seoDescription ?? "",
   hidden: p.hidden,
+  availability: (p.availability ?? "") as Availability,
   specs: p.specs ?? [],
   description: p.description ?? [],
   additional: p.additional ?? [],
@@ -490,6 +503,7 @@ function payloadOf(form: Form, descText: string, addText: string, ytText: string
     seoTitle: form.seoTitle.trim(),
     seoDescription: form.seoDescription.trim(),
     hidden: form.hidden,
+    availability: form.availability,
     specs: form.specs.filter(([k, v]) => k.trim() && v.trim()) as Spec[],
     description: toLines(descText),
     additional: toLines(addText),
@@ -497,6 +511,38 @@ function payloadOf(form: Form, descText: string, addText: string, ytText: string
     youtube: toLines(ytText),
     extraTables: form.extraTables,
   };
+}
+
+/** Old prices for this product: what was quoted before, and when it changed. */
+function PriceHistory({ id }: { id: number }) {
+  const [open, setOpen] = useState(false);
+  const q = trpc.products.priceHistory.useQuery({ id }, { enabled: open && id > 0 });
+  const show = (price: string | null, unit: string | null) => (price ? `Rs ${price}${unit ? ` / ${unit}` : ""}` : "no price");
+  return (
+    <div style={{ marginTop: 12 }}>
+      <button type="button" className="adm-linklike" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        {open ? "Hide price history" : "Price history"}
+      </button>
+      {open && q.data && q.data.length === 0 && <p className="adm-muted adm-small">No price changes recorded yet.</p>}
+      {open && q.data && q.data.length > 0 && (
+        <table className="adm-table" style={{ marginTop: 8 }}>
+          <thead>
+            <tr><th>When</th><th>From</th><th>To</th><th>How</th></tr>
+          </thead>
+          <tbody>
+            {q.data.map(h => (
+              <tr key={h.id}>
+                <td className="adm-small">{dateFmt.format(new Date(h.createdAt))}</td>
+                <td>{show(h.oldPrice, h.oldUnit)}</td>
+                <td>{show(h.newPrice, h.newUnit)}</td>
+                <td className="adm-muted adm-small">{SOURCE_LABEL[h.source] ?? h.source}{h.userName ? ` by ${h.userName}` : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
 }
 
 function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -513,7 +559,7 @@ function Field({ label, children, hint }: { label: string; children: ReactNode; 
  * Warn before unsaved edits are lost: closing or reloading the tab (browser
  * prompt) and following a link inside the admin panel (our dialog).
  */
-function useLeaveGuard(dirty: boolean) {
+export function useLeaveGuard(dirty: boolean) {
   const { confirm } = useUi();
   const [, navigate] = useLocation();
   useEffect(() => {
@@ -777,10 +823,18 @@ export function ProductEdit({ id }: { id: string }) {
               <input className="adm-input" value={form.url} onChange={e => set("url", e.target.value)} maxLength={500} type="url" />
             </Field>
           </div>
+          <Field label="Availability" hint="Badge on the product page">
+            <select className="adm-input" value={form.availability} onChange={e => set("availability", e.target.value as Availability)}>
+              {(Object.keys(AVAILABILITY_LABEL) as Availability[]).map(a => (
+                <option key={a} value={a}>{AVAILABILITY_LABEL[a]}</option>
+              ))}
+            </select>
+          </Field>
           <label className="adm-check">
             <input type="checkbox" checked={form.hidden} onChange={e => set("hidden", e.target.checked)} />
             Hide this product from the site (kept here, can be shown again)
           </label>
+          {!isNew && <PriceHistory id={dbId} />}
         </section>
 
         <section className="adm-card">

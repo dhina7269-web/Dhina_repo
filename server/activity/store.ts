@@ -2,7 +2,7 @@ import { activityLog } from "../../drizzle/schema";
 import { requireDb } from "../db";
 
 export type ActivityAction = "created" | "updated" | "deleted" | "status_changed" | "published" | "rollback" | "login" | "password_reset" | "backup";
-export type ActivityEntity = "product" | "enquiry" | "user" | "category" | "publish" | "content" | "system";
+export type ActivityEntity = (typeof activityLog.$inferInsert)["entityType"];
 
 export type ActivityEntry = {
   action: ActivityAction;

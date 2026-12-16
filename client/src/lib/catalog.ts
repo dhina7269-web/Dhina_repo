@@ -23,6 +23,8 @@ export type Product = {
   /** Optional SEO overrides from the admin; absent = auto-generated. */
   seoTitle?: string;
   seoDescription?: string;
+  /** in_stock | made_to_order | discontinued; absent = no badge. */
+  availability?: string;
 };
 // id and slug are written by "Publish changes"; the seed file has neither,
 // so position + 1 and a derived slug stand in until the first publish.

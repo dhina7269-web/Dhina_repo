@@ -13,6 +13,7 @@ import { contentImageRoutes } from "../content/http";
 import { backupRoutes } from "../backup/http";
 import { projectRoot } from "../products/paths";
 import { markInterruptedPublishes } from "../products/publish";
+import { startDigestScheduler } from "../followups/digest";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
@@ -20,6 +21,8 @@ async function startServer() {
   if (process.env.DATABASE_URL) {
     await markInterruptedPublishes().catch(err => console.error("[Publish] Start-up check failed:", err.message));
   }
+  // Daily follow-up digest emails (no-op without DATABASE_URL or SMTP).
+  startDigestScheduler();
   const app = express();
   const server = createServer(app);
   app.disable("x-powered-by");
