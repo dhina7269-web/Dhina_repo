@@ -107,25 +107,6 @@ export function Header() {
               </Link>
             </div>
           </nav>
-          <form
-            className="nav-search"
-            onSubmit={e => {
-              e.preventDefault();
-              go(`/products?q=${encodeURIComponent(q)}`);
-              setOpen(false);
-            }}
-          >
-            <Search size={16} />
-            <input
-              aria-label="Search products"
-              placeholder="Search catalogue"
-              value={q}
-              onChange={e => setQ(e.target.value)}
-            />
-            <button aria-label="Submit search">
-              <ArrowRight size={16} />
-            </button>
-          </form>
           <Link className="button" href="/contact#enquiry">
             Request quote
           </Link>
