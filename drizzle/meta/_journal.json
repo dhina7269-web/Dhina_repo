@@ -1,12 +1,82 @@
 {
   "version": "7",
-  "dialect": "mysql",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "5",
-      "when": 1796971962989,
+      "version": "7",
+      "when": 1797313873877,
       "tag": "0000_init",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797317169713,
+      "tag": "0001_product-slugs",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797318757508,
+      "tag": "0002_password-resets",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797319251914,
+      "tag": "0003_publishes",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797320034477,
+      "tag": "0004_freezing_hercules",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797321779209,
+      "tag": "0005_sleepy_ghost_rider",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797327337674,
+      "tag": "0006_enquiry-seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797328666665,
+      "tag": "0007_real_valeria_richards",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797331147432,
+      "tag": "0008_charming_joseph",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797335748915,
+      "tag": "0009_soft_union_jack",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797399116974,
+      "tag": "0010_sales-features",
       "breakpoints": true
     }
   ]

@@ -1,0 +1,5 @@
+.announcement { position: relative; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 9px 48px; background: var(--cobalt, #0c477a); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.4; text-align: center; }
+.announcement p { margin: 0; }
+.announcement button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.announcement button:hover, .announcement button:focus-visible { background: rgba(255, 255, 255, .16); }
+@media (max-width: 640px) { .announcement { padding: 8px 44px 8px 14px; font-size: 13px; justify-content: flex-start; text-align: left; } }

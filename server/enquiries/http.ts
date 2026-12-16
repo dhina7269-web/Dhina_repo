@@ -3,7 +3,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import multer from "multer";
 import { z } from "zod";
 import { createLimiter } from "../auth/rateLimit";
-import { clientIp, userFromRequest } from "../auth/session";
+import { clientIp, requireStaff } from "../auth/session";
 import { enquiriesCsv } from "./csv";
 import { allowedExtension, cleanFileName, filePath, MAX_FILE_BYTES, newFileKey } from "./files";
 import { sendEnquiryAlert } from "./notify";
@@ -109,17 +109,6 @@ enquiryRoutes.post(
   }
 );
 
-/** Staff-only routes that return files rather than JSON. */
-async function requireStaff(req: Request, res: Response, next: NextFunction) {
-  const user = await userFromRequest(req).catch(() => null);
-  if (!user) {
-    res.status(401).send("Please sign in.");
-    return;
-  }
-  res.setHeader("Cache-Control", "no-store");
-  next();
-}
-
 enquiryRoutes.get("/api/admin/enquiries/:id/file", requireStaff, async (req: Request, res: Response) => {
   const e = await getEnquiry(Number(req.params.id));
   const p = e?.fileKey ? filePath(e.fileKey) : null;
@@ -137,6 +126,9 @@ const exportQuery = z.object({
   kind: z.enum(["quote", "contact", "job"]).optional(),
   status: z.enum(["new", "contacted", "closed", "spam"]).optional(),
   q: z.string().max(200).optional(),
+  // "unassigned" or a login id
+  assignedTo: z.string().regex(/^(unassigned|[1-9][0-9]{0,8})$/).optional(),
+  followUp: z.enum(["true"]).optional(),
 });
 
 enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request, res: Response) => {
@@ -145,7 +137,14 @@ enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request,
     res.status(400).send("Bad filter.");
     return;
   }
-  const rows = await exportEnquiries(q.data);
+  const filter = {
+    kind: q.data.kind,
+    status: q.data.status,
+    q: q.data.q,
+    assignedTo: q.data.assignedTo === "unassigned" ? -1 : q.data.assignedTo ? Number(q.data.assignedTo) : undefined,
+    followUp: q.data.followUp === "true" ? true : undefined,
+  };
+  const rows = await exportEnquiries(filter);
   const day = new Date().toISOString().slice(0, 10);
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="enquiries-${day}.csv"`);

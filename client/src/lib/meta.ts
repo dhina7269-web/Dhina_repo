@@ -1,8 +1,12 @@
 import { useEffect } from "react";
 
-export function meta(title: string, description: string) {
+/** The site's public address, from SITE_URL at build time (see vite.config.ts). */
+declare const __SITE_ORIGIN__: string;
+
+export function meta(title: string, description: string, rawTitle = false) {
   useEffect(() => {
-    document.title = `${title} | Oprl Biosciences`;
+    const fullTitle = rawTitle ? title : `${title} | Oprl Biosciences`;
+    document.title = fullTitle;
     let d = document.querySelector('meta[name="description"]');
     if (!d) {
       d = document.createElement("meta");
@@ -20,7 +24,7 @@ export function meta(title: string, description: string) {
     };
     upsert('meta[property="og:title"]', {
       property: "og:title",
-      content: `${title} | Oprl Biosciences`,
+      content: fullTitle,
     });
     upsert('meta[property="og:description"]', {
       property: "og:description",
@@ -28,7 +32,7 @@ export function meta(title: string, description: string) {
     });
     upsert('meta[property="og:url"]', {
       property: "og:url",
-      content: `https://www.orangeindia.co.in${window.location.pathname}`,
+      content: `${__SITE_ORIGIN__}${window.location.pathname}`,
     });
     upsert('meta[name="twitter:card"]', {
       name: "twitter:card",
@@ -36,7 +40,7 @@ export function meta(title: string, description: string) {
     });
     upsert('meta[name="twitter:title"]', {
       name: "twitter:title",
-      content: `${title} | Oprl Biosciences`,
+      content: fullTitle,
     });
     upsert('meta[name="twitter:description"]', {
       name: "twitter:description",
@@ -50,6 +54,6 @@ export function meta(title: string, description: string) {
       c.rel = "canonical";
       document.head.appendChild(c);
     }
-    c.href = `https://www.orangeindia.co.in${window.location.pathname}`;
-  }, [title, description]);
+    c.href = `${__SITE_ORIGIN__}${window.location.pathname}`;
+  }, [title, description, rawTitle]);
 }

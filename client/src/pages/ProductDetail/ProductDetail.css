@@ -131,3 +131,20 @@ main:has(.detail-layout) .detail-info h1 { font-size: clamp(26px, 2.4vw, 36px); 
 main:has(.detail-layout) .detail-gallery { background: radial-gradient(120% 80% at 50% 38%, #ffffff 0%, #f3f4f6 55%, #e8eaed 100%); box-shadow: inset 0 0 0 1px rgba(20, 30, 45, .06); }
 main:has(.detail-layout) .detail-gallery { background: #f6f7f9 !important; }
 main:has(.detail-layout) .detail-gallery { background: #fff !important; }
+
+.preview-banner {
+  background: #fff8e6;
+  border-bottom: 1px solid #f0dfae;
+  color: #7a5b00;
+  font-size: 0.85rem;
+  padding: 8px 16px;
+  text-align: center;
+}
+.preview-banner a { color: inherit; font-weight: 600; }
+
+/* Availability badge set in the admin panel. */
+.detail-availability { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 4px 10px; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 700; vertical-align: middle; }
+.detail-availability::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.detail-availability.is-in_stock { color: #17703a; background: #e4f5ea; }
+.detail-availability.is-made_to_order { color: #8a5a00; background: #fdf1d8; }
+.detail-availability.is-discontinued { color: #8a2a2a; background: #f8e3e3; }

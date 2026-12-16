@@ -1,13 +1,18 @@
 import { ArrowDownRight } from "lucide-react";
+import jobsData from "@/data/jobs.json";
 import { ContactForm } from "@/components/ContactForm";
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
 import "./CareersPage.css";
 
+const jobs = jobsData as { title: string; location: string; points: string[] }[];
+
 export function CareersPage() {
   meta(
     "Careers",
-    "Current opening for a Marketing Executive at Oprl Biosciences Pvt. Ltd."
+    jobs.length
+      ? `Current opening${jobs.length > 1 ? "s" : ""} at Oprl Biosciences Pvt. Ltd.`
+      : "Careers at Oprl Biosciences Pvt. Ltd."
   );
   return (
     <main>
@@ -19,27 +24,37 @@ export function CareersPage() {
         banner={{ file: "/images/careers-hero.webp" }}
       />
       <section className="wrap career-layout">
-        <article className="job-card">
-          <div className="eyebrow">
-            <span />
-            CURRENT OPENING
-          </div>
-          <h2>Marketing Executive</h2>
-          <ol className="job-points">
-            <li>
-              Product Promoting job available for the following regions:
-              Coimbatore, salem,vellore,Thanjavur,Trichy,Madurai & Chennai.
-            </li>
-            <li>Graduate with strong communication skills</li>
-            <li>
-              1-2 years of sales experience preferred, frshers also can apply.
-            </li>
-          </ol>
-          <a className="button" href="#application">
-            Apply now <ArrowDownRight size={16} />
-          </a>
-        </article>
-        <article className="job-form-panel">
+        <div>
+          {jobs.length === 0 && (
+            <article className="job-card">
+              <div className="eyebrow">
+                <span />
+                NO CURRENT OPENINGS
+              </div>
+              <h2>Nothing open right now</h2>
+              <p>Check back soon, or send us your details through the form.</p>
+            </article>
+          )}
+          {jobs.map((job, i) => (
+            <article className="job-card" key={i}>
+              <div className="eyebrow">
+                <span />
+                CURRENT OPENING{i > 0 ? ` ${i + 1}` : ""}
+              </div>
+              <h2>{job.title}</h2>
+              {job.location && <p className="job-location">{job.location}</p>}
+              <ol className="job-points">
+                {job.points.map((p, j) => (
+                  <li key={j}>{p}</li>
+                ))}
+              </ol>
+              <a className="button" href="#application">
+                Apply now <ArrowDownRight size={16} />
+              </a>
+            </article>
+          ))}
+        </div>
+        <article className="job-form-panel" id="application">
           <div className="eyebrow">
             <span />
             APPLICATION

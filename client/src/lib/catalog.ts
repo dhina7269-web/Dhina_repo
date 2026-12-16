@@ -1,8 +1,10 @@
 import cardImagesData from "@/data/card-images.json";
+import legacyRedirectsData from "@/data/legacy-redirects.json";
 import rawProducts from "@/data/products.json";
 
 export type Product = {
   id: number;
+  slug: string;
   category: string;
   categoryPage: string;
   categoryDescription: string;
@@ -18,8 +20,18 @@ export type Product = {
   youtube: string[];
   brochure: string;
   mainImage: string;
+  /** Optional SEO overrides from the admin; absent = auto-generated. */
+  seoTitle?: string;
+  seoDescription?: string;
+  /** in_stock | made_to_order | discontinued; absent = no badge. */
+  availability?: string;
 };
-export const sourceProducts = rawProducts as Omit<Product, "id">[];
+// id and slug are written by "Publish changes"; the seed file has neither,
+// so position + 1 and a derived slug stand in until the first publish.
+export const sourceProducts = rawProducts as (Omit<Product, "id" | "slug"> & {
+  id?: number;
+  slug?: string;
+})[];
 export const slug = (s: string) =>
   s
     .normalize("NFKD")
@@ -39,31 +51,18 @@ export const cardImage = (p: {
   const c = cardImages[String(p.id)];
   return c && ownImages(p).includes(c) ? c : p.mainImage;
 };
-export const localOverrides = (): Record<string, Partial<Product>> => {
-  try {
-    return typeof window === "undefined"
-      ? {}
-      : JSON.parse(window.localStorage.getItem("oprl-product-edits") || "{}");
-  } catch {
-    return {};
-  }
-};
-export const localAdditions = (): Product[] => {
-  try {
-    return typeof window === "undefined"
-      ? []
-      : JSON.parse(
-          window.localStorage.getItem("oprl-product-additions") || "[]"
-        );
-  } catch {
-    return [];
-  }
-};
-export const initialOverrides = localOverrides();
-export const initialAdditions = localAdditions();
-export const products: Product[] = sourceProducts
-  .map((p, i) => ({ ...p, ...initialOverrides[String(i + 1)], id: i + 1 }))
-  .concat(initialAdditions);
+// The catalogue is published from the admin panel (products.json is generated
+// from the database on "Publish changes"). id is the stable database id and
+// slug the stable URL segment — neither changes when products are reordered,
+// hidden or renamed.
+const usedSlugs = new Set<string>();
+export const products: Product[] = sourceProducts.map((p, i) => {
+  const base = p.slug?.trim() || slug(p.name) || `product-${i + 1}`;
+  let s = base;
+  for (let n = 2; usedSlugs.has(s); n++) s = `${base}-${n}`;
+  usedSlugs.add(s);
+  return { ...p, id: p.id ?? i + 1, slug: s };
+});
 export const cats = [...new Set(products.map(p => p.category))].map(name => ({
   name,
   slug: slug(name),
@@ -87,11 +86,14 @@ export const price = (p: Product) =>
   p.price?.trim()
     ? `Approx. Rs ${p.price} / ${p.unit || "unit"}`
     : "Ask for Price";
-export const bySlug = new Map(
-  products.map(p => [`${slug(p.name)}-${p.id}`, p])
-);
+export const bySlug = new Map(products.map(p => [p.slug, p]));
 export const catPath = (name: string) => `/category/${slug(name)}`;
-export const productPath = (p: Product) => `/products/${slug(p.name)}-${p.id}`;
+export const productPath = (p: Product) => `/products/${p.slug}`;
+// Old product URLs (name-position or an earlier slug) → current slug path,
+// accumulated by "Publish changes". Used for client-side redirects.
+export const legacyRedirects = legacyRedirectsData as Record<string, string>;
+export const legacyProductTarget = (routeSlug: string) =>
+  legacyRedirects[`/products/${routeSlug}`];
 export const nameWords = (s: string) =>
   s
     .toLowerCase()

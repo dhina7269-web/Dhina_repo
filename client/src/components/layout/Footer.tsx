@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { phoneHref, siteSettings } from "@/lib/settings";
 import "./Footer.css";
 
 export function Footer() {
@@ -33,13 +34,16 @@ export function Footer() {
         <div>
           <h4>Chennai, Tamil Nadu</h4>
           <p>
-            2nd, 3/5, 3rd Cross Street,
-            <br />
-            Vigneshwara Nagar, Ullagaram,
-            <br />
-            Madipakkam, Chennai – 600091
+            {siteSettings.address.map((line, i) => (
+              <span key={i}>
+                {i > 0 && <br />}
+                {line}
+              </span>
+            ))}
           </p>
-          <a href="tel:+918047643705">08047643705</a>
+          {siteSettings.phone && (
+            <a href={phoneHref}>{siteSettings.phone}</a>
+          )}
           <p className="small">90% Response Rate</p>
         </div>
       </div>

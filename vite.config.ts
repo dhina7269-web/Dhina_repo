@@ -3,7 +3,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
-import { defineConfig, type Plugin, type ViteDevServer } from "vite";
+import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
+import { siteOriginFrom } from "./shared/siteOrigin";
 import { publicPlatformScript } from "./server/_core/publicConfig";
 
 // =============================================================================
@@ -170,8 +171,12 @@ function vitePluginPublicPlatformConfig(): Plugin {
 
 const plugins = [vitePluginPublicPlatformConfig(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
 
+// The site's public address (SITE_URL in .env), baked into the pages for canonical links.
+const siteOrigin = siteOriginFrom(process.env.SITE_URL ?? loadEnv("production", import.meta.dirname, "SITE_URL").SITE_URL);
+
 export default defineConfig({
   plugins,
+  define: { __SITE_ORIGIN__: JSON.stringify(siteOrigin) },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),

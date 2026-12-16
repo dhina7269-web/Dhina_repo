@@ -1,17 +1,28 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import 'dotenv/config';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const out = path.join(root, 'dist/public');
+// "Publish changes" builds into a side folder and swaps it in when done, so
+// the live site never serves a half-built folder; it passes that folder here.
+const out = process.env.PRERENDER_OUT ? path.resolve(process.env.PRERENDER_OUT) : path.join(root, 'dist/public');
 const products = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/products.json'), 'utf8'));
+const legacyRedirects = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/legacy-redirects.json'), 'utf8'));
 const photoTiles = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/photos.json'), 'utf8'));
 const featuredImages = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/home-featured.json'), 'utf8'));
 const slug = (value) => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const esc = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const origin = 'https://www.orangeindia.co.in';
+// The site's public address: SITE_URL in .env. Same rule as shared/siteOrigin.ts.
+const FALLBACK_ORIGIN = 'https://www.orangeindia.co.in';
+const origin = (() => {
+  const value = (process.env.SITE_URL || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\/[^/]+$/i.test(value) && !/\/\/(localhost|127\.0\.0\.1|\[::1\])(:|$)/i.test(value)) return value;
+  console.warn(`SITE_URL ${value ? `(${value}) is not a public address` : 'is not set'}; using ${FALLBACK_ORIGIN} for canonical links, the sitemap and robots.txt.`);
+  return FALLBACK_ORIGIN;
+})();
 const imageUrl = (name) => name ? `/images/${path.parse(name).name}.webp` : '';
-const productPath = (product, index) => `/products/${slug(product.name)}-${index + 1}`;
+const productPath = (product, index) => `/products/${product.slug || `${slug(product.name)}-${index + 1}`}`;
 const categories = [...new Map(products.map((product) => [product.category, product])).entries()]
   .map(([name, product]) => ({ name, slug: slug(name), description: product.categoryDescription || `Browse ${name} products from Oprl Biosciences.`, items: products.filter((item) => item.category === name) }));
 const categoryPath = (category) => `/category/${slug(category)}`;
@@ -32,14 +43,20 @@ const pages = [
 const routeRecords = [
   ...pages,
   ...categories.map((category) => ({ path: categoryPath(category.name), title: `${category.name} | Oprl Biosciences`, description: category.description, kind: 'category', category })),
-  ...products.map((product, index) => ({ path: productPath(product, index), title: `${product.name} | Oprl Biosciences`, description: `${product.name} from Oprl Biosciences. View supplied product information and request a quotation.`, kind: 'product', product, index })),
+  ...products.map((product, index) => ({
+    path: productPath(product, index),
+    // Admin-editable SEO overrides win; otherwise the usual generated values.
+    title: product.seoTitle?.trim() || `${product.name} | Oprl Biosciences`,
+    description: product.seoDescription?.trim() || `${product.name} from Oprl Biosciences. View supplied product information and request a quotation.`,
+    kind: 'product', product, index,
+  })),
 ];
 
 const reviews = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/reviews.json'), 'utf8'));
 
 const cardImages = JSON.parse(fs.readFileSync(path.join(root, 'client/src/data/card-images.json'), 'utf8'));
 const ownImages = (product) => product.images?.length ? product.images : (product.mainImage ? [product.mainImage] : []);
-const cardImage = (product) => { const pick = cardImages[String(products.indexOf(product) + 1)]; return pick && ownImages(product).includes(pick) ? pick : product.mainImage; };
+const cardImage = (product) => { const pick = cardImages[String(product.id ?? products.indexOf(product) + 1)]; return pick && ownImages(product).includes(pick) ? pick : product.mainImage; };
 const sourceImages = (product) => { const own = ownImages(product); const first = cardImage(product); return first && own.includes(first) ? [first, ...own.filter((img) => img !== first)] : own; };
 const brand = (product) => product.specs?.find(([key]) => /brand/i.test(key))?.[1] || '';
 const sku = (product) => product.additional?.find((item) => /item code/i.test(item))?.split(':').slice(1).join(':').trim() || product.specs?.find(([key]) => /model name|catalog|cat\.\s*no/i.test(key))?.[1] || '';
@@ -133,6 +150,19 @@ function writePage(route) {
 }
 
 routeRecords.forEach(writePage);
+
+// Old product URLs → current slugs. _redirects gives real 301s on Netlify;
+// the stub pages cover hosts without redirect support (and no-JS crawlers).
+const redirectEntries = Object.entries(legacyRedirects);
+if (redirectEntries.length) {
+  fs.writeFileSync(path.join(out, '_redirects'), redirectEntries.map(([from, to]) => `${from} ${to} 301`).join('\n') + '\n');
+  for (const [from, to] of redirectEntries) {
+    const destination = path.join(out, from.replace(/^\//, ''), 'index.html');
+    if (fs.existsSync(destination)) continue; // a real page already owns this path
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Redirecting…</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${origin}${to}"><script>location.replace(${JSON.stringify(to)})</script></head><body><p>Redirecting to <a href="${to}">${to}</a></p></body></html>`);
+  }
+}
 const sitemapRoutes = routeRecords.filter((route) => route.path !== '/admin');
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemapRoutes.map((route) => `<url><loc>${esc(origin + route.path)}</loc></url>`).join('')}</urlset>`;
 const robots = `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/*\nSitemap: ${origin}/sitemap.xml\n`;

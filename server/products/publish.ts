@@ -1,0 +1,402 @@
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { products, publishes } from "../../drizzle/schema";
+import { requireDb } from "../db";
+import { logActivity } from "../activity/store";
+import { dataDir, projectRoot, publicImagesDir, UPLOADED_IMAGE } from "./paths";
+import { buildLegacyRedirects, listCatalogueDiff, loadCatalogueEntries, mergeCardImages, remapPhotos, type CatalogueChange, type CatalogueEntry } from "./catalogue";
+import {
+  exportGalleryPhotos,
+  exportHeroSlides,
+  exportHomeFeatured,
+  exportHomeImages,
+  exportJobs,
+  exportReviews,
+  getSettings,
+  publicSettings,
+} from "../content/store";
+import { galleryPhotos, heroSlides, homeImageSlots } from "../../drizzle/schema";
+
+/**
+ * "Publish changes" and "Roll back".
+ *
+ * Both run as a background job: the request that starts one returns at once
+ * with the publish id, and the admin panel polls `publishState` until it
+ * finishes. A build takes about a minute, longer than a proxy will hold a
+ * request open.
+ *
+ * The site is built into a side folder (dist/.build-<id>) and swapped in only
+ * when the build has succeeded, so visitors never see a missing or half-built
+ * dist/public. If anything fails, the catalogue files are put back as they
+ * were and the live site is untouched.
+ */
+
+/** The one job that may run at a time (file writes and builds must not interleave). */
+let running: { id: number; done: Promise<void> } | null = null;
+
+/** Snapshots older than this many publishes lose their file payload. */
+const KEEP_SNAPSHOTS = 15;
+/** Uploaded pictures no product uses are removed once they are this old. */
+const ORPHAN_IMAGE_AGE_MS = 24 * 60 * 60_000;
+type Snapshot = NonNullable<(typeof publishes.$inferSelect)["snapshot"]>;
+
+function run(cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { cwd, env, windowsHide: true });
+    let out = "";
+    child.stdout.on("data", d => (out += d));
+    child.stderr.on("data", d => (out += d));
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error(`\`${path.basename(cmd)} ${args.join(" ")}\` timed out.`));
+    }, 10 * 60_000);
+    child.on("error", err => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("close", code => {
+      clearTimeout(timer);
+      if (code === 0) resolve(out);
+      else reject(new Error(`\`${path.basename(cmd)} ${args.join(" ")}\` failed (exit ${code}):\n${out.slice(-3000)}`));
+    });
+  });
+}
+
+/** vite's JS entry, resolved through the package so pnpm's layout works. */
+function viteBin(): string {
+  const require = createRequire(import.meta.url);
+  try {
+    return path.join(path.dirname(require.resolve("vite/package.json")), "bin", "vite.js");
+  } catch {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "vite is not installed; run pnpm install before publishing.",
+    });
+  }
+}
+
+function readJson<T>(file: string, fallback: T): T {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8")) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function dataFiles() {
+  const dir = dataDir();
+  return {
+    products: path.join(dir, "products.json"),
+    cardImages: path.join(dir, "card-images.json"),
+    photos: path.join(dir, "photos.json"),
+    redirects: path.join(dir, "legacy-redirects.json"),
+    settings: path.join(dir, "settings.json"),
+    jobs: path.join(dir, "jobs.json"),
+    reviews: path.join(dir, "reviews.json"),
+    heroSlides: path.join(dir, "hero-slides.json"),
+    homeFeatured: path.join(dir, "home-featured.json"),
+    homeImages: path.join(dir, "home-images.json"),
+  };
+}
+
+type DataFiles = ReturnType<typeof dataFiles>;
+/** Snapshot keys are the same names as the data files they write. */
+type FileKey = keyof DataFiles;
+const FILE_KEYS = Object.keys(dataFiles()) as FileKey[];
+
+/** Every catalogue + content file exactly as it is now (to put back on failure). */
+function readCurrentFiles(): Record<FileKey, string | null> {
+  const f = dataFiles();
+  const read = (p: string) => (fs.existsSync(p) ? fs.readFileSync(p, "utf8") : null);
+  return Object.fromEntries(FILE_KEYS.map(k => [k, read(f[k])])) as Record<FileKey, string | null>;
+}
+
+function restoreFiles(saved: Record<FileKey, string | null>) {
+  const f = dataFiles();
+  for (const key of FILE_KEYS) {
+    const content = saved[key];
+    if (content === null) fs.rmSync(f[key], { force: true });
+    else fs.writeFileSync(f[key], content);
+  }
+}
+
+export function writeSnapshotFiles(s: Snapshot) {
+  const f = dataFiles();
+  const entries: [FileKey, unknown][] = [
+    ["products", s.products],
+    ["cardImages", s.cardImages],
+    ["photos", s.photos],
+    ["redirects", s.redirects],
+    ["settings", s.settings && publicSettings(s.settings)],
+    ["jobs", s.jobs],
+    ["reviews", s.reviews],
+    ["heroSlides", s.heroSlides],
+    ["homeFeatured", s.homeFeatured],
+    ["homeImages", s.homeImages],
+  ];
+  for (const [key, value] of entries) {
+    if (value !== undefined) fs.writeFileSync(f[key], JSON.stringify(value));
+  }
+}
+
+/** Rename with a few retries: on Windows a file being sent to a visitor briefly locks its folder. */
+async function renameWithRetry(from: string, to: string) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (err) {
+      if (attempt >= 9) throw err;
+      await new Promise(r => setTimeout(r, 300));
+    }
+  }
+}
+
+/** Build the site into a side folder, then swap it in for dist/public. */
+async function rebuild(jobId: number) {
+  const root = projectRoot();
+  const dist = path.join(root, "dist");
+  const live = path.join(dist, "public");
+  const next = path.join(dist, `.build-${jobId}`);
+  const old = path.join(dist, `.old-${jobId}`);
+  fs.rmSync(next, { recursive: true, force: true });
+  try {
+    await run(process.execPath, [viteBin(), "build", "--outDir", next, "--emptyOutDir"], root);
+    await run(process.execPath, [path.join("scripts", "prerender.mjs")], root, { ...process.env, PRERENDER_OUT: next });
+    const hadLive = fs.existsSync(live);
+    if (hadLive) await renameWithRetry(live, old);
+    try {
+      await renameWithRetry(next, live);
+    } catch (err) {
+      if (hadLive) await renameWithRetry(old, live); // put the previous site back
+      throw err;
+    }
+    fs.rmSync(old, { recursive: true, force: true });
+  } finally {
+    fs.rmSync(next, { recursive: true, force: true });
+  }
+}
+
+/** Keep publish history, but only the newest few rows keep full snapshots. */
+async function pruneSnapshots() {
+  const db = await requireDb();
+  await db.execute(sql`
+    UPDATE "publishes" SET "snapshot" = NULL
+    WHERE "snapshot" IS NOT NULL
+      AND "id" NOT IN (
+        SELECT "id" FROM "publishes" WHERE "snapshot" IS NOT NULL ORDER BY "id" DESC LIMIT ${KEEP_SNAPSHOTS}
+      )
+  `);
+}
+
+/** The stored file name an image reference points to ("/images/x.jpg" → "x.webp"). */
+export const imageKey = (n: string) => n.replace(/^.*\//, "").replace(/\.[^.]+$/, "") + ".webp";
+
+/**
+ * Images the live site or a kept rollback copy uses: every product, hero
+ * slide, home picture and Photos-page row inside a stored snapshot.
+ */
+export async function imagesInSnapshots(): Promise<Set<string>> {
+  const db = await requireDb();
+  const used = new Set<string>();
+  const add = (n: string | null | undefined) => n && used.add(imageKey(n));
+  for (const s of await db.select({ snapshot: publishes.snapshot }).from(publishes).where(isNotNull(publishes.snapshot))) {
+    for (const e of s.snapshot?.products ?? []) {
+      e.images?.forEach(add);
+      add(e.mainImage);
+    }
+    for (const slide of (s.snapshot?.heroSlides ?? []) as { image?: string | null }[]) add(slide.image);
+    for (const slot of Object.values(s.snapshot?.homeImages ?? {}) as { src?: string }[]) add(slot.src);
+    for (const row of (s.snapshot?.photos ?? []) as [number, string, string][]) add(row?.[1]);
+  }
+  return used;
+}
+
+/** Images the admin panel's own data uses now, published or not. */
+export async function imagesInDatabase(): Promise<Set<string>> {
+  const db = await requireDb();
+  const used = new Set<string>();
+  const add = (n: string | null | undefined) => n && used.add(imageKey(n));
+  for (const p of await db.select({ images: products.images, mainImage: products.mainImage }).from(products)) {
+    p.images?.forEach(add);
+    add(p.mainImage);
+  }
+  for (const s of await db.select({ image: heroSlides.image }).from(heroSlides)) add(s.image);
+  for (const s of await db.select({ image: homeImageSlots.image }).from(homeImageSlots)) add(s.image);
+  for (const s of await db.select({ image: galleryPhotos.image }).from(galleryPhotos)) add(s.image);
+  return used;
+}
+
+/**
+ * Remove uploaded pictures that nothing uses — no product (hidden ones
+ * included), content row, live site or kept rollback copy — once they are a
+ * day old: uploads that were never saved, and pictures taken off a product.
+ */
+export async function removeOrphanImages(now = Date.now()): Promise<number> {
+  const used = new Set([...(await imagesInSnapshots()), ...(await imagesInDatabase())]);
+  const dir = publicImagesDir();
+  let removed = 0;
+  for (const name of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+    if (!UPLOADED_IMAGE.test(name) || used.has(name)) continue;
+    const file = path.join(dir, name);
+    if (now - fs.statSync(file).mtimeMs < ORPHAN_IMAGE_AGE_MS) continue;
+    fs.rmSync(file, { force: true });
+    removed++;
+  }
+  return removed;
+}
+
+async function finish(id: number, patch: Partial<typeof publishes.$inferInsert>) {
+  const db = await requireDb();
+  await db.update(publishes).set({ ...patch, finishedAt: new Date() }).where(eq(publishes.id, id));
+}
+
+/** Work out the four catalogue files from the database. */
+async function snapshotFromDatabase(): Promise<Snapshot> {
+  const f = dataFiles();
+  const entries = await loadCatalogueEntries();
+  if (!entries.length) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The catalogue is empty; nothing to publish." });
+  }
+  // Card picks and photo rows are carried over by matching, not recomputed from scratch.
+  const previousEntries = readJson<CatalogueEntry[]>(f.products, []);
+  const previousPicks = readJson<Record<string, string>>(f.cardImages, {});
+  const photoRows = readJson<[number, string, string][]>(f.photos, []);
+  const previousRedirects = readJson<Record<string, string>>(f.redirects, {});
+  // The gallery owns photos.json once it has rows; until then carry the file over.
+  const gallery = await exportGalleryPhotos(entries);
+  return {
+    products: entries,
+    cardImages: mergeCardImages({ entries: previousEntries, picks: previousPicks }, entries),
+    photos: gallery ?? remapPhotos(photoRows, entries),
+    redirects: buildLegacyRedirects(previousEntries, entries, previousRedirects),
+    settings: publicSettings(await getSettings()),
+    jobs: await exportJobs(),
+    reviews: await exportReviews(),
+    heroSlides: await exportHeroSlides(),
+    homeFeatured: await exportHomeFeatured(),
+    homeImages: await exportHomeImages(),
+  };
+}
+
+async function runJob(id: number, userId: number, kind: "publish" | "rollback", fromPublishId?: number, rollbackTo?: Snapshot) {
+  const saved = readCurrentFiles();
+  let snapshot: Snapshot | undefined;
+  try {
+    snapshot = rollbackTo ?? (await snapshotFromDatabase());
+    writeSnapshotFiles(snapshot);
+    await rebuild(id);
+    await finish(id, {
+      status: kind === "publish" ? "success" : "rollback",
+      productCount: snapshot.products.length,
+      snapshot,
+    });
+    await pruneSnapshots();
+    await logActivity(
+      kind === "publish"
+        ? { action: "published", entityType: "publish", entityId: id, userId, changes: { productCount: snapshot.products.length } }
+        : { action: "rollback", entityType: "publish", entityId: id, userId, changes: { fromPublishId } }
+    );
+    await removeOrphanImages().catch(err => console.error("[Publish] Image clean-up failed:", err.message));
+  } catch (err) {
+    // The live site was never touched; put the catalogue files back to match it.
+    try {
+      restoreFiles(saved);
+    } catch (restoreErr) {
+      console.error("[Publish] Could not restore catalogue files:", (restoreErr as Error).message);
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[Publish] Job ${id} failed:`, message);
+    await finish(id, { status: "failed", error: message.slice(0, 4000) }).catch(() => {});
+  }
+}
+
+async function start(userId: number, kind: "publish" | "rollback", fromPublishId?: number, rollbackTo?: Snapshot) {
+  if (running) {
+    throw new TRPCError({ code: "CONFLICT", message: "A publish is already running. Wait for it to finish." });
+  }
+  if (kind === "publish") viteBin(); // fail fast, before a history row is written
+  const db = await requireDb();
+  const [{ id }] = await db.insert(publishes).values({ userId, status: "running" }).returning({ id: publishes.id });
+  const done = runJob(id, userId, kind, fromPublishId, rollbackTo).finally(() => {
+    if (running?.id === id) running = null;
+  });
+  running = { id, done };
+  return { publishId: id };
+}
+
+/** Start rebuilding the site from the database. Returns at once. */
+export function publishCatalogue(userId: number) {
+  return start(userId, "publish");
+}
+
+/**
+ * Start restoring the site files from a past publish. The database is not
+ * changed: the products as they are now show up as unpublished changes, and
+ * the next publish puts them live again.
+ */
+export async function rollbackPublish(publishId: number, userId: number) {
+  const db = await requireDb();
+  const rows = await db.select().from(publishes).where(eq(publishes.id, publishId)).limit(1);
+  const pub = rows[0];
+  if (!pub) throw new TRPCError({ code: "NOT_FOUND", message: "Publish not found." });
+  if (!pub.snapshot) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "This publish's snapshot was pruned; it cannot be restored." });
+  }
+  return start(userId, "rollback", publishId, pub.snapshot);
+}
+
+/** The newest publish job, for the admin panel to show progress. */
+export async function latestPublish() {
+  const db = await requireDb();
+  const rows = await db
+    .select({
+      id: publishes.id,
+      status: publishes.status,
+      error: publishes.error,
+      productCount: publishes.productCount,
+      createdAt: publishes.createdAt,
+      finishedAt: publishes.finishedAt,
+    })
+    .from(publishes)
+    .orderBy(desc(publishes.id))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+/**
+ * At server start no job can be running, so a "running" row was cut short by
+ * a restart or crash. Mark it failed so the history is truthful.
+ */
+export async function markInterruptedPublishes() {
+  const db = await requireDb();
+  await db
+    .update(publishes)
+    .set({ status: "failed", error: "The server restarted while this was running. The live site was not changed.", finishedAt: new Date() })
+    .where(eq(publishes.status, "running"));
+  // Side folders left behind by an interrupted build.
+  const dist = path.join(projectRoot(), "dist");
+  for (const name of fs.existsSync(dist) ? fs.readdirSync(dist) : []) {
+    if (/^\.(build|old)-\d+$/.test(name)) fs.rmSync(path.join(dist, name), { recursive: true, force: true });
+  }
+}
+
+/**
+ * The product-by-product list of what "Publish changes" will change, against
+ * the newest published snapshot. Null before the first publish.
+ */
+export async function pendingProductChanges(): Promise<CatalogueChange[] | null> {
+  const db = await requireDb();
+  const [latest] = await db
+    .select({ snapshot: publishes.snapshot })
+    .from(publishes)
+    .where(and(isNotNull(publishes.snapshot), inArray(publishes.status, ["success", "rollback"])))
+    .orderBy(desc(publishes.id))
+    .limit(1);
+  if (!latest?.snapshot?.products) return null;
+  return listCatalogueDiff(await loadCatalogueEntries(), latest.snapshot.products as CatalogueEntry[]);
+}
