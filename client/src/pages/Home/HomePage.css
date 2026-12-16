@@ -5378,6 +5378,12 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
   html body main .why-section .why-panel > .why-particle-stage {
     --particle-extend-top: 140px;
     --particle-bleed-x: 1;
+    /* While the Why OPRL panel and the video card are pinned, the particles
+       reach the top and bottom of the screen (no empty bands). */
+    --particle-fill-pinned: 1;
+    /* The hero fades while it is held, so the particles are cut off at its
+       bottom edge instead of showing through it. */
+    --particle-hide-above: "main > .home-hero";
   }
 }
 

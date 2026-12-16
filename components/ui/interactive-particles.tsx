@@ -156,7 +156,9 @@ uniform vec2 uLabOffset;
 uniform float uFocusY; // world-space shift of the logo/text focus area (used when the canvas extends above the stage)
 uniform float uTextScaleX;
 uniform float uTextScaleY;
-uniform vec2 uFullHalfSize;
+uniform vec2 uFullHalfSize; // whole canvas: permanent ambient dust
+uniform vec2 uFloatHalfSize; // floaters that form the text, and the scatter (canvas without the pinned fill)
+uniform vec2 uFloatCenter;
 uniform float uVisHeight;
 uniform float uShimmer;
 uniform sampler2D uTouch;
@@ -195,8 +197,11 @@ void main() {
   float isPermAmbient = step(0.75, ambientW);
   float stage1Ambient = max(isStage1Float, isPermAmbient);
 
+  vec2 spreadHalf = isPermAmbient > 0.5 ? uFullHalfSize : uFloatHalfSize;
+  vec2 spreadCenter = isPermAmbient > 0.5 ? vec2(0.0) : uFloatCenter;
+
   vec3 rightOpWorld = stage1Ambient > 0.5
-    ? vec3(aLabPos.x * uFullHalfSize.x, aLabPos.y * uFullHalfSize.y, aLabPos.z * 90.0)
+    ? vec3(aLabPos.x * spreadHalf.x + spreadCenter.x, aLabPos.y * spreadHalf.y + spreadCenter.y, aLabPos.z * 90.0)
     : vec3(
         aLabPos.x * uTextScaleX + uLabOffset.x,
         aLabPos.y * uTextScaleY + uLabOffset.y,
@@ -244,8 +249,8 @@ void main() {
   float scatterLocal = clamp((phase3 - seed * 0.22) / 0.78, 0.0, 1.0);
   float sEase = easeInOutCubic(scatterLocal);
   if (sEase > 0.001) {
-    float sx = (fract(seed * 13.7 + pindex * 0.00017) - 0.5) * 2.35 * uFullHalfSize.x;
-    float sy = (fract(seed * 19.3 + pindex * 0.00029) - 0.5) * 2.30 * uFullHalfSize.y;
+    float sx = (fract(seed * 13.7 + pindex * 0.00017) - 0.5) * 2.35 * spreadHalf.x + spreadCenter.x;
+    float sy = (fract(seed * 19.3 + pindex * 0.00029) - 0.5) * 2.30 * spreadHalf.y + spreadCenter.y;
     float sz = (seed - 0.5) * 140.0 + sin(angle) * 45.0;
     float radialPush = sin(scatterLocal * 3.14159265) * (28.0 + 36.0 * seed);
     pos = mix(pos, vec3(sx + cos(angle) * radialPush, sy + sin(angle) * radialPush * 0.7, sz), sEase);
@@ -893,20 +898,87 @@ export function InteractiveParticles({
 
     let disposed = false;
     // Optional room around the stage for the particles (set from CSS on the
-    // stage): --particle-extend-top (px) lets the canvas reach above it, and
-    // --particle-bleed-x: 1 widens it to the page edges (the stage is centred).
-    // The OP logo and "Welcome to OPRL" stay framed in the stage itself; only
-    // the falling and floating particles use the extra room.
+    // stage): --particle-extend-top (px) lets the canvas reach above it,
+    // --particle-bleed-x: 1 widens it to the page edges (the stage is centred),
+    // and --particle-fill-pinned: 1 grows it just enough to cover the whole
+    // screen while its sticky section is pinned (no empty bands above or
+    // below). The particle count stays the same, and the OP logo and "Welcome
+    // to OPRL" stay framed in the stage itself; only the falling and floating
+    // particles use the extra room.
     let extendTop = 0;
+    // extendTop before the pinned fill: the text-forming floaters and the
+    // scatter keep to this area, so the logo and "Welcome to OPRL" form
+    // exactly as before; only the permanent dust spreads into the fill.
+    let baseExtendTop = 0;
+    let extendBottom = 0;
+    let hideAboveEl: HTMLElement | null = null;
+    let clipTop = -1;
+    // Clips the canvas at the bottom edge of hideAboveEl (checked each frame,
+    // since both move while scrolling).
+    const updateHideAboveClip = () => {
+      if (!hideAboveEl) {
+        if (clipTop !== -1) {
+          canvas.style.clipPath = "";
+          clipTop = -1;
+        }
+        return;
+      }
+      const cut = Math.max(
+        0,
+        Math.ceil(hideAboveEl.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top),
+      );
+      if (cut !== clipTop) {
+        clipTop = cut;
+        canvas.style.clipPath = cut > 0 ? `inset(${cut}px 0 0 0)` : "";
+      }
+    };
     let extendX = 0;
+    // Where the stage sits on screen while its nearest sticky ancestor is
+    // pinned (offsets inside that ancestor do not depend on the scroll).
+    const pinnedStageBox = () => {
+      let sticky: HTMLElement | null = null;
+      for (let el = container.parentElement; el && el !== document.body; el = el.parentElement) {
+        if (window.getComputedStyle(el).position === "sticky") {
+          sticky = el;
+          break;
+        }
+      }
+      if (!sticky) return null;
+      const stickyTop = parseFloat(window.getComputedStyle(sticky).top);
+      if (!Number.isFinite(stickyTop)) return null;
+      const top = stickyTop + (container.getBoundingClientRect().top - sticky.getBoundingClientRect().top);
+      return { top, bottom: top + container.clientHeight };
+    };
     const readExtension = () => {
       const cs = window.getComputedStyle(container);
       extendTop = Math.max(0, parseFloat(cs.getPropertyValue("--particle-extend-top")) || 0);
+      baseExtendTop = extendTop;
+      extendBottom = 0;
+      if (parseFloat(cs.getPropertyValue("--particle-fill-pinned")) > 0) {
+        const box = pinnedStageBox();
+        if (box) {
+          const margin = 24;
+          extendTop = Math.max(extendTop, Math.ceil(box.top + margin));
+          extendBottom = Math.max(0, Math.ceil(window.innerHeight - box.bottom + margin));
+        }
+      }
+      // Optional element (CSS selector) whose bottom edge the particles must
+      // never draw above, e.g. a hero that fades and would let them show
+      // through.
+      const hideAboveSel = cs.getPropertyValue("--particle-hide-above").trim().replace(/^["']|["']$/g, "");
+      hideAboveEl = null;
+      if (hideAboveSel) {
+        try {
+          hideAboveEl = document.querySelector<HTMLElement>(hideAboveSel);
+        } catch {
+          hideAboveEl = null;
+        }
+      }
       const bleed = parseFloat(cs.getPropertyValue("--particle-bleed-x")) > 0;
       extendX = bleed
         ? Math.max(0, Math.floor((document.documentElement.clientWidth - container.clientWidth) / 2))
         : 0;
-      if (extendTop > 0 || extendX > 0) {
+      if (extendTop > 0 || extendBottom > 0 || extendX > 0) {
         canvas.style.position = "absolute";
         canvas.style.top = `${-extendTop}px`;
         canvas.style.left = `${-extendX}px`;
@@ -920,7 +992,7 @@ export function InteractiveParticles({
       readExtension();
       return {
         width: (container.clientWidth || 1) + extendX * 2,
-        height: (container.clientHeight || 1) + extendTop,
+        height: (container.clientHeight || 1) + extendTop + extendBottom,
       };
     };
     let view = getSize();
@@ -961,7 +1033,8 @@ export function InteractiveParticles({
     }
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, view.width / view.height, 1, 3000);
+    const BASE_FOV = 42;
+    const camera = new THREE.PerspectiveCamera(BASE_FOV, view.width / view.height, 1, 3000);
     camera.position.z = 420;
 
     // Phones: lighter on the GPU (the canvas is redrawn every frame): no MSAA
@@ -1036,6 +1109,8 @@ export function InteractiveParticles({
       uTextScaleX: { value: 240 },
       uTextScaleY: { value: 70 },
       uFullHalfSize: { value: new THREE.Vector2(300, 165) },
+      uFloatHalfSize: { value: new THREE.Vector2(300, 165) },
+      uFloatCenter: { value: new THREE.Vector2(0, 0) },
       uVisHeight: { value: 320 },
       uShimmer: { value: 1.0 },
       uTouch: { value: touch.texture },
@@ -1094,6 +1169,14 @@ export function InteractiveParticles({
     const updateStageMetrics = () => {
       view = getSize();
       camera.aspect = view.width / view.height;
+      // The pinned fill makes the canvas taller than the stage + its CSS
+      // extension; widen the view to match so particles keep the same size on
+      // screen (sizes are in world units).
+      const basePxH = view.height - extendBottom - (extendTop - baseExtendTop);
+      const fillRatio = view.height / Math.max(1, basePxH);
+      camera.fov = THREE.MathUtils.radToDeg(
+        2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV) * 0.5) * fillRatio),
+      );
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
       renderer.setSize(view.width, view.height);
@@ -1102,13 +1185,21 @@ export function InteractiveParticles({
       const fullVisW = fullVisH * camera.aspect;
       // Focus area = the stage box (canvas minus the extra room above and at
       // the sides); the logo and text are sized and placed in it.
-      const visH = fullVisH * ((view.height - extendTop) / view.height);
+      const visH = fullVisH * ((view.height - extendTop - extendBottom) / view.height);
       const visW = fullVisW * (focusWidth() / view.width);
-      const focusY = -(fullVisH - visH) * 0.5;
+      // The stage's centre sits (extendTop - extendBottom) / 2 px below the
+      // canvas centre.
+      const focusY = -((extendTop - extendBottom) * 0.5 * fullVisH) / view.height;
       uniforms.uFocusY.value = focusY;
       uniforms.uVisHeight.value = visH;
-      // Floating dust and the scatter use the whole canvas.
+      // Permanent floating dust uses the whole canvas; the floaters that form
+      // the text and the scatter use the stage plus its CSS extension only.
       (uniforms.uFullHalfSize.value as THREE.Vector2).set(fullVisW * 0.50, fullVisH * 0.52);
+      const worldPerPx = fullVisH / view.height;
+      const floatPxH = view.height - extendBottom - (extendTop - baseExtendTop);
+      const floatCenterPx = extendTop - baseExtendTop + floatPxH / 2;
+      (uniforms.uFloatHalfSize.value as THREE.Vector2).set(fullVisW * 0.50, floatPxH * worldPerPx * 0.52);
+      (uniforms.uFloatCenter.value as THREE.Vector2).set(0, -(floatCenterPx - view.height / 2) * worldPerPx);
 
       const wantStacked = isNarrow();
       if (wantStacked !== stackedMode) {
@@ -1176,6 +1267,7 @@ export function InteractiveParticles({
       uniforms.uProgress.value = smoothProgress;
 
       touch.update();
+      updateHideAboveClip();
       renderer.render(scene, camera);
     };
 
