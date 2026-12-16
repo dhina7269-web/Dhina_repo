@@ -153,6 +153,7 @@ uniform float uProgress; // 0..1 = fall from Hero into right-side OP logo, 1..2 
 uniform float uSize;
 uniform float uLabScale;
 uniform vec2 uLabOffset;
+uniform float uFocusY; // world-space shift of the logo/text focus area (used when the canvas extends above the stage)
 uniform float uTextScaleX;
 uniform float uTextScaleY;
 uniform vec2 uFullHalfSize;
@@ -222,7 +223,7 @@ void main() {
     ? vec3(aTextPos.x * uFullHalfSize.x, aTextPos.y * uFullHalfSize.y, aTextPos.z * 90.0)
     : vec3(
         aTextPos.x * uTextScaleX,
-        aTextPos.y * uTextScaleY,
+        aTextPos.y * uTextScaleY + uFocusY,
         aTextPos.z * min(uTextScaleX, uTextScaleY) * 0.16
       );
 
@@ -891,10 +892,20 @@ export function InteractiveParticles({
     if (!container || !canvas) return;
 
     let disposed = false;
-    const getSize = () => ({
-      width: container.clientWidth || 1,
-      height: container.clientHeight || 1,
-    });
+    // Optional: the stage can set --particle-extend-top (px) to let the canvas
+    // reach above it (the phone layout uses this to show the particles behind
+    // the cards above). The OP logo and "Welcome to OPRL" stay framed in the
+    // stage itself; only the falling and floating particles use the extra room.
+    const getExtendTop = () =>
+      Math.max(0, parseFloat(window.getComputedStyle(container).getPropertyValue("--particle-extend-top")) || 0);
+    let extendTop = getExtendTop();
+    const getSize = () => {
+      extendTop = getExtendTop();
+      return {
+        width: container.clientWidth || 1,
+        height: (container.clientHeight || 1) + extendTop,
+      };
+    };
     let view = getSize();
     const isNarrow = () => view.width < 720;
 
@@ -996,6 +1007,7 @@ export function InteractiveParticles({
       uSize: { value: size },
       uLabScale: { value: 120 },
       uLabOffset: { value: new THREE.Vector2(80, 10) },
+      uFocusY: { value: 0 },
       uTextScaleX: { value: 240 },
       uTextScaleY: { value: 70 },
       uFullHalfSize: { value: new THREE.Vector2(300, 165) },
@@ -1061,10 +1073,14 @@ export function InteractiveParticles({
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(view.width, view.height);
 
-      const visH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5) * camera.position.z;
-      const visW = visH * camera.aspect;
+      const fullVisH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5) * camera.position.z;
+      const visW = fullVisH * camera.aspect;
+      // Focus area = the stage box (canvas minus any extension above it).
+      const visH = fullVisH * ((view.height - extendTop) / view.height);
+      const focusY = -(fullVisH - visH) * 0.5;
+      uniforms.uFocusY.value = focusY;
       uniforms.uVisHeight.value = visH;
-      (uniforms.uFullHalfSize.value as THREE.Vector2).set(visW * 0.50, visH * 0.52);
+      (uniforms.uFullHalfSize.value as THREE.Vector2).set(visW * 0.50, fullVisH * 0.52);
 
       const wantStacked = isNarrow();
       if (wantStacked !== stackedMode) {
@@ -1075,10 +1091,10 @@ export function InteractiveParticles({
 
       if (view.width < 900) {
         uniforms.uLabScale.value = Math.min(visW * 0.40, visH * 0.44);
-        (uniforms.uLabOffset.value as THREE.Vector2).set(0, 0);
+        (uniforms.uLabOffset.value as THREE.Vector2).set(0, focusY);
       } else {
         uniforms.uLabScale.value = Math.min(visW * 0.23, visH * 0.42);
-        (uniforms.uLabOffset.value as THREE.Vector2).set(visW * 0.21, visH * 0.14);
+        (uniforms.uLabOffset.value as THREE.Vector2).set(visW * 0.21, visH * 0.14 + focusY);
       }
 
       const halfY = Math.min(visH * 0.44, (visW * 0.44) / textData.canvasAspect);

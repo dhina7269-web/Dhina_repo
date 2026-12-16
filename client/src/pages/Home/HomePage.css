@@ -5351,3 +5351,25 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
   background: var(--quote, #d96b27);
   border-color: var(--quote, #d96b27);
 }
+/* ---------- Phone: Why OPRL particles ----------
+   The particle canvas reaches up behind the four fact cards, so the falling
+   particles are seen coming down from behind them; the OP logo and "Welcome
+   to OPRL" still form in the particle box itself. The fact cards stay on top,
+   and the Why OPRL card slides over the finished logo like the rest of the
+   deck. */
+@media (max-width: 640px) {
+  html.js-motion body main .why-cat-stack .why-particle-stage {
+    --particle-extend-top: 280px;
+    z-index: 0 !important;
+  }
+  html.js-motion body main .why-cat-stack .why-particle-stage .why-particle-canvas {
+    position: absolute;
+    top: calc(-1 * var(--particle-extend-top));
+    left: 0;
+    width: 100%;
+  }
+  html.js-motion body main > .home-facts {
+    position: relative;
+    z-index: 3;
+  }
+}
