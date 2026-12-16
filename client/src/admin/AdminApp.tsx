@@ -1,9 +1,9 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import React, { useEffect, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link, Route, Switch, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import {
-  Contact, ExternalLink, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
-  LayoutTemplate, LogOut, Menu, Package, UserCog, X, type LucideIcon,
+  ArrowLeft, ArrowRight, Contact, ExternalLink, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
+  LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon,
 } from "lucide-react";
 import { ChangePassword } from "./Account";
 import { Backup, Devices, TwoFactor } from "./Security";
@@ -35,9 +35,120 @@ function Brand() {
 }
 
 /** The brand panel on the sign-in screens (hidden on phones). */
+/** The form side of the sign-in screens: top bar, centred card, footer. */
+function LoginMain({ children }: { children: ReactNode }) {
+  return (
+    <div className="adm-login-main">
+      <div className="adm-login-bg" aria-hidden="true" />
+      <header className="adm-login-topbar">
+        <Brand />
+        <a href="/" className="adm-login-back">
+          <ArrowLeft size={15} aria-hidden="true" /> Back to website
+        </a>
+      </header>
+      <div className="adm-login-center">{children}</div>
+      <footer className="adm-login-foot">
+        <span><ShieldCheck size={14} aria-hidden="true" /> Secure staff area · sign-ins are logged</span>
+        <span>© {new Date().getFullYear()} OPRL Biosciences</span>
+      </footer>
+    </div>
+  );
+}
+
+/** A text input with an icon on the left. */
+function AuthInput({ icon: Icon, ...props }: { icon: LucideIcon } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <span className="adm-auth-input">
+      <Icon size={17} aria-hidden="true" />
+      <input className="adm-input" {...props} />
+    </span>
+  );
+}
+
+/** Password input with show/hide and a Caps Lock warning. */
+function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState("CapsLock"));
+  return (
+    <>
+      <span className="adm-auth-input">
+        <Lock size={17} aria-hidden="true" />
+        <input className="adm-input" {...props} type={show ? "text" : "password"} onKeyUp={onKey} onKeyDown={onKey} onBlur={() => setCaps(false)} />
+        <button type="button" className="adm-auth-eye" onClick={() => setShow(v => !v)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}>
+          {show ? <EyeOff size={17} /> : <Eye size={17} />}
+        </button>
+      </span>
+      {caps && <span className="adm-caps" role="status">Caps Lock is on</span>}
+    </>
+  );
+}
+
+function SubmitLabel({ pending, busy, idle }: { pending: boolean; busy: string; idle: string }) {
+  return pending ? (
+    <><span className="adm-spin" aria-hidden="true" />{busy}</>
+  ) : (
+    <>{idle}<ArrowRight size={17} aria-hidden="true" /></>
+  );
+}
+
+/** Fixed, so the scene looks the same on every visit (no layout shift). */
+const PARTICLES = [
+  [8, 18, 0], [22, 64, 3], [35, 30, 6], [48, 80, 1.5], [61, 12, 4.5], [74, 52, 2],
+  [86, 26, 7], [93, 70, 5], [15, 88, 2.5], [55, 44, 8], [80, 90, 3.5], [3, 46, 6.5],
+] as const;
+const HELIX_ROWS = 16;
+
+/** Animated OPRL scene for the sign-in panel: logo core, orbits, a DNA helix and live-looking activity. */
+function LoginScene() {
+  return (
+    <div className="adm-scene">
+      {PARTICLES.map(([x, y, d], i) => (
+        <span key={i} className="adm-scene-dot" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `-${d}s` }} />
+      ))}
+
+      <div className="adm-helix">
+        {Array.from({ length: HELIX_ROWS }, (_, i) => (
+          <span key={i} className="adm-helix-row" style={{ animationDelay: `${-i * 0.22}s` }}>
+            <i style={{ animationDelay: `${-i * 0.22}s` }} />
+            <i style={{ animationDelay: `${-i * 0.22 - 2}s` }} />
+          </span>
+        ))}
+      </div>
+
+      <div className="adm-orbit-wrap">
+        <div className="adm-orbit o1"><span /></div>
+        <div className="adm-orbit o2"><span /><span /></div>
+        <div className="adm-orbit o3"><span /></div>
+        <div className="adm-core">
+          <div className="adm-core-glow" />
+          <div className="adm-core-tile">
+            <img src="/images/oprl-logo.png" alt="" />
+          </div>
+          <div className="adm-core-name">OPRL</div>
+        </div>
+
+        <div className="adm-chip-float c1">
+          <span className="ic"><Inbox size={15} /></span>
+          <span><b>New enquiry</b><small>ELISA kit · 2 min ago</small></span>
+        </div>
+        <div className="adm-chip-float c2">
+          <span className="ic"><FileText size={15} /></span>
+          <span><b>Quote Q-2026-0042</b><small>Sent by email</small></span>
+        </div>
+        <div className="adm-chip-float c3">
+          <span className="ic ok"><Trophy size={15} /></span>
+          <span><b>Order won</b><small>Teaching kits · 24 units</small></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function LoginAside() {
   return (
     <div className="adm-login-aside" aria-hidden="true">
+      <LoginScene />
       <div className="adm-login-aside-inner">
         <span className="adm-login-kicker">OPRL Biosciences</span>
         <p className="adm-login-quote">Enquiries, quotations and the catalogue — in one place.</p>
@@ -116,19 +227,20 @@ function LoginPage() {
   return (
     <div className="adm adm-login">
       <LoginAside />
+      <LoginMain>
       <form className="adm-login-card" onSubmit={submit} noValidate>
-        <Brand />
-        <h1>Sign in</h1>
-        <p className="adm-muted">{ticket ? "Enter the 6-digit code from your authenticator app." : "Staff access to enquiries and products."}</p>
+        <span className="adm-login-eyebrow">{ticket ? "Step 2 of 2" : "Staff sign-in"}</span>
+        <h1>{ticket ? "Check your phone" : "Welcome back"}</h1>
+        <p className="adm-muted">{ticket ? "Enter the 6-digit code from your authenticator app." : "Sign in to manage enquiries, quotations and the catalogue."}</p>
         {error && <p className="adm-error" role="alert">{error.message}</p>}
         {ticket ? (
           <>
             <label className="adm-field">
               <span>Authentication code</span>
-              <input className="adm-input" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus />
+              <AuthInput icon={KeyRound} name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus />
             </label>
             <button className="adm-btn adm-btn-block" type="submit" disabled={pending}>
-              {pending ? "Checking…" : "Verify"}
+              <SubmitLabel pending={pending} busy="Checking…" idle="Verify" />
             </button>
             <p className="adm-muted" style={{ textAlign: "center", marginTop: 14, marginBottom: 0 }}>
               <button type="button" className="adm-linklike" onClick={() => { setTicket(null); login2fa.reset(); }}>
@@ -140,21 +252,23 @@ function LoginPage() {
           <>
             <label className="adm-field">
               <span>Email</span>
-              <input className="adm-input" name="email" type="email" autoComplete="username" required autoFocus />
+              <AuthInput icon={Mail} placeholder="you@company.com" name="email" type="email" autoComplete="username" required autoFocus />
             </label>
             <label className="adm-field">
-              <span>Password</span>
-              <input className="adm-input" name="password" type="password" autoComplete="current-password" required />
+              <span className="adm-field-row">
+                <span>Password</span>
+                <Link href="/admin/forgot" className="adm-field-link">Forgot password?</Link>
+              </span>
+              <PasswordInput name="password" autoComplete="current-password" placeholder="Your password" required />
             </label>
             <button className="adm-btn adm-btn-block" type="submit" disabled={pending}>
-              {pending ? "Signing in…" : "Sign in"}
+              <SubmitLabel pending={pending} busy="Signing in…" idle="Sign in" />
             </button>
-            <p className="adm-muted" style={{ textAlign: "center", marginTop: 14, marginBottom: 0 }}>
-              <Link href="/admin/forgot">Forgot password?</Link>
-            </p>
+            <p className="adm-login-help">No login yet? Ask an admin to create one for you.</p>
           </>
         )}
       </form>
+      </LoginMain>
     </div>
   );
 }
@@ -175,8 +289,8 @@ function ForgotPage() {
   return (
     <div className="adm adm-login">
       <LoginAside />
+      <LoginMain>
       <form className="adm-login-card" onSubmit={submit} noValidate>
-        <Brand />
         <h1>Reset password</h1>
         {done ? (
           <>
@@ -193,10 +307,10 @@ function ForgotPage() {
             {forgot.error && <p className="adm-error" role="alert">{forgot.error.message}</p>}
             <label className="adm-field">
               <span>Email</span>
-              <input className="adm-input" name="email" type="email" autoComplete="username" required autoFocus />
+              <AuthInput icon={Mail} placeholder="you@company.com" name="email" type="email" autoComplete="username" required autoFocus />
             </label>
             <button className="adm-btn adm-btn-block" type="submit" disabled={forgot.isPending}>
-              {forgot.isPending ? "Sending…" : "Send reset link"}
+              <SubmitLabel pending={forgot.isPending} busy="Sending…" idle="Send reset link" />
             </button>
             <p className="adm-muted" style={{ textAlign: "center", marginTop: 14, marginBottom: 0 }}>
               <Link href="/admin/login">Back to sign in</Link>
@@ -204,6 +318,7 @@ function ForgotPage() {
           </>
         )}
       </form>
+      </LoginMain>
     </div>
   );
 }
@@ -231,8 +346,8 @@ function ResetPage() {
   return (
     <div className="adm adm-login">
       <LoginAside />
+      <LoginMain>
       <form className="adm-login-card" onSubmit={submit} noValidate>
-        <Brand />
         <h1>Choose a new password</h1>
         {done ? (
           <>
@@ -255,18 +370,19 @@ function ResetPage() {
             {reset.error && <p className="adm-error" role="alert">{reset.error.message}</p>}
             <label className="adm-field">
               <span>New password</span>
-              <input className="adm-input" name="password" type="password" autoComplete="new-password" required autoFocus />
+              <PasswordInput name="password" autoComplete="new-password" required autoFocus />
             </label>
             <label className="adm-field">
               <span>Repeat password</span>
-              <input className="adm-input" name="confirm" type="password" autoComplete="new-password" required />
+              <PasswordInput name="confirm" autoComplete="new-password" required />
             </label>
             <button className="adm-btn adm-btn-block" type="submit" disabled={reset.isPending}>
-              {reset.isPending ? "Saving…" : "Set new password"}
+              <SubmitLabel pending={reset.isPending} busy="Saving…" idle="Set new password" />
             </button>
           </>
         )}
       </form>
+      </LoginMain>
     </div>
   );
 }
