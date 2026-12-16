@@ -367,3 +367,52 @@ main > .page-intro + .about-lead::before {
     top: 6px;
   }
 }
+
+/* Video banners carry their own centred titles, so the clip runs full width
+   along the top at close to its own shape and the heading sits below it. */
+.page-intro.has-video-banner {
+  --ph: calc(var(--hdr-h, 0px) + min(100vw / 3.4, 600px));
+}
+
+main > .page-intro.has-video-banner.has-filled-banner:first-child {
+  min-height: auto;
+  justify-content: flex-start;
+  padding-top: calc(var(--ph) + 28px);
+  padding-bottom: 32px;
+}
+
+.page-intro.has-video-banner > .page-banner {
+  bottom: auto;
+  height: var(--ph);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%);
+}
+
+.page-intro.has-video-banner .page-banner.is-filled {
+  background: #0b2440;
+}
+
+.page-intro.has-video-banner .page-banner.is-filled::before {
+  display: none;
+}
+
+.page-intro.has-video-banner .page-banner.is-filled .page-banner-img {
+  height: 100%;
+  object-position: 50% 50%;
+}
+
+@media (max-width: 640px) {
+  /* Phones: the clip starts under the menu bar so none of it hides there. */
+  .page-intro.has-video-banner {
+    --ph: calc(var(--hdr-h, 0px) + 8px + 47vw);
+  }
+
+  .page-intro.has-video-banner .page-banner.is-filled {
+    background: transparent;
+  }
+
+  .page-intro.has-video-banner .page-banner.is-filled .page-banner-img {
+    margin-top: calc(var(--hdr-h, 0px) + 8px);
+    height: calc(100% - var(--hdr-h, 0px) - 8px);
+  }
+}
