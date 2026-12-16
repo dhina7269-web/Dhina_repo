@@ -166,3 +166,46 @@ main:has(.catalog-layout) .product-card .product-visual { background: #f6f7f9 !i
 
 /* Refine results panel: thin black border. */
 html body main .catalog-layout .filters.filters:nth-child(n) { border: 1px solid #0b0f14 !important; }
+
+/* ---------- Search bar stays in place while the products scroll ----------
+   The search and sort bar sticks just under the header, like the filter
+   panel beside it. A strip of the page colour behind it hides the cards as
+   they slide up underneath, from the top of the screen to just below the
+   bar. When the header tucks itself away on scroll-down, the bar and the
+   filter panel move up to the top, and come back down when it returns. */
+.catalog-layout { --bar-top: 92px; }
+body:has(.header.is-hidden) .catalog-layout { --bar-top: 16px; }
+.catalog-toolbar {
+  position: sticky;
+  top: var(--bar-top);
+  z-index: 6;
+  padding-bottom: 12px;
+  margin-bottom: -12px;
+  transition: top .3s ease;
+}
+.catalog-toolbar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--bar-top));
+  right: -6px;
+  bottom: 0;
+  left: -6px;
+  background: #c0d3e6;
+  pointer-events: none;
+}
+.filters { top: var(--bar-top); transition: top .3s ease; }
+@media (max-width: 900px) {
+  .catalog-layout { --bar-top: 80px; }
+  body:has(.header.is-hidden) .catalog-layout { --bar-top: 12px; }
+}
+/* Phones: the bar is split up there, so the search box sticks on its own. */
+@media (max-width: 640px) {
+  .catalog-search {
+    position: sticky;
+    top: var(--bar-top);
+    z-index: 6;
+    transition: top .3s ease;
+    box-shadow: 0 -45px 0 35px #c0d3e6, 0 0 0 10px #c0d3e6;
+  }
+}
