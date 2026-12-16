@@ -3,7 +3,6 @@ import { Link } from "wouter";
 import { PageIntro } from "@/components/PageIntro";
 import { WelcomeSection } from "@/components/WelcomeSection";
 import { meta } from "@/lib/meta";
-import { AboutStory } from "./AboutStory";
 import "./AboutPage.css";
 
 export function AboutPage() {
@@ -39,9 +38,30 @@ export function AboutPage() {
         title="Products for laboratory work, from Chennai."
         body="Oprl Biosciences Pvt. Ltd. trades as Orange and supplies biotech kits, teaching kits, reagents and laboratory equipment."
       />
-      <AboutStory />
+      <section className="wrap about-lead">
+        <div className="about-lead-head">
+          <div className="eyebrow">
+            <span />
+            COMPANY PROFILE
+          </div>
+          <h2>Introduction & Profiles</h2>
+        </div>
+        <div className="about-lead-body">
+          <p>
+            Orange was established in <b>2012</b> to manufacture, supply and
+            retail industrial and laboratory equipment. Every product is tested
+            for performance and reliability before it reaches the market.
+          </p>
+          <p>
+            Our team checks raw materials on arrival and inspects every
+            finished product, and we take on bulk orders with dependable
+            delivery times. The company is led by <b>Mr. Vijay</b>, who is also
+            its public face.
+          </p>
+        </div>
+      </section>
       <WelcomeSection />
-      <section className="section section-soft" id="about-profile">
+      <section className="section section-soft">
         <div className="wrap">
           <div className="eyebrow">
             <span />
@@ -58,7 +78,7 @@ export function AboutPage() {
           </div>
         </div>
       </section>
-      <section className="section wrap about-grid" id="about-work">
+      <section className="section wrap about-grid">
         <div className="about-grid-head">
           <div className="eyebrow">
             <span />
