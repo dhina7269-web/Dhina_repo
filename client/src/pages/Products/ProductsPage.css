@@ -173,7 +173,13 @@ html body main .catalog-layout .filters.filters:nth-child(n) { border: 1px solid
    they slide up underneath, from the top of the screen to just below the
    bar. When the header tucks itself away on scroll-down, the bar and the
    filter panel move up to the top, and come back down when it returns. */
-.catalog-layout { --bar-top: 92px; }
+.catalog-layout {
+  --bar-top: 92px;
+  /* Keeps the strip inside this section, below the black divider line
+     (16px from the top), so it never covers the banner or the line while
+     the page is at the top. Sides and bottom are left open. */
+  clip-path: inset(16px -100vw -100vw -100vw);
+}
 body:has(.header.is-hidden) .catalog-layout { --bar-top: 16px; }
 .catalog-toolbar {
   position: sticky;
@@ -208,4 +214,10 @@ body:has(.header.is-hidden) .catalog-layout { --bar-top: 16px; }
     transition: top .3s ease;
     box-shadow: 0 -45px 0 35px #c0d3e6, 0 0 0 10px #c0d3e6;
   }
+}
+/* The black divider line (PageIntro.css) is drawn above the strip. */
+main > .page-intro + .catalog-layout::before { z-index: 7; }
+/* Phones: room for the divider line above the search box. */
+@media (max-width: 640px) {
+  html body .catalog-layout { padding-top: 32px; }
 }
