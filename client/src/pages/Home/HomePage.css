@@ -5355,6 +5355,7 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
    The particle canvas reaches up behind the four fact cards, so the falling
    particles are seen coming down from behind them; the OP logo and "Welcome
    to OPRL" still form in the particle box itself. The fact cards stay on top,
+   the hero photo covers any particles that reach up into it,
    and the Why OPRL card slides over the finished logo like the rest of the
    deck. */
 @media (max-width: 640px) {
@@ -5368,8 +5369,14 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
     left: 0;
     width: 100%;
   }
+  /* The particles live in .steps-pin-frame (z-index 2, later in the page),
+     so the hero and the fact cards go above it: no particles drift over the
+     hero image, and the cards stay on top of both. */
   html.js-motion body main > .home-facts {
     position: relative;
+    z-index: 4;
+  }
+  html.js-motion body main > .home-hero {
     z-index: 3;
   }
 }
