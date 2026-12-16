@@ -990,35 +990,203 @@
 }
 
 /* ---------- Home: Browse by category → photo mosaic ---------- */
-.category-mosaic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 200px; gap: 16px; margin-bottom: 30px; }
-.mosaic-tile:nth-child(6) { grid-column: span 2; }
-.mosaic-image { position: absolute; inset: 0 0 64px; display: grid; place-items: center; color: var(--cobalt); }
-.mosaic-tile:nth-child(1) .mosaic-image { inset: 0 0 90px; }
-.mosaic-tile:hover .mosaic-image img { transform: scale(1.06); }
-.mosaic-copy { position: absolute; inset: auto 0 0; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 40px 16px 14px; background: linear-gradient(180deg, rgba(10, 42, 71, 0) 0%, rgba(10, 42, 71, .82) 42%, rgba(10, 42, 71, .96) 100%); }
-.mosaic-tile:nth-child(even) .mosaic-copy { background: linear-gradient(180deg, rgba(13, 71, 121, 0) 0%, rgba(13, 71, 121, .85) 42%, rgba(13, 71, 121, .97) 100%); }
-.mosaic-copy b { display: -webkit-box; overflow: hidden; color: #fff; font-size: 14.5px; font-weight: 700; line-height: 1.3; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
-.mosaic-tile:nth-child(1) .mosaic-copy { padding: 60px 24px 22px; }
-.mosaic-tile:nth-child(1) .mosaic-copy b { font-size: 22px; }
-.mosaic-copy small { display: inline-flex; align-items: center; gap: 4px; color: #bfe0f2; font-size: 12.5px; font-weight: 600; }
-.mosaic-copy small svg { transition: transform .2s ease; }
-.mosaic-tile:hover .mosaic-copy small svg { transform: translateX(3px); }
-.mosaic-tile:focus-visible { outline: 3px solid var(--azure); outline-offset: 3px; }
-@media (max-width: 900px) { .category-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 180px; } .mosaic-tile:nth-child(6) { grid-column: span 1; } }
-@media (max-width: 640px) { .category-mosaic { gap: 10px; grid-auto-rows: 160px; } .mosaic-tile:nth-child(1) .mosaic-image { inset: 0 0 64px; } .mosaic-tile:nth-child(1) .mosaic-copy { padding: 40px 14px 12px; } .mosaic-tile:nth-child(1) .mosaic-copy b { font-size: 16px; } .mosaic-copy { padding: 34px 12px 12px; } .mosaic-copy b { font-size: 13px; } }
-.mosaic-image, .mosaic-tile:nth-child(1) .mosaic-image { inset: 0 0 66px; }
-.mosaic-tile:nth-child(1) .mosaic-image { inset: 0 0 92px; }
-.mosaic-copy, .mosaic-tile:nth-child(even) .mosaic-copy { justify-content: center; min-height: 66px; padding: 10px 16px; background: var(--navy); }
-.mosaic-tile:nth-child(4n+2) .mosaic-copy { background: var(--logo); }
-.mosaic-tile:nth-child(4n+3) .mosaic-copy { background: var(--cobalt); }
-.mosaic-tile:nth-child(4n) .mosaic-copy { background: var(--teal); }
-.mosaic-tile:nth-child(1) .mosaic-copy { min-height: 92px; padding: 14px 24px; background: linear-gradient(110deg, var(--navy), var(--logo)); }
-.mosaic-copy small { color: #d4e9f6; }
-.mosaic-tile:hover .mosaic-copy { filter: brightness(1.12); }
-@media (max-width: 640px) { .mosaic-tile:nth-child(1) .mosaic-image, .mosaic-image { inset: 0 0 58px; } .mosaic-tile:nth-child(1) .mosaic-copy, .mosaic-copy { min-height: 58px; padding: 8px 12px; } }
-.category-mosaic { grid-auto-rows: 220px; }
-.mosaic-image { display: block; overflow: hidden; }
-.mosaic-image svg { position: absolute; inset: 0; margin: auto; width: 40px; height: 40px; }
+.category-mosaic {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 200px;
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.mosaic-tile:nth-child(6) {
+  grid-column: span 2;
+}
+
+.mosaic-image {
+  position: absolute;
+  inset: 0 0 64px;
+  display: grid;
+  place-items: center;
+  color: var(--cobalt);
+}
+
+.mosaic-tile:nth-child(1) .mosaic-image {
+  inset: 0 0 90px;
+}
+
+.mosaic-tile:hover .mosaic-image img {
+  transform: scale(1.06);
+}
+
+.mosaic-copy {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 40px 16px 14px;
+  background: linear-gradient(180deg, rgba(10, 42, 71, 0) 0%, rgba(10, 42, 71, .82) 42%, rgba(10, 42, 71, .96) 100%);
+}
+
+.mosaic-tile:nth-child(even) .mosaic-copy {
+  background: linear-gradient(180deg, rgba(13, 71, 121, 0) 0%, rgba(13, 71, 121, .85) 42%, rgba(13, 71, 121, .97) 100%);
+}
+
+.mosaic-copy b {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.mosaic-tile:nth-child(1) .mosaic-copy {
+  padding: 60px 24px 22px;
+}
+
+.mosaic-tile:nth-child(1) .mosaic-copy b {
+  font-size: 22px;
+}
+
+.mosaic-copy small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #bfe0f2;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.mosaic-copy small svg {
+  transition: transform .2s ease;
+}
+
+.mosaic-tile:hover .mosaic-copy small svg {
+  transform: translateX(3px);
+}
+
+.mosaic-tile:focus-visible {
+  outline: 3px solid var(--azure);
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .category-mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 180px;
+  }
+
+  .mosaic-tile:nth-child(6) {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .category-mosaic {
+    gap: 10px;
+    grid-auto-rows: 160px;
+  }
+
+  .mosaic-tile:nth-child(1) .mosaic-image {
+    inset: 0 0 64px;
+  }
+
+  .mosaic-tile:nth-child(1) .mosaic-copy {
+    padding: 40px 14px 12px;
+  }
+
+  .mosaic-tile:nth-child(1) .mosaic-copy b {
+    font-size: 16px;
+  }
+
+  .mosaic-copy {
+    padding: 34px 12px 12px;
+  }
+
+  .mosaic-copy b {
+    font-size: 13px;
+  }
+}
+
+.mosaic-image,
+.mosaic-tile:nth-child(1) .mosaic-image {
+  inset: 0 0 66px;
+}
+
+.mosaic-tile:nth-child(1) .mosaic-image {
+  inset: 0 0 92px;
+}
+
+.mosaic-copy,
+.mosaic-tile:nth-child(even) .mosaic-copy {
+  justify-content: center;
+  min-height: 66px;
+  padding: 10px 16px;
+  background: var(--navy);
+}
+
+.mosaic-tile:nth-child(4n+2) .mosaic-copy {
+  background: var(--logo);
+}
+
+.mosaic-tile:nth-child(4n+3) .mosaic-copy {
+  background: var(--cobalt);
+}
+
+.mosaic-tile:nth-child(4n) .mosaic-copy {
+  background: var(--teal);
+}
+
+.mosaic-tile:nth-child(1) .mosaic-copy {
+  min-height: 92px;
+  padding: 14px 24px;
+  background: linear-gradient(110deg, var(--navy), var(--logo));
+}
+
+.mosaic-copy small {
+  color: #d4e9f6;
+}
+
+.mosaic-tile:hover .mosaic-copy {
+  filter: brightness(1.12);
+}
+
+@media (max-width: 640px) {
+
+  .mosaic-tile:nth-child(1) .mosaic-image,
+  .mosaic-image {
+    inset: 0 0 58px;
+  }
+
+  .mosaic-tile:nth-child(1) .mosaic-copy,
+  .mosaic-copy {
+    min-height: 58px;
+    padding: 8px 12px;
+  }
+}
+
+.category-mosaic {
+  grid-auto-rows: 220px;
+}
+
+.mosaic-image {
+  display: block;
+  overflow: hidden;
+}
+
+.mosaic-image svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 40px;
+  height: 40px;
+}
+
 /* photo fills the tile; the glass panel floats over its lower edge */
 .mosaic-image,
 .mosaic-tile:nth-child(1) .mosaic-image {
@@ -2100,7 +2268,14 @@
 }
 
 @media (max-width: 640px) {
-  .category-mosaic .mosaic-copy b { display: block !important; -webkit-line-clamp: unset !important; line-clamp: unset !important; overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
+  .category-mosaic .mosaic-copy b {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    text-overflow: clip !important;
+  }
 }
 
 /* ===== Homepage upload-ready image placeholders ===== */
@@ -3515,8 +3690,16 @@ html body .shelf-track>.shelf-card.shelf-card {
 }
 
 .shelf-name {
-  color: var(--heading); font-size: 15px; font-weight: 700; line-height: 1.4;
-  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em;
+  color: var(--heading);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.8em;
 }
 
 .shelf-name:hover {
@@ -4266,7 +4449,7 @@ html body .home-facts .fact:nth-child(even)>span {
   min-height: 320px;
 }
 
-html body main .why-section .why-panel > .why-particle-stage {
+html body main .why-section .why-panel>.why-particle-stage {
   position: absolute;
   inset: -16px 0;
   width: 100%;
@@ -5163,16 +5346,27 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
 
 /* Mobile Skiper-16 split cards deck (<= 640px) */
 @media (max-width: 640px) {
-  html.js-motion body main .why-cat-stack > .stack-card-why,
-  html.js-motion body main .why-cat-stack > .stack-card-why > .wrap,
+  html.js-motion body main .why-cat-stack {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  html.js-motion body main .why-cat-stack>.home-categories-section {
+    order: 5;
+  }
+
+
+  html.js-motion body main .why-cat-stack>.stack-card-why,
+  html.js-motion body main .why-cat-stack>.stack-card-why>.wrap,
   html.js-motion body main .why-cat-stack .why-panel.why-panel.why-panel,
   html.js-motion body main .why-cat-stack .why-top,
-  html.js-motion body main .why-cat-stack > .stack-card-video,
-  html.js-motion body main .why-cat-stack > .stack-card-video > .wrap {
+  html.js-motion body main .why-cat-stack>.stack-card-video,
+  html.js-motion body main .why-cat-stack>.stack-card-video>.wrap {
     display: contents !important;
   }
 
-  html.js-motion body main .why-cat-stack .why-panel > :is(.dot-field, .stack-card-dim) {
+  html.js-motion body main .why-cat-stack .why-panel> :is(.dot-field, .stack-card-dim) {
     display: none !important;
   }
 
@@ -5195,6 +5389,7 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
   }
 
   html.js-motion body main .why-cat-stack .why-intro-card {
+    order: 2;
     padding: 24px 20px;
     display: flex;
     flex-direction: column;
@@ -5229,7 +5424,7 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
     margin: 6px 0 8px !important;
   }
 
-  html.js-motion body main .why-cat-stack .why-intro-card .panel-head > p {
+  html.js-motion body main .why-cat-stack .why-intro-card .panel-head>p {
     color: #374151 !important;
     font-size: 14px !important;
     line-height: 1.55 !important;
@@ -5249,25 +5444,33 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
   }
 
   html.js-motion body main .why-cat-stack .why-particle-stage {
+    order: 1;
+    --particle-extend-top: 0;
     position: sticky !important;
-    inset: auto !important;
-    top: var(--m-stack-top-1, 132px);
-    z-index: 2;
-    margin-top: 20px;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    top: var(--m-stack-top-0, 116px) !important;
+    z-index: 1 !important;
+    margin-top: 0;
     padding: 0;
-    background: transparent;
-    border: 0;
-    border-radius: 0 !important;
-    overflow: visible !important;
-    box-shadow: none;
+    background: linear-gradient(155deg, #071f35 0%, #0b2d4d 100%) !important;
+    border: 1px solid rgba(158, 201, 240, .28) !important;
+    border-radius: 24px !important;
+    overflow: hidden !important;
+    box-shadow: 0 20px 46px -18px rgba(4, 24, 48, .52), 0 0 36px -16px rgba(95, 224, 255, .18);
   }
 
   html.js-motion body main .why-cat-stack .why-particle-stage .why-particle-canvas {
+    position: relative;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
   }
 
   html.js-motion body main .why-cat-stack .why-list-card {
+    order: 3;
     padding: 14px 18px;
     display: flex;
     align-items: stretch;
@@ -5291,35 +5494,36 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
     backdrop-filter: none !important;
   }
 
-  html.js-motion body main .why-cat-stack .why-list-card .why-list > div:not(.hero-image):nth-child(n) {
+  html.js-motion body main .why-cat-stack .why-list-card .why-list>div:not(.hero-image):nth-child(n) {
     padding: 8px 0 !important;
     align-items: center !important;
     grid-template-columns: 38px 1fr !important;
     column-gap: 12px !important;
   }
 
-  html.js-motion body main .why-cat-stack .why-list-card .why-list > div:not(.hero-image) > span {
+  html.js-motion body main .why-cat-stack .why-list-card .why-list>div:not(.hero-image)>span {
     width: 38px !important;
     height: 38px !important;
     border-radius: 11px !important;
   }
 
-  html.js-motion body main .why-cat-stack .why-list-card .why-list > div:not(.hero-image) b {
+  html.js-motion body main .why-cat-stack .why-list-card .why-list>div:not(.hero-image) b {
     font-size: 15.5px !important;
     color: #0a2a47 !important;
   }
 
-  html.js-motion body main .why-cat-stack .why-list-card .why-list > div:not(.hero-image) p {
+  html.js-motion body main .why-cat-stack .why-list-card .why-list>div:not(.hero-image) p {
     font-size: 13px !important;
     line-height: 1.4 !important;
     color: #374151 !important;
   }
 
-  html.js-motion body main .why-cat-stack .why-list-card .why-list > div + div {
+  html.js-motion body main .why-cat-stack .why-list-card .why-list>div+div {
     border-top: 1px solid rgba(13, 71, 121, .10) !important;
   }
 
   html.js-motion body main .why-cat-stack .video-stack-panel {
+    order: 4;
     display: flex !important;
     flex-direction: column;
     padding: 0;
@@ -5351,31 +5555,14 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
   background: var(--quote, #d96b27);
   border-color: var(--quote, #d96b27);
 }
-/* ---------- Phone: Why OPRL particles ----------
-   The particle canvas reaches up behind the four fact cards, so the falling
-   particles are seen coming down from behind them; the OP logo and "Welcome
-   to OPRL" still form in the particle box itself. The fact cards stay on top,
-   the hero photo covers any particles that reach up into it,
-   and the Why OPRL card slides over the finished logo like the rest of the
-   deck. */
-@media (max-width: 640px) {
-  html.js-motion body main .why-cat-stack .why-particle-stage {
-    --particle-extend-top: 280px;
-    z-index: 0 !important;
-  }
-  html.js-motion body main .why-cat-stack .why-particle-stage .why-particle-canvas {
-    position: absolute;
-    top: calc(-1 * var(--particle-extend-top));
-    left: 0;
-    width: 100%;
-  }
-}
+
+/* ---------- Phone: Why OPRL particles (framed as Card 2 in Skiper-16 deck) ---------- */
 
 /* Wider screens: the particles use the full page width and reach up behind
    the fact cards (to the hero's bottom edge); the OP logo and "Welcome to
    OPRL" stay where they are in the Why OPRL panel. */
 @media (min-width: 641px) {
-  html body main .why-section .why-panel > .why-particle-stage {
+  html body main .why-section .why-panel>.why-particle-stage {
     --particle-extend-top: 140px;
     --particle-bleed-x: 1;
     /* While the Why OPRL panel and the video card are pinned, the particles
@@ -5390,11 +5577,12 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
 /* All sizes: the particles live in .steps-pin-frame (z-index 2, later in the
    page), so the hero and the fact cards go above it. No particles drift over
    the hero image, and the cards stay on top of both. */
-html.js-motion body main > .home-facts {
+html.js-motion body main>.home-facts {
   position: relative;
   z-index: 4;
 }
-html.js-motion body main > .home-hero {
+
+html.js-motion body main>.home-hero {
   z-index: 3;
 }
 
@@ -5405,11 +5593,13 @@ html body main .home-categories-section .category-mosaic {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 18px !important;
 }
+
 @media (min-width: 1280px) {
   html body main .home-categories-section .category-mosaic {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   }
 }
+
 @media (max-width: 640px) {
   html body main .home-categories-section .category-mosaic {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -5417,14 +5607,37 @@ html body main .home-categories-section .category-mosaic {
   }
 }
 
-.category-mosaic .mosaic-tile:nth-child(8n+1) { --tc: #2f6fd6; }
-.category-mosaic .mosaic-tile:nth-child(8n+2) { --tc: #d9642a; }
-.category-mosaic .mosaic-tile:nth-child(8n+3) { --tc: #2c9a57; }
-.category-mosaic .mosaic-tile:nth-child(8n+4) { --tc: #6b55c9; }
-.category-mosaic .mosaic-tile:nth-child(8n+5) { --tc: #1f9488; }
-.category-mosaic .mosaic-tile:nth-child(8n+6) { --tc: #d4415f; }
-.category-mosaic .mosaic-tile:nth-child(8n+7) { --tc: #c98a17; }
-.category-mosaic .mosaic-tile:nth-child(8n+8) { --tc: #5b5fc7; }
+.category-mosaic .mosaic-tile:nth-child(8n+1) {
+  --tc: #2f6fd6;
+}
+
+.category-mosaic .mosaic-tile:nth-child(8n+2) {
+  --tc: #d9642a;
+}
+
+.category-mosaic .mosaic-tile:nth-child(8n+3) {
+  --tc: #2c9a57;
+}
+
+.category-mosaic .mosaic-tile:nth-child(8n+4) {
+  --tc: #6b55c9;
+}
+
+.category-mosaic .mosaic-tile:nth-child(8n+5) {
+  --tc: #1f9488;
+}
+
+.category-mosaic .mosaic-tile:nth-child(8n+6) {
+  --tc: #d4415f;
+}
+
+.category-mosaic .mosaic-tile:nth-child(8n+7) {
+  --tc: #c98a17;
+}
+
+.category-mosaic .mosaic-tile:nth-child(8n+8) {
+  --tc: #5b5fc7;
+}
 
 html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n) {
   position: relative;
@@ -5441,6 +5654,7 @@ html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-til
   border: 1px solid rgba(255, 255, 255, .95) !important;
   box-shadow: 0 16px 32px -20px rgba(13, 71, 121, .32) !important;
 }
+
 /* Soft circle behind the photo. */
 html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n)::before {
   content: "";
@@ -5467,6 +5681,7 @@ html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(
   min-height: 0 !important;
   padding: 18px 6px 18px 20px !important;
 }
+
 html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-index {
   position: static;
   margin-bottom: 14px;
@@ -5477,6 +5692,7 @@ html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(
   border: 1px solid rgba(255, 255, 255, .95);
   box-shadow: 0 2px 6px -3px rgba(13, 71, 121, .25);
 }
+
 html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy b {
   color: #0a2a47 !important;
   display: block !important;
@@ -5488,6 +5704,7 @@ html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(
   line-height: 1.22;
   letter-spacing: -.01em;
 }
+
 html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy small {
   margin-top: 8px;
   padding: 0 !important;
@@ -5498,10 +5715,12 @@ html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(
   font-size: 13px !important;
   font-weight: 600;
 }
+
 html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-copy small {
   background: transparent !important;
   color: #4a6178 !important;
 }
+
 html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-go {
   display: grid;
   place-items: center;
@@ -5515,14 +5734,17 @@ html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(
   box-shadow: 0 6px 14px -8px rgba(13, 71, 121, .45);
   transition: background-color .22s ease, color .22s ease, transform .22s ease;
 }
+
 html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-go svg {
   transition: transform .22s ease;
 }
+
 @media (hover: hover) {
   html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-go {
     color: #fff;
     background: var(--tc, #0d4779);
   }
+
   html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n):hover .mosaic-go svg {
     transform: translateX(2px);
   }
@@ -5545,6 +5767,7 @@ html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-im
   transform: none !important;
   overflow: visible;
 }
+
 html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image img.mosaic-photo {
   padding: 16px 14px 16px 4px !important;
 }
@@ -5554,23 +5777,29 @@ html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-im
     min-height: 150px;
     border-radius: 18px !important;
   }
+
   html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy {
     padding: 14px 4px 14px 16px !important;
   }
+
   html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-index {
     margin-bottom: 10px;
   }
+
   html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy b {
     font-size: 15px !important;
   }
+
   html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy small {
     margin-top: 6px;
     font-size: 12px !important;
   }
+
   html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-go {
     width: 34px;
     height: 34px;
   }
+
   html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image img.mosaic-photo {
     padding: 12px 10px 12px 2px !important;
   }

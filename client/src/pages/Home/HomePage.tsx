@@ -188,7 +188,7 @@ export function HomePage() {
                     <InteractiveParticles
                       mode="lab-morph"
                       progressRef={whyParticleProgressRef}
-                      particleCount={24000}
+                      particleCount={17500}
                       reducedMotion={reduced}
                       background="transparent"
                       size={0.88}

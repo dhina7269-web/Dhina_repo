@@ -167,6 +167,7 @@ varying vec2 vUv;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vShimmer;
+varying float vGlint;
 
 ${SIMPLEX_2D}
 
@@ -276,21 +277,25 @@ void main() {
     pos.z += touchForce * 24.0 * (0.4 + seed);
   }
 
-  // Subtle shimmer / twinkle
+  // Subtle shimmer / twinkle + glossy crystal glitter glint
   float twinkle = 0.5 + 0.5 * sin(uTime * (1.8 + seed * 2.1) + pindex * 0.37);
-  vShimmer = mix(0.84, 1.18, twinkle * uShimmer);
+  float glitterWave = sin(uTime * (2.8 + seed * 3.4) + pindex * 1.913) * cos(uTime * (1.4 + fract(seed * 7.13) * 2.3) + pindex * 0.731);
+  float glint = pow(clamp(glitterWave, 0.0, 1.0), 6.0) * uShimmer;
+  glint = clamp(glint + touchForce * 0.75, 0.0, 1.35);
+  vGlint = glint;
+  vShimmer = mix(0.86, 1.24, twinkle * uShimmer);
 
   // Color & alpha
   vColor = mix(aLabColor, aTextColor, m);
-  vColor = clamp(vColor * (0.94 + 0.14 * twinkle * uShimmer), 0.0, 1.0);
+  vColor = clamp(vColor * (0.96 + 0.18 * twinkle * uShimmer) + vec3(0.18, 0.24, 0.30) * glint * 0.45, 0.0, 1.0);
 
   float fallAlpha = mix(smoothstep(0.0, 0.22, fallLocal), 0.85, stage1Ambient);
-  float ambientAlpha = mix(1.0, mix(0.40, 1.0, m), isStage1Float) * mix(1.0, 0.72, isPermAmbient);
+  float ambientAlpha = mix(1.0, mix(0.42, 1.0, m), isStage1Float) * mix(1.0, 0.74, isPermAmbient);
   float scatterAlpha = mix(1.0, 0.56, sEase * (1.0 - isPermAmbient));
-  vAlpha = fallAlpha * mix(0.90, 0.96, m) * ambientAlpha * scatterAlpha;
+  vAlpha = clamp(fallAlpha * mix(0.92, 0.98, m) * ambientAlpha * scatterAlpha * (1.0 + glint * 0.22), 0.0, 1.0);
 
   float baseSize = mix(mix(aMeta.x, aMeta.y, m), 1.32, sEase * (1.0 - isPermAmbient));
-  float psize = baseSize * uSize * (0.90 + 0.22 * twinkle) * (1.0 + touchForce * 0.35);
+  float psize = baseSize * uSize * (0.90 + 0.22 * twinkle) * (1.0 + touchForce * 0.35 + glint * 0.36);
 
   vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
   mvPosition.xyz += position * psize;
@@ -305,18 +310,28 @@ varying vec2 vUv;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vShimmer;
+varying float vGlint;
 
 void main() {
   float dist = distance(vUv, vec2(0.5));
   if (dist > 0.5) discard;
 
-  // Soft volumetric core + subtle glass halo (no harsh flat circles, no additive washout)
+  // Glossy glass bead body + upper-left wet specular catchlight + subtle jewel rim
   float halo = smoothstep(0.5, 0.08, dist);
   float core = smoothstep(0.28, 0.0, dist);
-  vec3 tint = mix(vColor, vec3(0.96, 0.99, 1.0), core * 0.26 * vShimmer);
-  float alpha = (halo * 0.72 + core * 0.28) * vAlpha;
+  float specDot = smoothstep(0.17, 0.015, distance(vUv, vec2(0.36, 0.34)));
+  float rim = smoothstep(0.32, 0.45, dist) * smoothstep(0.50, 0.42, dist);
 
-  gl_FragColor = vec4(tint, clamp(alpha, 0.0, 1.0));
+  // Crisp 4-point diffraction glint when a particle catches light
+  vec2 dUv = abs(vUv - vec2(0.5));
+  float starCross = (exp(-dUv.x * 24.0) * exp(-dUv.y * 4.5) + exp(-dUv.y * 24.0) * exp(-dUv.x * 4.5)) * halo;
+  float flash = vGlint * (core * 0.55 + starCross * 0.85);
+
+  vec3 glossColor = mix(vColor, vec3(0.96, 0.99, 1.0), clamp(core * 0.28 * vShimmer + specDot * 0.62 + rim * 0.22, 0.0, 1.0));
+  vec3 tint = mix(glossColor, vec3(1.0), clamp(flash * 0.82, 0.0, 1.0));
+  float alpha = clamp((halo * 0.72 + core * 0.28 + specDot * 0.16 + flash * 0.25) * vAlpha, 0.0, 1.0);
+
+  gl_FragColor = vec4(tint, alpha);
 }
 `;
 
@@ -604,7 +619,7 @@ function buildRightOpGeometryData(
   const total = opPixels.length / 3;
   const ambientBudget = Math.round(count * 0.12);
   const coreCount = count - ambientBudget;
-  const logoBudget = total > 0 ? Math.round(coreCount * 0.42) : 0;
+  const logoBudget = total > 0 ? Math.round(coreCount * 0.34) : 0;
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
@@ -634,7 +649,7 @@ function buildRightOpGeometryData(
       labColor[i3] = col[0];
       labColor[i3 + 1] = col[1];
       labColor[i3 + 2] = col[2];
-      labSize[i] = (stacked ? 1.54 : 1.66) * (0.84 + rand() * 0.30);
+      labSize[i] = (stacked ? 1.44 : 1.54) * (0.84 + rand() * 0.30);
     } else if (i < coreCount) {
       // Stage-1 gentle floating background dust across full WHY OPRL (condenses into "Welcome to OPRL" on scroll)
       ambientWeight[i] = 0.5;
@@ -739,7 +754,7 @@ function buildWelcomeTargetData(
 
   const ambientBudget = Math.round(count * 0.12);
   const coreCount = count - ambientBudget;
-  const logoBudget = logoCount > 0 ? Math.round(coreCount * 0.42) : 0;
+  const logoBudget = logoCount > 0 ? Math.round(coreCount * 0.34) : 0;
   const textBudget = coreCount - logoBudget;
 
   const writeSample = (
@@ -773,7 +788,7 @@ function buildWelcomeTargetData(
       textColor[i3] = col[0];
       textColor[i3 + 1] = col[1];
       textColor[i3 + 2] = col[2];
-      textSize[particleIdx] = (stacked ? 1.54 : 1.66) * (0.84 + rand() * 0.30);
+      textSize[particleIdx] = (stacked ? 1.44 : 1.54) * (0.84 + rand() * 0.30);
     } else {
       const highlightBrand = stacked ? ny < -0.45 : nx > 0.26;
       const copperBias = highlightBrand ? 0.22 : 0.08;
@@ -871,6 +886,18 @@ export function InteractiveParticles({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const objectUrlRef = useRef<string | null>(null);
 
+  const [isMobileView, setIsMobileView] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches : false,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 640px)");
+    const onChange = () => setIsMobileView(mq.matches);
+    setIsMobileView(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   const [uploadedSrc, setUploadedSrc] = useState<string | null>(null);
   const effectiveSrc = uploadedSrc ?? src ?? null;
 
@@ -889,9 +916,272 @@ export function InteractiveParticles({
     };
   }, []);
 
-  // ── Mode A: Scroll-Driven Volumetric Lab Glassware -> "Welcome to OPRL" ──
+  // ── Mode A-Mobile (<= 640px): Falling orange/cyan DNA-gel lanes into OP logo + "Welcome to OPRL" ──
   useEffect(() => {
-    if (!isMorphMode) return;
+    if (!isMorphMode || !isMobileView) return;
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !canvas) return;
+
+    let disposed = false;
+    let rafId = 0;
+    let isInViewport = true;
+    let smoothS = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 0, 0, 1);
+
+    interface MobileBar {
+      tx: number;
+      ty: number;
+      y0: number;
+      dl: number;
+      c: string;
+      phase: number;
+      spd: number;
+    }
+
+    let bars: MobileBar[] = [];
+    let g = 4;
+    let W = 360;
+    let H = 580;
+    let loadedImg: HTMLImageElement | null = null;
+
+    const buildMobileBars = () => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const cs = window.getComputedStyle(container);
+      const extendTop = Math.max(0, parseFloat(cs.getPropertyValue("--particle-extend-top")) || 0);
+      const baseH = container.clientHeight || 300;
+      W = container.clientWidth || 360;
+      H = baseH + extendTop;
+
+      if (extendTop > 0) {
+        canvas.style.position = "absolute";
+        canvas.style.top = `${-extendTop}px`;
+        canvas.style.left = "0px";
+        canvas.style.height = `${H}px`;
+      } else {
+        canvas.style.position = "";
+        canvas.style.top = "";
+        canvas.style.left = "";
+        canvas.style.height = "";
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Build binary mask canvas combining ONLY cropped OP logo + "Welcome to OPRL" below it
+      const mask = document.createElement("canvas");
+      mask.width = W;
+      mask.height = H;
+      const mctx = mask.getContext("2d")!;
+      mctx.clearRect(0, 0, W, H);
+
+      // 1. Cropped OP mark (upper section inside the 300px card; 120x38 source has horizontal margin so draw wide)
+      const logoW = Math.min(W * 0.72, 268);
+      if (loadedImg) {
+        const srcW = loadedImg.naturalWidth || 120;
+        const srcH = Math.round((loadedImg.naturalHeight || 72) * (38 / 72));
+        const logoH = logoW * (srcH / srcW);
+        const tmp = document.createElement("canvas");
+        tmp.width = W;
+        tmp.height = H;
+        const tctx = tmp.getContext("2d")!;
+        tctx.imageSmoothingEnabled = true;
+        tctx.imageSmoothingQuality = "high";
+        tctx.drawImage(
+          loadedImg,
+          0,
+          2,
+          srcW,
+          srcH,
+          (W - logoW) * 0.5,
+          extendTop + baseH * 0.24 - logoH * 0.5,
+          logoW,
+          logoH,
+        );
+        const id = tctx.getImageData(0, 0, W, H);
+        const md = mctx.getImageData(0, 0, W, H);
+        for (let i = 0; i < id.data.length; i += 4) {
+          const a = id.data[i + 3];
+          if (a < 30) continue;
+          const lum = 0.2126 * id.data[i] + 0.7152 * id.data[i + 1] + 0.0722 * id.data[i + 2];
+          const darkness = clamp((232 - lum) / 160, 0, 1);
+          const alphaOut = Math.round((a / 255) * darkness * 255);
+          if (alphaOut > 105) {
+            md.data[i] = 255;
+            md.data[i + 1] = 255;
+            md.data[i + 2] = 255;
+            md.data[i + 3] = 255;
+          }
+        }
+        mctx.putImageData(md, 0, 0);
+      }
+
+      // 2. "Welcome to OPRL" directly beneath the OP logo (no separate standalone logo step)
+      const subFs = clamp(Math.round(W * 0.090), 28, 36);
+      const brandFs = clamp(Math.round(W * 0.135), 40, 54);
+      mctx.textAlign = "center";
+      mctx.textBaseline = "middle";
+      mctx.fillStyle = "#ffffff";
+      mctx.font = `800 ${subFs}px "Manrope", "Plus Jakarta Sans", system-ui, sans-serif`;
+      mctx.fillText("Welcome to", W * 0.5, extendTop + baseH * 0.56);
+      mctx.font = `800 ${brandFs}px "Manrope", "Plus Jakarta Sans", system-ui, sans-serif`;
+      mctx.fillText("OPRL", W * 0.5, extendTop + baseH * 0.78);
+
+      const data = mctx.getImageData(0, 0, W, H).data;
+      const sampleGrid = (cell: number) => {
+        const rng = createRng(20120419);
+        const out: MobileBar[] = [];
+        for (let yy = extendTop; yy < H; yy += cell) {
+          for (let xx = 0; xx < W; xx += cell) {
+            if (data[(yy * W + xx) * 4 + 3] > 128) {
+              out.push({
+                tx: xx,
+                ty: yy,
+                y0: extendTop - rng() * (extendTop + baseH * 0.9) - 20,
+                dl: rng() * 0.55 + (xx / Math.max(1, W)) * 0.15,
+                c: rng() > 0.4 ? "#F28C28" : "#5fe0ff",
+                phase: rng() * Math.PI * 2,
+                spd: 1.9 + rng() * 2.9,
+              });
+            }
+          }
+        }
+        return out;
+      };
+
+      g = Math.max(3, Math.round(brandFs / 16));
+      do {
+        bars = sampleGrid(g);
+        g++;
+      } while (bars.length > 3800);
+      g--;
+    };
+
+    const drawMobileFrame = () => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const targetS = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 1, 0, 1);
+      smoothS += (targetS - smoothS) * (reducedMotion ? 1 : 0.36);
+      if (Math.abs(targetS - smoothS) < 0.004) smoothS = targetS;
+
+      ctx.clearRect(0, 0, W, H);
+      if (smoothS <= 0.004) return;
+
+      const visFade = clamp(smoothS / 0.08, 0, 1);
+      const tSec = reducedMotion ? 0 : performance.now() * 0.001;
+      const bandW = g * 0.8;
+      const bandH = g * 0.46;
+      const glossH = Math.max(1, g * 0.14);
+
+      for (const p of bars) {
+        const l = clamp((smoothS - p.dl) / Math.max(0.01, 1 - p.dl), 0, 1);
+        const e = 1 - Math.pow(1 - l, 3);
+        const y = p.y0 + (p.ty - p.y0) * e;
+        const baseOp = (0.3 + 0.7 * l) * visFade;
+
+        ctx.fillStyle = p.c;
+        ctx.globalAlpha = baseOp;
+        ctx.fillRect(p.tx - bandW * 0.5, y - bandH * 0.5, bandW, bandH);
+
+        // Top glossy specular bevel across each gel band
+        if (l > 0.15) {
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = baseOp * 0.36;
+          ctx.fillRect(p.tx - bandW * 0.45, y - bandH * 0.44, bandW * 0.9, glossH);
+        }
+
+        // Travelling falling tail
+        if (l > 0 && l < 1) {
+          ctx.fillStyle = p.c;
+          ctx.globalAlpha = 0.16 * visFade;
+          ctx.fillRect(p.tx - g * 0.1, y - g * 4, g * 0.2, g * 4);
+        }
+
+        // Crystal glitter sparkle bursts
+        if (!reducedMotion && l > 0.25) {
+          const gWave = Math.sin(tSec * p.spd + p.phase) * Math.cos(tSec * (p.spd * 0.61) + p.phase * 1.7);
+          if (gWave > 0.78) {
+            const glint = Math.pow((gWave - 0.78) / 0.22, 1.7);
+            ctx.fillStyle = "#ffffff";
+            ctx.globalAlpha = clamp(0.88 * glint * visFade, 0, 1);
+            ctx.fillRect(p.tx - bandW * 0.55, y - bandH * 0.55, bandW * 1.1, bandH * 1.1);
+            const flare = g * (0.9 + 0.9 * glint);
+            ctx.globalAlpha = clamp(0.75 * glint * visFade, 0, 1);
+            ctx.fillRect(p.tx - flare, y - 0.6, flare * 2, 1.2);
+            ctx.fillRect(p.tx - 0.6, y - flare, 1.2, flare * 2);
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const tick = () => {
+      rafId = 0;
+      if (disposed || !isInViewport || document.hidden) return;
+      drawMobileFrame();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startOrStop = () => {
+      if (reducedMotion) {
+        drawMobileFrame();
+        return;
+      }
+      if (!disposed && isInViewport && !document.hidden) {
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (disposed) return;
+      loadedImg = img;
+      buildMobileBars();
+      drawMobileFrame();
+    };
+    img.src = "/images/oprl-logo.png";
+
+    buildMobileBars();
+    drawMobileFrame();
+
+    const ro = new ResizeObserver(() => {
+      buildMobileBars();
+      drawMobileFrame();
+    });
+    ro.observe(container);
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isInViewport = entry.isIntersecting;
+        startOrStop();
+      },
+      { rootMargin: "280px" },
+    );
+    io.observe(container);
+    const onVis = () => startOrStop();
+    document.addEventListener("visibilitychange", onVis);
+    startOrStop();
+
+    return () => {
+      disposed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+      ro.disconnect();
+    };
+  }, [isMorphMode, isMobileView, reducedMotion, progressRef]);
+
+  // ── Mode A-Desktop (> 640px): Scroll-Driven WebGL OP Emblem -> "Welcome to OPRL" ──
+  useEffect(() => {
+    if (!isMorphMode || isMobileView) return;
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
@@ -1302,7 +1592,7 @@ export function InteractiveParticles({
       touch.texture.dispose();
       renderer.dispose();
     };
-  }, [isMorphMode, particleCount, reducedMotion, size, touchRadius, progressRef]);
+  }, [isMorphMode, isMobileView, particleCount, reducedMotion, size, touchRadius, progressRef]);
 
   // ── Mode B: Original VengeanceUI Image Particle Field ─────────────────────
   useEffect(() => {
@@ -1537,7 +1827,12 @@ export function InteractiveParticles({
       )}
       style={{ background }}
     >
-      <canvas ref={canvasRef} className={cn("block h-full w-full", isMorphMode && "why-particle-canvas")} />
+      {isMorphMode && <div className="m-stack-dim" aria-hidden="true" />}
+      <canvas
+        key={isMorphMode && isMobileView ? "mobile-lanes" : "webgl"}
+        ref={canvasRef}
+        className={cn("block h-full w-full", isMorphMode && "why-particle-canvas")}
+      />
 
       {isMorphMode && reducedMotion && (
         <div className="why-particle-reduced-caption" aria-hidden="true">
