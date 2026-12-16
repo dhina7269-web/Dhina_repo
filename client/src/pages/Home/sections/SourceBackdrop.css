@@ -1,0 +1,162 @@
+/* Background behind the steps and Featured products (SourceBackdrop.tsx).
+   --cw is the content scale: the circles are placed and sized from it so
+   they keep the same place around the content at every width. */
+.source-backdrop {
+  --cw: min(100vw, 1440px);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #f4f9fd 0%, #e6f2f8 48%, #d5e9f2 100%);
+}
+
+.source-backdrop-circles {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.sb-circle {
+  position: absolute;
+  /* The site-wide `* { max-width: 100% }` would squash these to the
+     zero-width holder. */
+  max-width: none;
+  border-radius: 50%;
+  transform: rotate(var(--sc-rot, 0deg));
+  background: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, .95) 0%,
+    rgba(226, 244, 247, .7) 38%,
+    rgba(140, 205, 216, .5) 72%,
+    rgba(74, 163, 184, .44) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, .75),
+    0 50px 120px -50px rgba(31, 113, 140, .38);
+}
+/* A soft teal sweep along the rim: makes the turning visible. */
+.sb-circle::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(74, 163, 184, 0) 0deg,
+    rgba(74, 163, 184, .7) 70deg,
+    rgba(255, 255, 255, .9) 120deg,
+    rgba(74, 163, 184, 0) 190deg,
+    rgba(74, 163, 184, .45) 280deg,
+    rgba(74, 163, 184, 0) 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+}
+
+/* Right: beside steps 03-04, reaching down past the Featured heading. */
+.sb-circle-a {
+  --r: calc(var(--cw) * .51);
+  left: calc(var(--cw) * .59 - var(--r));
+  top: calc(var(--cw) * .115 - var(--r));
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+}
+/* Left: low down, behind the first Featured product cards. Turns the other
+   way. */
+.sb-circle-b {
+  --r: calc(var(--cw) * .53);
+  left: calc(var(--cw) * -.7 - var(--r));
+  top: calc(var(--cw) * .82 - var(--r));
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  transform: rotate(calc(var(--sc-rot, 0deg) * -1));
+}
+
+/* Phones: the steps stack up and run much taller, so the circles are
+   larger and the left one sits lower, behind the product carousel. */
+@media (max-width: 700px) {
+  .sb-circle-a {
+    --r: 70vw;
+    left: calc(70vw - var(--r));
+    top: calc(55vw - var(--r));
+  }
+  .sb-circle-b {
+    --r: 74vw;
+    left: calc(-68vw - var(--r));
+    top: calc(250vw - var(--r));
+  }
+}
+
+/* Text on the light background: dark navy headings and numbers, blue
+   eyebrows. The dark step circles keep their white text. */
+html body main .steps-section .eyebrow,
+html body main .featured-open > .section-head .eyebrow {
+  color: #1a6aa0 !important;
+}
+html body main .steps-section .eyebrow > span,
+html body main .featured-open > .section-head .eyebrow > span {
+  background: #2c8fbf !important;
+}
+html body main .steps-section h2,
+html body main .steps-section h2 .word,
+html body main .featured-open > .section-head h2,
+html body main .featured-open > .section-head h2 .word {
+  color: #0a2a47 !important;
+  -webkit-text-fill-color: #0a2a47 !important;
+  text-shadow: none !important;
+}
+html body main .steps-section .step > span {
+  color: #0d3a63 !important;
+  -webkit-text-fill-color: #0d3a63 !important;
+  text-shadow: none !important;
+}
+html body main .steps-section .steps-line {
+  background: rgba(13, 71, 121, .28) !important;
+}
+html body main .featured-open > .section-head .pill-link {
+  color: #0d4779 !important;
+  background: rgba(255, 255, 255, .78) !important;
+  border-color: rgba(13, 71, 121, .22) !important;
+  box-shadow: 0 8px 18px -12px rgba(13, 71, 121, .45);
+}
+html body main .featured-open > .section-head .pill-link svg {
+  color: #0d4779 !important;
+}
+@media (hover: hover) {
+  html body main .featured-open > .section-head .pill-link:hover {
+    color: #fff !important;
+    background: #0d4779 !important;
+    border-color: #0d4779 !important;
+  }
+  html body main .featured-open > .section-head .pill-link:hover svg {
+    color: #fff !important;
+  }
+}
+
+/* Carousel on the light background. */
+html body main .featured-open .fc-card {
+  border-color: rgba(13, 71, 121, .1);
+  box-shadow: 0 20px 40px -24px rgba(13, 55, 95, .45);
+}
+html body main .featured-open .fc-card[data-pos="0"] {
+  box-shadow: 0 32px 60px -28px rgba(13, 55, 95, .55);
+}
+html body main .featured-open .fc-arrow {
+  border-color: rgba(13, 71, 121, .14);
+}
+html body main .featured-open .fc-dot {
+  border-color: rgba(13, 71, 121, .45);
+}
+html body main .featured-open .fc-dot.is-active {
+  border-color: var(--quote, #d96b27);
+}
+html body main .featured-open .fc:focus-visible .fc-card.is-active {
+  outline-color: #0d4779;
+}

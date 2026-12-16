@@ -28,6 +28,7 @@ import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
 import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
 import { ReviewSlider } from "@/pages/Home/sections/ReviewSlider";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
+import { SourceBackdrop } from "@/pages/Home/sections/SourceBackdrop";
 import "./HomePage.css";
 
 const FACT_ICONS = [Calendar, LayoutGrid, ShieldCheck, Globe] as const;
@@ -138,6 +139,7 @@ export function HomePage() {
       <HomeIntro />
       <div className="m-scroll-progress" aria-hidden="true" />
       <main>
+        <SourceBackdrop />
         <section className="hero home-hero">
           <HeroCarousel onChange={handleSlideChange} />
           <MoleculeField />
