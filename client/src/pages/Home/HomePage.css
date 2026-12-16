@@ -5369,29 +5369,14 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
     left: 0;
     width: 100%;
   }
-}
-
-/* Wider screens: the particles use the full page width and reach up behind
-   the fact cards (the hero covers anything above its bottom edge); the OP logo and "Welcome to
-   OPRL" stay where they are in the Why OPRL panel. */
-@media (min-width: 641px) {
-  html body main .why-section .why-panel > .why-particle-stage {
-    /* Generous room above and below so the particles fill the screen while
-       the Why OPRL panel and the video card are pinned (no empty bands).
-       Anything reaching up into the hero is hidden under it. */
-    --particle-extend-top: 40vh;
-    --particle-extend-bottom: 40vh;
-    --particle-bleed-x: 1;
+  /* The particles live in .steps-pin-frame (z-index 2, later in the page),
+     so the hero and the fact cards go above it: no particles drift over the
+     hero image, and the cards stay on top of both. */
+  html.js-motion body main > .home-facts {
+    position: relative;
+    z-index: 4;
   }
-}
-
-/* All sizes: the particles live in .steps-pin-frame (z-index 2, later in the
-   page), so the hero and the fact cards go above it. No particles drift over
-   the hero image, and the cards stay on top of both. */
-html.js-motion body main > .home-facts {
-  position: relative;
-  z-index: 4;
-}
-html.js-motion body main > .home-hero {
-  z-index: 3;
+  html.js-motion body main > .home-hero {
+    z-index: 3;
+  }
 }
