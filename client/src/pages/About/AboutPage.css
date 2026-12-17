@@ -1,15 +1,8 @@
 /* Styles for pages/About/AboutPage.tsx (only rules for this page). */
 
-.section-soft { background: var(--bg-soft); }
 .about-lead p, .about-grid p { color: var(--text); font-size: 15px; line-height: 1.75; }
 .about-lead h2 + p { margin-top: 16px; }
 .about-lead img { width: 100%; height: 380px; object-fit: cover; border-radius: 16px; box-shadow: var(--shadow); }
-.section-soft h2 { margin-bottom: 22px !important; }
-.profile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.profile-grid > div { display: grid; grid-template-columns: .85fr 1.15fr; gap: 14px; align-items: baseline; padding: 12px 16px; background: #fff; border: 1px solid var(--line-soft); border-radius: 10px; }
-.profile-grid span { color: var(--muted); font-size: 13px; font-weight: 600; }
-.profile-grid b { color: var(--heading); font-size: 14px; font-weight: 600; line-height: 1.5; }
-.section-soft .confirm-box { margin-top: 16px; }
 .gst-certificate h2 { margin-bottom: 22px !important; }
 .gst-certificate img { width: min(100%, 720px); height: auto; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .about-grid h2 + p { margin-top: 16px; }
@@ -17,12 +10,8 @@
 .facility-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-self: start; }
 .facility-gallery img { width: 100%; height: 300px; object-fit: cover; border-radius: var(--radius); box-shadow: var(--shadow); }
 .facility-gallery img + img { margin-top: 48px; }
-@media (max-width: 900px) {
-  .profile-grid { grid-template-columns: 1fr; }
-}
 @media (max-width: 640px) {
   .about-lead img { height: 220px; }
-  .profile-grid > div { grid-template-columns: 1fr; gap: 2px; padding: 10px 14px; }
   .facility-gallery img { height: 180px; }
   .facility-gallery img + img { margin-top: 24px; }
 }
@@ -211,14 +200,6 @@ main:has(> .about-lead) > .section { padding-top: 48px; padding-bottom: 48px; }
 .welcome-panel.about-welcome .welcome-facts dt { color: #bcd6f0 !important; }
 .welcome-panel.about-welcome .welcome-facts dd { color: #fff !important; }
 
-/* Company profile rows: solid white. */
-main .profile-grid.profile-grid > div:nth-child(n) {
-  background: #fff !important;
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  border: 1px solid #e3ecf5 !important;
-  box-shadow: 0 1px 2px rgba(13, 71, 121, .04), 0 8px 22px -16px rgba(13, 71, 121, .25) !important;
-}
-
 /* Open sections, not cards: the site-wide card shadow rule (global.css)
    would otherwise draw faint edges around them. */
 html body main > .about-lead.about-lead.about-lead.about-lead:nth-child(n),
@@ -279,16 +260,45 @@ html body main > .welcome-panel.about-welcome.about-welcome.about-welcome:nth-ch
   .welcome-panel.about-welcome h2 { font-size: 22px; }
   .welcome-panel.about-welcome .welcome-copy p { font-size: 14px; line-height: 1.6; }
   html body .welcome-panel.about-welcome .welcome-facts.welcome-facts.welcome-facts.welcome-facts { box-shadow: none !important; }
+}
 
-  /* Company profile: key facts as a plain list with hairlines. */
-  .section-soft .profile-grid > div:nth-child(n + 6):nth-child(-n + 9) { display: none !important; }
-  html body .section-soft .profile-grid.profile-grid { gap: 0; background: #fff; border: 1px solid #e3ecf5; border-radius: 16px; padding: 4px 16px; }
-  html body main .section-soft .profile-grid.profile-grid > div:nth-child(n) {
-    display: grid; grid-template-columns: 42% 1fr; gap: 10px; padding: 11px 0 !important;
-    background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
-  }
-  html body main .section-soft .profile-grid.profile-grid > div:nth-child(n) + div { border-top: 1px solid #eef3f8 !important; }
-  .section-soft .profile-grid span { font-size: 12px; }
-  .section-soft .profile-grid b { font-size: 13px; line-height: 1.45; }
-  .section-soft h2 { font-size: 22px; margin-bottom: 14px; }
+/* ---------- Company profile: icon tiles in one white card ---------- */
+.about-profile .about-head h2 { font-size: 32px; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; }
+.about-facts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px;
+  width: min(100%, 1180px); margin: 0 auto; padding: 0; list-style: none;
+  background: #e3ecf5; border: 1px solid #e3ecf5; border-radius: 24px; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(13, 71, 121, .04), 0 18px 40px -24px rgba(13, 71, 121, .3);
+}
+.about-facts li {
+  display: flex; align-items: flex-start; gap: 16px; padding: 24px 26px;
+  background: #fff; transition: background-color .2s ease;
+}
+.about-facts li:hover { background: #f6f9fd; }
+.about-fact-icon {
+  flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px;
+  color: var(--logo, #0d4779); background: var(--blue-soft, #eaf1f8);
+}
+.about-facts li:hover .about-fact-icon { color: #fff; background: linear-gradient(155deg, #0d4779 0%, #1a6fb5 100%); }
+.about-fact-icon { transition: color .2s ease, background .2s ease; }
+.about-fact-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.about-fact-text span { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.about-fact-text b { color: var(--heading); font-size: 15px; font-weight: 600; line-height: 1.5; }
+
+@media (max-width: 1100px) {
+  .about-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .about-profile .about-head h2 { font-size: 24px; }
+}
+@media (max-width: 640px) {
+  .about-profile .about-head h2 { font-size: 22px; }
+  .about-facts { grid-template-columns: 1fr; border-radius: 18px; }
+  /* Phones keep the key facts only (as before). */
+  .about-facts li:nth-child(n + 6):nth-child(-n + 9) { display: none; }
+  .about-facts li { gap: 12px; padding: 14px 16px; }
+  .about-fact-icon { width: 36px; height: 36px; border-radius: 11px; }
+  .about-fact-icon svg { width: 18px; height: 18px; }
+  .about-fact-text span { font-size: 11px; }
+  .about-fact-text b { font-size: 13.5px; }
 }

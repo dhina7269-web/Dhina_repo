@@ -1,15 +1,26 @@
 import {
   ArrowRight,
   BadgeCheck,
+  Building,
+  Building2,
+  CreditCard,
+  DoorOpen,
   Factory,
   Gauge,
+  Globe,
   Hammer,
   Handshake,
   HardHat,
+  Landmark,
   Layers,
   type LucideIcon,
+  MapPin,
   Megaphone,
+  Ruler,
   ShieldCheck,
+  Truck,
+  UserRound,
+  Users,
   Wrench,
   Zap,
 } from "lucide-react";
@@ -41,25 +52,27 @@ export function AboutPage() {
     "About",
     "Company profile, facilities, quality assurance and manufacturing information for Oprl Biosciences Pvt. Ltd."
   );
-  const profile = [
-    ["Additional business", "Factory / Manufacturing"],
-    ["Company CEO", "Nagajothi Jothi"],
+  const profile: [string, string, LucideIcon][] = [
+    ["Additional business", "Factory / Manufacturing", Factory],
+    ["Company CEO", "Nagajothi Jothi", UserRound],
     [
       "Registered address",
       "Plot No. 3, Door No 3/5, 3rd Cross Street, Vigneshwara Nagar, Ullagaram, Madipakkam, Chennai – 600091, Tamil Nadu, India",
+      MapPin,
     ],
-    ["GST partners", "Narayanasamy Raguraman, Saravanakumar"],
-    ["Export percentage", "Up to 20%"],
-    ["Location type", "Urban"],
-    ["Building infrastructure", "Permanent"],
-    ["Size of premises", "3,000 square feet"],
-    ["Space around", "Front porch"],
-    ["Banker", "ICICI Bank, Canara Bank"],
+    ["GST partners", "Narayanasamy Raguraman, Saravanakumar", Users],
+    ["Export percentage", "Up to 20%", Globe],
+    ["Location type", "Urban", Building2],
+    ["Building infrastructure", "Permanent", Building],
+    ["Size of premises", "3,000 square feet", Ruler],
+    ["Space around", "Front porch", DoorOpen],
+    ["Banker", "ICICI Bank, Canara Bank", Landmark],
     [
       "Payment mode",
       "RTGS, Wire Transfer, Online, DD, Cheque, Credit Card, Cash, Bank Transfer, Pay Order",
+      CreditCard,
     ],
-    ["Shipment mode", "By Road, By Air"],
+    ["Shipment mode", "By Road, By Air", Truck],
   ];
   return (
     <main>
@@ -194,21 +207,28 @@ export function AboutPage() {
         </p>
       </section>
       <WelcomeSection />
-      <section className="section section-soft">
+      <section className="section about-profile">
         <div className="wrap">
-          <div className="eyebrow">
-            <span />
-            COMPANY DETAILS
+          <div className="about-head">
+            <div className="eyebrow">
+              <span />
+              COMPANY DETAILS
+            </div>
+            <h2>Company profile</h2>
           </div>
-          <h2>Company profile</h2>
-          <div className="profile-grid">
-            {profile.map(([k, v]) => (
-              <div key={k}>
-                <span>{k}</span>
-                <b>{v}</b>
-              </div>
+          <ul className="about-facts">
+            {profile.map(([k, v, Icon]) => (
+              <li key={k}>
+                <span className="about-fact-icon">
+                  <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <span className="about-fact-text">
+                  <span>{k}</span>
+                  <b>{v}</b>
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
       <section className="section cta-band">
