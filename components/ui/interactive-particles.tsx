@@ -585,20 +585,6 @@ function sampleCroppedOpPixels(
  * 1st-version OPRL particle palette: ice-white (#ecf7ff), sky-blue (#7dc8f5),
  * and restrained copper-orange (#e28345 / #f08c4b) accents.
  */
-function hslToRgb(h: number, sat: number, l: number): [number, number, number] {
-  const hh = ((h % 1) + 1) % 1;
-  const k = (n: number) => (n + hh * 12) % 12;
-  const a = sat * Math.min(l, 1 - l);
-  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  return [f(0), f(8), f(4)];
-}
-
-/**
- * Particle colours from the uploaded "Planet Vinyl Supernova" simulation:
- * deep indigo / midnight-blue / violet planet tones, metallic silver,
- * white-hot electric-blue → violet plasma, and a few red-magenta fragments
- * (in place of the old copper accents). Brighter `shade` leans to plasma.
- */
 function pickOriginalPaletteColor(
   nx: number,
   ny: number,
@@ -607,25 +593,21 @@ function pickOriginalPaletteColor(
   rand: () => number,
 ): [number, number, number] {
   const accentRoll = rand();
-  if (accentRoll < copperBias * 0.45) {
-    // Red label fragments
-    return hslToRgb(0.985, 0.7, 0.42 + shade * 0.14);
-  }
   if (accentRoll < copperBias) {
-    // Magenta / violet plasma
-    return hslToRgb(0.76 + rand() * 0.06, 0.7 + rand() * 0.2, 0.56 + shade * 0.18);
+    // Copper-orange highlights (#e28345 -> #f08c4b)
+    return [
+      lerp(0.86, 0.96, shade),
+      lerp(0.49, 0.58, shade),
+      lerp(0.25, 0.32, shade),
+    ];
   }
-  if (rand() < 0.12) {
-    // Metallic silver
-    return hslToRgb(0.6, 0.06, 0.7 + shade * 0.22);
-  }
-  const t = clamp(shade * 0.9 + (ny * 0.1 - nx * 0.06) + (rand() - 0.5) * 0.2, 0, 1);
-  if (t > 0.55) {
-    // White-hot centre → electric blue / violet plasma
-    return hslToRgb(0.58 + rand() * 0.16, 0.35 + rand() * 0.55, 0.55 + ((t - 0.55) / 0.45) * 0.37);
-  }
-  // Indigo / midnight-blue / violet planet bands (lifted to read on the blue panel)
-  return hslToRgb(0.61 + (rand() - 0.5) * 0.11, 0.45 + rand() * 0.3, 0.36 + t * 0.26);
+  // Ice-white (#ecf7ff) blending smoothly into sky-blue (#7dc8f5)
+  const iceMix = clamp(shade * 0.88 + (ny * 0.12 - nx * 0.08) + (rand() - 0.5) * 0.18, 0, 1);
+  return [
+    lerp(0.490, 0.925, iceMix),
+    lerp(0.784, 0.969, iceMix),
+    lerp(0.961, 1.0, iceMix),
+  ];
 }
 
 /**
@@ -1081,10 +1063,7 @@ export function InteractiveParticles({
                 ty: yy,
                 y0: extendTop - rng() * (extendTop + baseH * 0.9) - 20,
                 dl: rng() * 0.55 + (xx / Math.max(1, W)) * 0.15,
-                c: (() => {
-                  const [r, g2, b] = pickOriginalPaletteColor(0, 0, rng(), 0.14, rng);
-                  return `rgb(${Math.round(r * 255)},${Math.round(g2 * 255)},${Math.round(b * 255)})`;
-                })(),
+                c: rng() > 0.4 ? "#F28C28" : "#5fe0ff",
                 phase: rng() * Math.PI * 2,
                 spd: 1.9 + rng() * 2.9,
               });
