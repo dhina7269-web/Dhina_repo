@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
+import { startSoffit, type SoffitHandle } from "./soffitGradient";
 import "./SourceBackdrop.css";
 
 /** Text painted letter by letter in the colour of what is behind it. */
@@ -17,6 +18,8 @@ const MARK_TARGETS = [
   ".featured-open .fc-dot",
 ].join(",");
 const CIRCLE_VARS = ["--sba-x", "--sba-y", "--sba-r", "--sbb-x", "--sbb-y", "--sbb-r"];
+/** Where the two circles are on screen, for cutting the gradient canvas. */
+const GL_VARS = ["--ga-x", "--ga-y", "--ga-r", "--gb-x", "--gb-y", "--gb-r"];
 
 /**
  * Two large circles in the page's blue on a light background, behind the
@@ -30,11 +33,35 @@ const CIRCLE_VARS = ["--sba-x", "--sba-y", "--sba-r", "--sbb-x", "--sbb-y", "--s
  * same two circles (see SourceBackdrop.css), so each letter is white in a
  * circle and navy over the light background. Eyebrow dots and
  * carousel dots switch as a whole (data-sb-in).
+ *
+ * Inside the circles runs the animated "Soffit" light gradient
+ * (soffitGradient.ts): one viewport-sized WebGL canvas, cut to the two
+ * circles. Without WebGL2 the circles keep their plain blue fill.
  */
 export function SourceBackdrop() {
   const layer = useRef<HTMLDivElement>(null);
   const circles = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const glRef = useRef<SoffitHandle | null>(null);
   const reduced = usePrefersReducedMotion();
+
+  // The gradient: still with reduced motion, and only animating while the
+  // band with the circles is on screen (update() below switches it).
+  useEffect(() => {
+    const el = layer.current;
+    const cv = canvas.current;
+    if (!el || !cv) return;
+    const gl = startSoffit(cv, reduced);
+    if (!gl) return;
+    glRef.current = gl;
+    el.classList.add("has-gl");
+    gl.setActive(el.style.visibility === "visible");
+    return () => {
+      gl.stop();
+      glRef.current = null;
+      el.classList.remove("has-gl");
+    };
+  }, [reduced]);
 
   useEffect(() => {
     const el = layer.current;
@@ -50,6 +77,7 @@ export function SourceBackdrop() {
       const steps = document.querySelector(".steps-section");
       if (!top || !bottom || !steps) {
         el.style.visibility = "hidden";
+        glRef.current?.setActive(false);
         return;
       }
       const vh = window.innerHeight;
@@ -66,9 +94,11 @@ export function SourceBackdrop() {
       last = key;
       if (to <= from) {
         el.style.visibility = "hidden";
+        glRef.current?.setActive(false);
         return;
       }
       el.style.visibility = "visible";
+      glRef.current?.setActive(true);
       el.style.clipPath = `inset(${from}px 0 ${vh - to}px 0)`;
       ring.style.transform = `translate3d(0, ${stepsTop}px, 0)`;
       ring.style.setProperty("--sc-rot", `${angle}deg`);
@@ -83,6 +113,11 @@ export function SourceBackdrop() {
       });
       const [a, b] = circlesNow;
       if (!a || !b) return;
+      const cv = canvas.current;
+      if (cv) {
+        const g = [a.x, a.y, a.r, b.x, b.y, b.r];
+        GL_VARS.forEach((v, i) => cv.style.setProperty(v, `${g[i].toFixed(1)}px`));
+      }
       // Circle positions relative to each text element's own box: its
       // bounding box already includes any translate it is animating with.
       document.querySelectorAll<HTMLElement>(TEXT_TARGETS).forEach((t) => {
@@ -129,6 +164,7 @@ export function SourceBackdrop() {
 
   return (
     <div className="source-backdrop" ref={layer} aria-hidden="true">
+      <canvas className="sb-gl" ref={canvas} />
       <div className="source-backdrop-circles" ref={circles}>
         <span className="sb-circle sb-circle-a" />
         <span className="sb-circle sb-circle-b" />
