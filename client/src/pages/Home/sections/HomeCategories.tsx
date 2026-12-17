@@ -35,6 +35,7 @@ export function HomeCategories() {
   );
   return (
     <section className="section open-section open-band home-categories-section">
+      <div className="hc-bg" aria-hidden="true" />
       <div className="wrap">
         <div className="hc-parallax-head">
         <div className="section-head">
