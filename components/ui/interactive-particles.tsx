@@ -12,9 +12,8 @@ import { cn } from "@/lib/utils";
  * Built on VengeanceUI's Three.js + GLSL simplex-noise + TouchTexture
  * architecture. Supports two modes:
  * - `"image"`: original VengeanceUI image-sampling particle field with upload & cursor trail.
- * - `"lab-morph"` (or `"dna-morph"`): particles fall into a spinning planet that, on
- *   scroll, flattens into a vinyl record, bursts into a supernova and re-forms as the
- *   OP logo + "Welcome to OPRL" (motion adapted from "Planet Vinyl Supernova").
+ * - `"lab-morph"` (or `"dna-morph"`): volumetric 3D laboratory glassware + molecular
+ *   network that smoothly morphs under scroll into a dense "Welcome to OPRL" composition.
  */
 
 const SIMPLEX_2D = /* glsl */ `
@@ -181,11 +180,6 @@ float easeInOutCubic(float t) {
   return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) * 0.5;
 }
 
-vec3 hsl2rgb(vec3 c) {
-  vec3 rgb = clamp(abs(mod(c.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-  return c.z + c.y * (rgb - 0.5) * (1.0 - abs(2.0 * c.z - 1.0));
-}
-
 void main() {
   vUv = uv;
   float seed = aMeta.z;
@@ -207,69 +201,13 @@ void main() {
   vec2 spreadHalf = isPermAmbient > 0.5 ? uFullHalfSize : uFloatHalfSize;
   vec2 spreadCenter = isPermAmbient > 0.5 ? vec2(0.0) : uFloatCenter;
 
-  // ---- Emblem particles: Planet → Vinyl → Supernova ----------------------
-  // Adapted from the "Planet Vinyl Supernova" particle simulation: the emblem
-  // particles fall into a spinning planet (stage 1); on the way to the
-  // centred logo (stage 2) it flattens into a vinyl record, bursts into a
-  // supernova, and the burst re-forms as the OP logo + "Welcome to OPRL".
-  float isEmblem = 1.0 - stage1Ambient;
-  const float TAU = 6.28318530718;
-  float h1 = fract(pindex * 0.61803398875);
-  float h2 = fract(pindex * 0.75487766625);
-  float h3 = fract(pindex * 0.569840291);
-  float h4 = fract(pindex * 0.438579021);
-  float h5 = fract(pindex * 0.328173921);
-  float h6 = fract(pindex * 0.219471983);
-
-  float planetR = uTextScaleY * 0.36;
-  float lat = acos(1.0 - 2.0 * h1);
-  float lon = h2 * TAU;
-  float sr = sin(lat);
-  vec3 sph = vec3(sr * cos(lon), cos(lat), sr * sin(lon));
-  float terrain = sin(lon * 9.0 + lat * 5.0) * cos(lat * 12.0 - lon * 3.0) * 0.025
-    + sin(lon * 24.0 + lat * 19.0) * 0.009;
-  float spin = uTime * 0.75;
-  vec3 planet = vec3(
-    sph.x * cos(spin) - sph.z * sin(spin),
-    sph.y,
-    sph.x * sin(spin) + sph.z * cos(spin)
-  ) * planetR * (1.0 + terrain);
-  planet += sph * sin(uTime * 1.4 + h2 * 15.0) * planetR * 0.0045;
-
-  // Vinyl disc with grooves, tilted toward the camera.
-  float discR = sqrt(h1) * planetR * 1.12;
-  float discU = discR / planetR * 34.0; // radius in the original's units
-  float discA = lon + uTime * 1.65;
-  float groove1 = sin(discU * 7.5);
-  float groove2 = sin(discU * 24.0);
-  float grooveH = (groove1 * 0.09 + groove2 * 0.025) * planetR / 34.0;
-  float vy = sin(discA) * discR;
-  vec3 vinyl = vec3(cos(discA) * discR, vy * cos(0.4) - grooveH * sin(0.4), vy * sin(0.4) + grooveH * cos(0.4));
-
-  float vinylMix = smoothstep(0.0, 0.22, phase2);
-  float explosion = smoothstep(0.22, 0.42, phase2);
-  vec3 core = mix(planet, vinyl, vinylMix);
-
-  // Supernova: spiralling shell, turbulence and shock rings.
-  float dzn = h3 * 2.0 - 1.0;
-  float dAng = h4 * TAU;
-  float dR = sqrt(max(0.0, 1.0 - dzn * dzn));
-  vec3 dir = vec3(cos(dAng) * dR, sin(dAng) * dR, dzn);
-  float blast = planetR * (1.1 + pow(h5, 0.65) * 2.6);
-  float swirlA = explosion * (4.0 + h6 * 7.0);
-  vec2 spiral = vec2(dir.x * cos(swirlA) - dir.y * sin(swirlA), dir.x * sin(swirlA) + dir.y * cos(swirlA));
-  vec3 nova = core + vec3(spiral * blast, dir.z * blast * 0.85) * explosion;
-  vec3 turb = vec3(
-    sin(h1 * 79.0 + phase2 * TAU) * cos(h3 * 43.0 - phase2 * TAU),
-    sin(h2 * 67.0 - phase2 * TAU) * cos(h4 * 89.0 + phase2 * TAU),
-    sin(h5 * 97.0 + phase2 * TAU) * cos(h6 * 53.0 - phase2 * TAU)
-  );
-  nova += turb * explosion * planetR * 0.26;
-  nova += dir * sin(h1 * 30.0 - phase2 * 25.0) * explosion * planetR * 0.09;
-
   vec3 rightOpWorld = stage1Ambient > 0.5
     ? vec3(aLabPos.x * spreadHalf.x + spreadCenter.x, aLabPos.y * spreadHalf.y + spreadCenter.y, aLabPos.z * 90.0)
-    : vec3(uLabOffset, 0.0) + nova;
+    : vec3(
+        aLabPos.x * uTextScaleX + uLabOffset.x,
+        aLabPos.y * uTextScaleY + uLabOffset.y,
+        aLabPos.z * min(uTextScaleX, uTextScaleY) * 0.16
+      );
 
   vec3 fallStartWorld = vec3(
     rightOpWorld.x + (seed - 0.5) * 170.0 + cos(angle) * 38.0,
@@ -286,9 +224,6 @@ void main() {
   float morphStagger = seed * 0.24;
   float localP = clamp((phase2 - morphStagger) / (1.0 - 0.24), 0.0, 1.0);
   float m = easeInOutCubic(localP);
-  // Emblem particles re-form only after the supernova has burst.
-  float novaP = clamp((phase2 - 0.42 - seed * 0.18) / 0.40, 0.0, 1.0);
-  m = mix(m, easeInOutCubic(novaP), isEmblem);
 
   vec3 centerTargetWorld = isPermAmbient > 0.5
     ? vec3(aTextPos.x * uFullHalfSize.x, aTextPos.y * uFullHalfSize.y, aTextPos.z * 90.0)
@@ -305,7 +240,7 @@ void main() {
   if (swirlArc > 0.001) {
     float n1 = snoise(vec2(seed * 6.7 + pos.y * 0.012, uTime * 0.22 + localP * 2.0));
     float n2 = snoise(vec2(pos.x * 0.012 + seed * 4.3, seed * 9.1 - localP * 1.8));
-    float swirlAmp = swirlArc * (22.0 + 32.0 * seed) * (1.0 - isEmblem);
+    float swirlAmp = swirlArc * (22.0 + 32.0 * seed);
     pos.x += cos(angle + n1 * 2.4) * swirlAmp * 0.68;
     pos.y += sin(angle + n2 * 2.4) * swirlAmp * 0.44;
     pos.z += (n1 * 0.6 + n2 * 0.4) * swirlAmp * 1.05;
@@ -351,23 +286,7 @@ void main() {
   vShimmer = mix(0.86, 1.24, twinkle * uShimmer);
 
   // Color & alpha
-  // Planet: indigo / midnight blue with an atmospheric rim; vinyl: dark grooves,
-  // brand-orange label, silver spindle; supernova: white-hot blue/violet plasma.
-  float bands = sin(lat * 11.0 + lon * 3.0) * cos(lon * 7.0);
-  float clouds = sin(lat * 23.0 + lon * 13.0);
-  float atmosphere = pow(max(0.0, 1.0 - abs(sph.z)), 6.0);
-  vec3 planetHsl = vec3(0.61 + bands * 0.055 + clouds * 0.025, 0.45 + h3 * 0.3, 0.40 + bands * 0.1 + h4 * 0.12 + atmosphere * 0.22);
-  vec3 vinylHsl = vec3(0.64, 0.06, 0.16 + (groove1 + 1.0) * 0.055 + pow(max(0.0, groove2), 10.0) * 0.14);
-  if (discU > 34.0 * 1.09) vinylHsl = vec3(0.64, 0.08, 0.55);
-  if (discU < 34.0 * 0.27) vinylHsl = vec3(0.064, 0.80, 0.52 + sin(discU * 4.0) * 0.05);
-  if (discU < 34.0 * 0.056) vinylHsl = vec3(0.58, 0.04, 0.80);
-  vec3 plasmaHsl = vec3(0.58 + h3 * 0.20, 0.35 + h4 * 0.6, 0.5 + h5 * 0.42);
-  float sparkle = pow(max(0.0, sin(uTime * 6.0 + h4 * 100.0)), 14.0);
-  plasmaHsl.z = min(0.96, plasmaHsl.z + sparkle * 0.14);
-  planetHsl.z = clamp(planetHsl.z, 0.04, 0.96);
-  // Blend in RGB (blending hues would pass through green between blue and orange).
-  vec3 emblemColor = mix(mix(hsl2rgb(planetHsl), hsl2rgb(vinylHsl), vinylMix), hsl2rgb(plasmaHsl), explosion);
-  vColor = mix(mix(aLabColor, emblemColor, isEmblem), aTextColor, m);
+  vColor = mix(aLabColor, aTextColor, m);
   vColor = clamp(vColor * (0.96 + 0.18 * twinkle * uShimmer) + vec3(0.18, 0.24, 0.30) * glint * 0.45, 0.0, 1.0);
 
   float fallAlpha = mix(smoothstep(0.0, 0.22, fallLocal), 0.85, stage1Ambient);
@@ -376,8 +295,6 @@ void main() {
   vAlpha = clamp(fallAlpha * mix(0.92, 0.98, m) * ambientAlpha * scatterAlpha * (1.0 + glint * 0.22), 0.0, 1.0);
 
   float baseSize = mix(mix(aMeta.x, aMeta.y, m), 1.32, sEase * (1.0 - isPermAmbient));
-  // Supernova dust is finer than the planet surface.
-  baseSize *= mix(1.0, 0.55 + h5 * 0.6 + sparkle * 0.5, explosion * isEmblem * (1.0 - m));
   float psize = baseSize * uSize * (0.90 + 0.22 * twinkle) * (1.0 + touchForce * 0.35 + glint * 0.36);
 
   vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
