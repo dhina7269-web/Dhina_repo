@@ -73,6 +73,21 @@ export function ProductsPage({
     [catFilter, setCatFilter] = useState("");
   const catalogRef = useRef<HTMLElement>(null);
   const filtersRef = useRef<HTMLElement>(null);
+  const featuredRef = useRef<HTMLDivElement>(null);
+
+  // The featured category cards are pinned above the search bar and filter
+  // panel; expose their height so those pin just below them.
+  useEffect(() => {
+    const el = featuredRef.current;
+    const layout = catalogRef.current;
+    if (!el || !layout) return;
+    const update = () =>
+      layout.style.setProperty("--cats-h", `${Math.ceil(el.offsetHeight)}px`);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // On tablet/phone the closed Filters button is pinned; once opened the
   // panel returns to its place in the page, so bring it into view under the
@@ -213,41 +228,6 @@ export function ProductsPage({
               Quick jump across key lab lines
             </span>
           </div>
-          <div className="featured-cats-grid">
-            {featuredCards.map(item => {
-              const active = cat === item.category;
-              return (
-                <button
-                  key={item.category}
-                  type="button"
-                  className={
-                    active
-                      ? "featured-cat-card is-active"
-                      : "featured-cat-card"
-                  }
-                  aria-pressed={active}
-                  onClick={() => {
-                    setCat(active ? "" : item.category);
-                    setPage(1);
-                    setFiltersOpen(false);
-                  }}
-                >
-                  <span className="featured-cat-thumb" aria-hidden="true">
-                    {item.thumbSrc ? (
-                      <img src={item.thumbSrc} alt="" loading="eager" />
-                    ) : (
-                      <FlaskConical size={20} />
-                    )}
-                  </span>
-                  <span className="featured-cat-copy">
-                    <span className="featured-cat-idx">{item.index}</span>
-                    <strong>{item.label}</strong>
-                    <small>{item.count} products</small>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </section>
       )}
 
@@ -259,6 +239,43 @@ export function ProductsPage({
             : "wrap catalog-layout has-spotlight"
         }
       >
+        {!initialCategory && featuredCards.length > 0 && (
+            <div className="featured-cats-grid" ref={featuredRef}>
+              {featuredCards.map(item => {
+                const active = cat === item.category;
+                return (
+                  <button
+                    key={item.category}
+                    type="button"
+                    className={
+                      active
+                        ? "featured-cat-card is-active"
+                        : "featured-cat-card"
+                    }
+                    aria-pressed={active}
+                    onClick={() => {
+                      setCat(active ? "" : item.category);
+                      setPage(1);
+                      setFiltersOpen(false);
+                    }}
+                  >
+                    <span className="featured-cat-thumb" aria-hidden="true">
+                      {item.thumbSrc ? (
+                        <img src={item.thumbSrc} alt="" loading="eager" />
+                      ) : (
+                        <FlaskConical size={20} />
+                      )}
+                    </span>
+                    <span className="featured-cat-copy">
+                      <span className="featured-cat-idx">{item.index}</span>
+                      <strong>{item.label}</strong>
+                      <small>{item.count} products</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+        )}
         <aside
           ref={filtersRef}
           className={filtersOpen ? "filters open" : "filters"}

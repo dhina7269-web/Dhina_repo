@@ -1005,3 +1005,85 @@ html body main .catalog-layout .filters.filters:nth-child(n) {
     box-shadow: 0 10px 24px -18px rgba(13, 71, 121, .6);
   }
 }
+
+/* ==========================================================================
+   Pinned featured categories
+   On the main catalogue the four featured category cards pin under the
+   header; the search bar and filter panel pin just below them (--cats-h is
+   the cards' measured height, set from ProductsPage.tsx).
+   ========================================================================== */
+.catalog-layout { --pin-top: var(--bar-top); }
+.catalog-layout.has-spotlight {
+  --pin-top: calc(var(--bar-top) + var(--cats-h, 0px) + 12px);
+  padding-top: 0;
+}
+
+.catalog-layout > .featured-cats-grid {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: var(--bar-top);
+  z-index: 8;
+  transition: top .3s ease;
+}
+
+.catalog-layout > .featured-cats-grid::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--bar-top) - 4px);
+  right: -14px;
+  bottom: -12px;
+  left: -14px;
+  background: #c0d3e6;
+  pointer-events: none;
+}
+
+.featured-cats { padding-bottom: 0; }
+.featured-cat-card { grid-template-columns: 46px minmax(0, 1fr); padding: 9px 14px; }
+.featured-cat-thumb { width: 46px; height: 46px; padding: 4px; border-radius: 10px; }
+
+.catalog-toolbar,
+.filters { top: var(--pin-top); }
+.catalog-toolbar::before { top: calc(-1 * var(--pin-top) - 4px); left: -6px; right: -6px; }
+
+@media (min-width: 901px) {
+  .filters { max-height: calc(100vh - var(--pin-top) - 16px); }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .catalog-toolbar { top: var(--pin-top); }
+  .filters:not(.open) { top: calc(var(--pin-top) + 74px); }
+}
+
+@media (max-width: 900px) {
+  .catalog-layout > .featured-cats-grid { order: 0; }
+}
+
+@media (max-width: 640px) {
+  .catalog-layout.has-spotlight { --pin-top: calc(var(--bar-top) + var(--cats-h, 0px) + 10px); padding-top: 0; }
+  .catalog-layout > .featured-cats-grid { margin-inline: -12px; padding: 4px 12px; }
+  /* The strip scrolls sideways (overflow clips ::before), so cover the
+     area above and below it with the background and shadows instead. */
+  .catalog-layout > .featured-cats-grid::before { display: none; }
+  .catalog-layout > .featured-cats-grid {
+    background: #c0d3e6;
+    box-shadow: 0 calc(-1 * var(--bar-top)) 0 0 #c0d3e6, 0 10px 0 0 #c0d3e6;
+  }
+  .featured-cat-card { flex-basis: 180px; padding: 7px 10px; grid-template-columns: 38px minmax(0, 1fr); }
+  .featured-cat-thumb { width: 38px; height: 38px; padding: 3px; }
+  .featured-cat-idx { display: none; }
+  .catalog-search { top: var(--pin-top); }
+  .catalog-search::before { top: calc(-1 * var(--pin-top) - 4px); }
+  .filters:not(.open),
+  .filters:not(.open) ~ .catalog-results .catalog-toolbar select { top: calc(var(--pin-top) + 56px); }
+}
+
+/* Tablet: keep the pinned featured categories to one compact row. */
+@media (min-width: 641px) and (max-width: 1080px) {
+  .catalog-layout > .featured-cats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .featured-cat-card { grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding: 8px 10px; }
+  .featured-cat-thumb { width: 34px; height: 34px; padding: 3px; border-radius: 8px; }
+  .featured-cat-idx { display: none; }
+  .featured-cat-copy strong { font-size: 13px; white-space: normal; }
+  .featured-cat-copy small { font-size: 11.5px; }
+}
