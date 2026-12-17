@@ -1,17 +1,38 @@
-import { useRef, useState } from "react";
-import { ArrowRight, ChevronDown, FlaskConical } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { Link } from "wouter";
 import { Words } from "@/components/Words";
 import { cats, imgSrc, catPath } from "@/lib/catalog";
-import { useTilt } from "@/lib/motion/useTilt";
-import { useTilePhotoCycle } from "@/lib/motion/useTilePhotoCycle";
 import { categoryPhoto, homeCategoryNames } from "@/pages/Home/homeData";
+import { CurveReel, type ReelItem } from "./CurveReel";
 
 export function HomeCategories() {
   const [showAll, setShowAll] = useState(false);
-  const mosaicRef = useRef<HTMLDivElement>(null);
-  useTilt(mosaicRef, true);
-  const photosLive = useTilePhotoCycle(mosaicRef);
+  // The same eight categories, photos and counts as before, as reel cards.
+  const reelItems = useMemo<ReelItem[]>(
+    () =>
+      homeCategoryNames
+        .map(n => cats.find(c => c.name === n))
+        .filter((c): c is (typeof cats)[number] => !!c)
+        .map(c => {
+          const pick = categoryPhoto[c.name];
+          const img =
+            (pick &&
+            c.items.some(
+              p => p.mainImage === pick || (p.images || []).includes(pick)
+            )
+              ? pick
+              : undefined) || c.items.find(p => p.mainImage)?.mainImage;
+          return {
+            key: c.slug,
+            href: catPath(c.name),
+            name: c.name,
+            count: `${c.items.length} ${c.items.length === 1 ? "product" : "products"}`,
+            img: img ? imgSrc(img) : undefined,
+          };
+        }),
+    []
+  );
   return (
     <section className="section open-section open-band home-categories-section">
       <div className="wrap">
@@ -32,75 +53,7 @@ export function HomeCategories() {
         </div>
       </div>
       <div className="hc-parallax-body">
-        <div
-          ref={mosaicRef}
-          className={showAll ? "category-mosaic is-expanded" : "category-mosaic"}
-        >
-        {homeCategoryNames
-          .map(n => cats.find(c => c.name === n))
-          .filter((c): c is (typeof cats)[number] => !!c)
-          .map((c, idx) => {
-            const pick = categoryPhoto[c.name];
-            const img =
-              (pick &&
-              c.items.some(
-                p => p.mainImage === pick || (p.images || []).includes(pick)
-              )
-                ? pick
-                : undefined) || c.items.find(p => p.mainImage)?.mainImage;
-            // Up to 2 more product photos from the same category for the slow crossfade.
-            const extras = img
-              ? [
-                  ...new Set(
-                    c.items
-                      .map(p => p.mainImage)
-                      .filter((m): m is string => !!m && m !== img && !!imgSrc(m))
-                  ),
-                ].slice(0, 2)
-              : [];
-            return (
-              <Link className="mosaic-tile" href={catPath(c.name)} key={c.name}>
-                <span className="mosaic-copy">
-                  <i className="mosaic-index" aria-hidden="true">
-                    {String(idx + 1).padStart(2, "0")}
-                  </i>
-                  <b>{c.name}</b>
-                  <small>
-                    {c.items.length}{" "}
-                    {c.items.length === 1 ? "product" : "products"}
-                  </small>
-                  <span className="mosaic-go" aria-hidden="true">
-                    <ArrowRight size={16} />
-                  </span>
-                </span>
-                <span className="mosaic-image">
-                  {img ? (
-                    <>
-                      <img
-                        className="mosaic-photo is-shown"
-                        src={imgSrc(img)}
-                        alt=""
-                        loading="lazy"
-                      />
-                      {photosLive &&
-                        extras.map(m => (
-                          <img
-                            key={m}
-                            className="mosaic-photo"
-                            src={imgSrc(m)}
-                            alt=""
-                            decoding="async"
-                          />
-                        ))}
-                    </>
-                  ) : (
-                    <FlaskConical />
-                  )}
-                </span>
-              </Link>
-            );
-          })}
-      </div>
+        <CurveReel items={reelItems} />
       {showAll && (
         <div className="home-all-categories" id="all-home-categories">
           <div className="home-all-cat-head">
