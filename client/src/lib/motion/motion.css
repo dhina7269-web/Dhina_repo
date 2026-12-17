@@ -755,7 +755,7 @@ html.js-motion .enquiry-form label:focus-within .field-label {
 }
 
 html.js-motion .contact-layout .contact-form-panel label:focus-within .field-label {
-  color: #fff;
+  color: var(--heading, #0b2138);
 }
 
 html.js-motion .job-form-panel label:focus-within .field-label {
@@ -771,9 +771,9 @@ html.js-motion .job-form-panel :is(input, select, textarea):focus {
   border-color: #1d74bd !important;
 }
 
-/* Keep keyboard focus rings visible on Contact (dark card) & Careers (light card) */
+/* Keep keyboard focus rings visible on light Contact form & Careers cards */
 html.js-motion .contact-layout .contact-form-panel :is(input, select, textarea):focus-visible {
-  outline: 2px solid #9ec9f0;
+  outline: 2px solid rgba(13, 71, 121, .45);
   outline-offset: 2px;
 }
 

@@ -4,7 +4,6 @@ import { prefersReducedMotion } from "./usePrefersReducedMotion";
 const GLOW_SELECTOR = [
   ".watch-band",
   ".contact-info",
-  ".contact-form-panel",
   ".about-grid .about-card",
 ].join(",");
 
