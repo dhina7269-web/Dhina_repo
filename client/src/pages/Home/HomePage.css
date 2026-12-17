@@ -5804,3 +5804,23 @@ html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-im
     padding: 12px 10px 12px 2px !important;
   }
 }
+/* Home video: a plain light-blue sheet behind the video card instead of the
+   speckled backdrop. It belongs to the pinned video section, so it travels
+   with the card and reaches up to the screen top once the card is pinned. */
+@media (min-width: 641px) {
+  html body main .why-cat-stack > .after-why-video.stack-card-video {
+    isolation: isolate;
+  }
+
+  html body main .why-cat-stack > .after-why-video.stack-card-video::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--stack-video-top, 110px) * -1);
+    left: 0;
+    right: 0;
+    height: 100svh; /* exactly the screen once the card is pinned */
+    z-index: -1;
+    pointer-events: none;
+    background: #eef4fa;
+  }
+}
