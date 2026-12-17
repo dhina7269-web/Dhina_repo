@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { csvCell } from "./csv";
 import { allowedExtension, cleanFileName, filePath, newFileKey } from "./files";
-import { alertSubject } from "./notify";
+import { alertSubject, alertText, confirmationEmail } from "./notify";
+import { enquiryRef, quoteMessage, quoteQuantity } from "@shared/enquiry";
 
 describe("CSV export", () => {
   it("neutralises spreadsheet formulas", () => {
@@ -40,5 +41,52 @@ describe("email alert", () => {
   it("keeps the subject on one line", () => {
     const subject = alertSubject({ kind: "quote", name: "A\r\nBcc: x@y", product: "Kit" } as never);
     expect(subject).not.toMatch(/[\r\n]/);
+  });
+});
+
+describe("quote requests from the product panel", () => {
+  const e = {
+    id: 142,
+    kind: "quote",
+    name: "Dr. Priya Raman",
+    email: "priya@example.com",
+    phone: "+91 98400 00000",
+    product: "ELISA <Kit>",
+    message: quoteMessage({ quantity: "5 kits", sku: "EK-01", notes: "Deliver to Chennai" }),
+    pageUrl: "/products/elisa-kit",
+    createdAt: new Date("2026-12-17T10:00:00Z"),
+  } as never;
+
+  it("gives a readable reference", () => {
+    expect(enquiryRef(142, "2026-12-17T10:00:00Z")).toBe("ENQ-2026-0142");
+    expect(enquiryRef(12345, "2027-01-02T00:00:00Z")).toBe("ENQ-2027-12345");
+  });
+  it("puts quantity and catalogue number first in the message", () => {
+    expect(quoteMessage({ quantity: " 5 kits ", sku: "EK-01", notes: "Deliver to Chennai" })).toBe(
+      "Quantity: 5 kits\nCatalogue no.: EK-01\n\nDeliver to Chennai"
+    );
+    expect(quoteMessage({ quantity: "2" })).toBe("Quantity: 2");
+  });
+  it("reads the quantity back for a new quote", () => {
+    expect(quoteQuantity("Quantity: 5 kits\n\nnotes")).toBe(5);
+    expect(quoteQuantity("Quantity: about ten")).toBe(1);
+    expect(quoteQuantity("Quantity: 0")).toBe(1);
+    expect(quoteQuantity(null)).toBe(1);
+  });
+  it("shows the reference in the staff alert", () => {
+    expect(alertSubject(e)).toBe("New quote request ENQ-2026-0142: Dr. Priya Raman – ELISA <Kit>");
+    expect(alertText(e)).toContain("Ref:     ENQ-2026-0142");
+  });
+  it("confirms to the visitor with the reference, escaped", () => {
+    process.env.SITE_URL = "https://oprl.example/";
+    const mail = confirmationEmail(e, { phone: "08047643705", email: "" });
+    expect(mail.subject).toBe("We received your quote request ENQ-2026-0142 – ELISA <Kit>");
+    expect(mail.text).toContain("Dear Priya,");
+    expect(mail.text).toContain("Quantity: 5 kits");
+    expect(mail.text).toContain("Product page: https://oprl.example/products/elisa-kit");
+    expect(mail.text).not.toContain("Email:");
+    expect(mail.html).toContain("ELISA &lt;Kit&gt;");
+    expect(mail.html).not.toContain("<Kit>");
+    delete process.env.SITE_URL;
   });
 });

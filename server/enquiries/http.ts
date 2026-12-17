@@ -6,7 +6,8 @@ import { createLimiter } from "../auth/rateLimit";
 import { clientIp, requireStaff } from "../auth/session";
 import { enquiriesCsv } from "./csv";
 import { allowedExtension, cleanFileName, filePath, MAX_FILE_BYTES, newFileKey } from "./files";
-import { sendEnquiryAlert } from "./notify";
+import { mailConfigured, sendEnquiryAlert, sendEnquiryConfirmation } from "./notify";
+import { enquiryRef, quoteMessage } from "@shared/enquiry";
 import { sendEnquirySmsAlert } from "../sms/alerts";
 import { exportEnquiries, getEnquiry, insertEnquiry } from "./store";
 
@@ -24,12 +25,15 @@ const formSchema = z.object({
   name: text(160).min(1),
   phone: text(40).min(5).regex(/^[0-9+()\-.\s]+$/),
   email: text(320).toLowerCase().email(),
-  message: text(5000).min(1),
+  message: text(5000),
   product: text(300).optional(),
+  // From the product quote panel: how many, and the product's catalogue number.
+  quantity: text(60).optional(),
+  sku: text(120).optional(),
   position: text(200).optional(),
   pageUrl: text(500).optional(),
   website: z.string().optional(), // honeypot: real visitors never fill this
-});
+}).refine(f => f.message.length > 0 || Boolean(f.product && f.quantity), { path: ["message"] });
 
 const FAIL = { ok: false, message: "Your message could not be sent. Please check the form and try again." };
 
@@ -91,7 +95,10 @@ enquiryRoutes.post(
         phone: f.phone,
         product: f.form === "enquiry" ? f.product || null : null,
         position: f.form === "job" ? f.position || null : null,
-        message: f.message,
+        message:
+          f.form === "enquiry" && f.product && (f.quantity || f.sku)
+            ? quoteMessage({ quantity: f.quantity, sku: f.sku, notes: f.message })
+            : f.message,
         fileKey: fileKey ?? null,
         fileName: file && fileKey ? cleanFileName(file.originalname) : null,
         fileType: file && fileKey ? file.mimetype.slice(0, 120) : null,
@@ -100,8 +107,13 @@ enquiryRoutes.post(
         ip,
         userAgent: (req.headers["user-agent"] || "").slice(0, 255),
       });
-      res.json({ ok: true });
+      res.json({
+        ok: true,
+        reference: enquiryRef(saved.id, saved.createdAt),
+        confirmation: saved.kind !== "job" && Boolean(saved.email) && mailConfigured(),
+      });
       void sendEnquiryAlert(saved);
+      void sendEnquiryConfirmation(saved);
       void sendEnquirySmsAlert(saved);
     } catch (error) {
       console.error("[Enquiries] Could not save:", (error as Error).message);

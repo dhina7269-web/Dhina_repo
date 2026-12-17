@@ -2,7 +2,9 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { emailLog, type Enquiry } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { filePath } from "./files";
-import { alertRecipient } from "../content/store";
+import { alertRecipient, getSettings } from "../content/store";
+import { enquiryRef } from "@shared/enquiry";
+import { greetingName } from "@shared/quote";
 
 /**
  * Email alerts for new enquiries. Configure in .env:
@@ -39,7 +41,8 @@ const oneLine = (s: string | null | undefined, max = 120) => (s || "").replace(/
 
 export function alertSubject(e: Enquiry): string {
   const about = e.kind === "quote" ? e.product : e.kind === "job" ? e.position : null;
-  return oneLine(`New ${KIND_LABEL[e.kind].toLowerCase()}: ${e.name}${about ? ` – ${about}` : ""}`, 160);
+  const ref = e.id && e.createdAt ? ` ${enquiryRef(e.id, e.createdAt)}` : "";
+  return oneLine(`New ${KIND_LABEL[e.kind].toLowerCase()}${ref}: ${e.name}${about ? ` – ${about}` : ""}`, 160);
 }
 
 export function alertText(e: Enquiry): string {
@@ -47,6 +50,7 @@ export function alertText(e: Enquiry): string {
   const lines = [
     `${KIND_LABEL[e.kind]} from the website`,
     "",
+    `Ref:     ${enquiryRef(e.id, e.createdAt)}`,
     `Name:    ${e.name}`,
     `Phone:   ${e.phone || "-"}`,
     `Email:   ${e.email || "-"}`,
@@ -92,7 +96,7 @@ export function mailConfigured(): boolean {
   return Boolean(process.env.SMTP_HOST);
 }
 
-export type MailKind = "enquiry_alert" | "password_reset" | "enquiry_reply" | "quote" | "followup_digest" | "followup_digest_test";
+export type MailKind = "enquiry_alert" | "enquiry_confirmation" | "password_reset" | "enquiry_reply" | "quote" | "followup_digest" | "followup_digest_test";
 
 /**
  * Send a plain-text email through the configured SMTP (or log mode).
@@ -158,5 +162,72 @@ export async function sendEnquiryAlert(e: Enquiry): Promise<void> {
     const message = (error as Error).message;
     console.error(`[Mail] Alert for enquiry ${e.id} failed:`, message);
     await recordEmail({ kind: "enquiry_alert", to, subject: alertSubject(e), ok: false, error: message, enquiryId: e.id });
+  }
+}
+
+const escHtml = (s: string) =>
+  s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** The email a visitor gets after sending a quote request or a message. */
+export function confirmationEmail(e: Enquiry, company: { phone: string; email: string }) {
+  const ref = enquiryRef(e.id, e.createdAt);
+  const site = (process.env.SITE_URL || "").replace(/\/$/, "");
+  const quote = e.kind === "quote";
+  const subject = quote
+    ? oneLine(`We received your quote request ${ref}${e.product ? ` – ${e.product}` : ""}`, 200)
+    : `We received your message ${ref}`;
+  const first = greetingName(oneLine(e.name, 80)) || "there";
+  const productLink = site && e.pageUrl?.startsWith("/products/") ? `${site}${e.pageUrl}` : "";
+  const contact = [company.phone && `Phone: ${company.phone}`, company.email && `Email: ${company.email}`].filter(Boolean);
+  const intro = quote
+    ? "Thank you for your quote request. Our Chennai team will check availability and send you a formal quotation, usually within one working day."
+    : "Thank you for getting in touch. Our Chennai team will reply soon.";
+
+  const text = [
+    `Dear ${first},`,
+    "",
+    intro,
+    "",
+    `Your reference: ${ref}`,
+    e.product ? `Product: ${e.product}` : "",
+    productLink ? `Product page: ${productLink}` : "",
+    "",
+    "Your request:",
+    e.message || "-",
+    "",
+    "Please quote the reference if you call or write to us.",
+    ...(contact.length ? ["", ...contact] : []),
+    "",
+    "--",
+    "OPRL Biosciences",
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#1d2733">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:10px;padding:24px">
+    <p style="margin:0 0 14px">Dear ${escHtml(first)},</p>
+    <p style="margin:0 0 18px;line-height:1.5">${escHtml(intro)}</p>
+    <div style="margin:0 0 18px;padding:14px 16px;border-radius:8px;background:#eef4fa">
+      <div style="font-size:12px;color:#6b7684;text-transform:uppercase;letter-spacing:.06em">Your reference</div>
+      <div style="font-size:20px;font-weight:700;color:#0c477a">${ref}</div>
+      ${e.product ? `<div style="margin-top:8px">Product: <b>${productLink ? `<a href="${escHtml(productLink)}" style="color:#0c477a">${escHtml(e.product)}</a>` : escHtml(e.product)}</b></div>` : ""}
+    </div>
+    <p style="margin:0 0 6px;font-weight:700">Your request</p>
+    <p style="margin:0 0 18px;white-space:pre-wrap;line-height:1.5">${escHtml(e.message || "-")}</p>
+    <p style="margin:0 0 18px;color:#6b7684;font-size:13px">Please quote the reference if you call or write to us.</p>
+    <p style="margin:0;font-size:13px;color:#1d2733"><b>OPRL Biosciences</b>${contact.map(c => `<br>${escHtml(c)}`).join("")}</p>
+  </div>
+</body></html>`;
+  return { subject, text, html };
+}
+
+/** Confirm a quote request or message to the visitor. Never throws. */
+export async function sendEnquiryConfirmation(e: Enquiry): Promise<void> {
+  if (e.kind === "job" || !e.email) return;
+  try {
+    const settings = await getSettings();
+    const mail = confirmationEmail(e, { phone: settings.phone, email: settings.email });
+    await sendMail({ to: e.email, ...mail, replyTo: settings.email || undefined, kind: "enquiry_confirmation", enquiryId: e.id });
+  } catch (error) {
+    console.error(`[Mail] Confirmation for enquiry ${e.id} failed:`, (error as Error).message);
   }
 }
