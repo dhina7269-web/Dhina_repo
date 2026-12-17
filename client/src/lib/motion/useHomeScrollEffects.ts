@@ -83,6 +83,10 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     const hcSection = main.querySelector<HTMLElement>(".home-categories-section");
     const hcHead = hcSection?.querySelector<HTMLElement>(".hc-parallax-head") ?? null;
     const hcBody = hcSection?.querySelector<HTMLElement>(".hc-parallax-body") ?? null;
+    // When Browse by category sits after the stack it follows Card 1 rather than
+    // sliding over it: no cover, no particle scatter, Card 1 just scrolls away.
+    const stackRunway = whyCatStack?.querySelector<HTMLElement>(":scope > .why-stack-runway") ?? null;
+    const hcInStack = Boolean(hcSection && whyCatStack && hcSection.parentElement === whyCatStack);
 
     let card1H = 560;
     let card1StickyTop = 88;
@@ -186,6 +190,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         });
         videoPanel?.style.removeProperty("--stack-video-min-h");
         hcSection?.style.removeProperty("margin-top");
+        stackRunway?.style.removeProperty("height");
 
         mCardH = Math.max(240, mobileCards[0].offsetHeight || 300);
         const stepPx = 16;
@@ -220,7 +225,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
         if (hcSection) {
           const hcMarginTop = parseFloat(window.getComputedStyle(hcSection).marginTop) || 0;
-          hcTop = cursorY + hcMarginTop;
+          hcTop = hcInStack ? cursorY + hcMarginTop : hcSection.getBoundingClientRect().top + y;
           hcH = hcSection.getBoundingClientRect().height;
         }
       } else if (whyCatStack && stackWhyCard && whyPanel) {
@@ -266,9 +271,11 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         const videoRunway = expandPreHold + expandAnimSpan + Math.max(expandPostHold, gapBelowCard1 + 48);
         whyCatStack.style.setProperty("--stack-video-runway", `${videoRunway}px`);
         if (!stackVideoCard && hcSection) {
-          // Browse by category follows Why OPRL directly: it carries the scroll
-          // room the "Welcome to OPRL" morph needs, and rises over Card 1.
-          hcSection.style.marginTop = `${videoRunway}px`;
+          // No video card: the scroll room the "Welcome to OPRL" morph needs
+          // goes on the categories sheet (inside the stack) or on a spacer at
+          // the end of the stack, so Card 1 holds and then scrolls away.
+          if (hcInStack) hcSection.style.marginTop = `${videoRunway}px`;
+          else if (stackRunway) stackRunway.style.height = `${videoRunway}px`;
           card2StickyTop = card1StickyTop;
         }
 
@@ -306,7 +313,9 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           const hcMarginTop = parseFloat(window.getComputedStyle(hcSection).marginTop) || 0;
           hcTop = stackVideoCard
             ? card2FlowTop + (stackVideoCard.offsetHeight || card2H) + hcMarginTop
-            : card1FlowTop + stackWhyCard.offsetHeight + hcMarginTop;
+            : hcInStack
+              ? card1FlowTop + stackWhyCard.offsetHeight + hcMarginTop
+              : hcSection.getBoundingClientRect().top + y;
           if (!stackVideoCard) card2FlowTop = hcTop;
           hcH = hcSection.getBoundingClientRect().height;
         }
@@ -644,6 +653,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           const coverSpan = Math.max(200, Math.min(hcH, deckBottom - mStickyTops[mStickyTops.length - 1]));
           coverP = r3(clamp((deckBottom - hcViewTop) / coverSpan, 0, 1));
         }
+        if (!hcInStack) coverP = -1;
         applyMobileDeck(p, Math.max(0, coverP));
         applyHeroHold(0, 0, false, 0);
         applyWhyContentFade(0);
@@ -671,9 +681,9 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
         const card2ViewTop = card2FlowTop - y;
         const stackStartTop = Math.min(viewH, Math.max(card2StickyTop + 160, card1StickyTop + card1H));
-        const stackP = r3(
-          clamp((stackStartTop - card2ViewTop) / Math.max(160, stackStartTop - card2StickyTop), 0, 1)
-        );
+        const stackP = hcInStack || stackVideoCard
+          ? r3(clamp((stackStartTop - card2ViewTop) / Math.max(160, stackStartTop - card2StickyTop), 0, 1))
+          : 0;
         // Scatter particles softly into background dust as the Video card rises and centers
         const scatterP = r3(clamp(stackP / 0.85, 0, 1));
         if (whyMorphRef) {
@@ -690,6 +700,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           const coverSpan = Math.max(220, Math.min(hcH, card2Bottom - card2StickyTop));
           coverP = r3(clamp((card2Bottom - hcViewTop) / coverSpan, 0, 1));
         }
+        if (!hcInStack && !stackVideoCard) coverP = -1;
         applyCardStack(stackP, Math.max(0, coverP));
       }
 

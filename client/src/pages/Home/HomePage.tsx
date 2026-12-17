@@ -177,8 +177,9 @@ export function HomePage() {
         </section>
         <div className="steps-pin-stage">
           <div className="steps-pin-frame">
-            {/* Cards stack: Card 1 (Why OPRL, ending on "Welcome to OPRL") pins,
-                then Browse by category slides over it. The film follows. */}
+            {/* Card 1 (Why OPRL, ending on "Welcome to OPRL") pins while its
+                particles form, then scrolls away. Browse by category and the
+                film follow below it. */}
             <div className="why-cat-stack">
               <section className="section why-section stack-card stack-card-why">
                 <div className="wrap">
@@ -265,8 +266,10 @@ export function HomePage() {
                   </div>
                 </div>
               </section>
-              <HomeCategories />
+              {/* Scroll room for the Welcome animation while Card 1 is pinned */}
+              <div className="why-stack-runway" aria-hidden="true" />
             </div>
+            <HomeCategories />
             <section className="after-why-video home-film-section" aria-label="Oprl Biosciences film">
               <div className="wrap">
                 <div className="video-stack-panel">
