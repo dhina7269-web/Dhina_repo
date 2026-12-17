@@ -168,6 +168,7 @@ varying vec3 vColor;
 varying float vAlpha;
 varying float vShimmer;
 varying float vGlint;
+varying float vRot;
 
 ${SIMPLEX_2D}
 
@@ -283,6 +284,8 @@ void main() {
   float glint = pow(clamp(glitterWave, 0.0, 1.0), 6.0) * uShimmer;
   glint = clamp(glint + touchForce * 0.75, 0.0, 1.35);
   vGlint = glint;
+  // Each shard tumbles slowly, alternating direction.
+  vRot = angle + uTime * (0.35 + seed * 0.9) * (fract(seed * 7.31) > 0.5 ? 1.0 : -1.0);
   vShimmer = mix(0.86, 1.24, twinkle * uShimmer);
 
   // Color & alpha
@@ -311,27 +314,45 @@ varying vec3 vColor;
 varying float vAlpha;
 varying float vShimmer;
 varying float vGlint;
+varying float vRot;
+
+// Signed distance to an equilateral triangle of circumradius-ish r.
+float sdTri(vec2 p, float r) {
+  const float k = 1.7320508;
+  p.x = abs(p.x) - r;
+  p.y = p.y + r / k;
+  if (p.x + k * p.y > 0.0) p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0;
+  p.x -= clamp(p.x, -2.0 * r, 0.0);
+  return -length(p) * sign(p.y);
+}
 
 void main() {
-  float dist = distance(vUv, vec2(0.5));
-  if (dist > 0.5) discard;
+  // Tetrahedron shards (from the uploaded particle simulation): a tumbling
+  // triangle split into three flat-lit faces, with a soft bloom glow.
+  vec2 p = vUv - 0.5;
+  float c = cos(vRot);
+  float s = sin(vRot);
+  p = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
 
-  // Glossy glass bead body + upper-left wet specular catchlight + subtle jewel rim
-  float halo = smoothstep(0.5, 0.08, dist);
-  float core = smoothstep(0.28, 0.0, dist);
-  float specDot = smoothstep(0.17, 0.015, distance(vUv, vec2(0.36, 0.34)));
-  float rim = smoothstep(0.32, 0.45, dist) * smoothstep(0.50, 0.42, dist);
+  float d = sdTri(p, 0.36);
+  float glow = exp(-max(d, 0.0) * 16.0) * 0.38;
+  float body = 1.0 - smoothstep(-0.012, 0.012, d);
+  if (body < 0.01 && glow < 0.02) discard;
 
-  // Crisp 4-point diffraction glint when a particle catches light
+  float face = floor((atan(p.y, p.x) + 3.14159265) / 2.0943951);
+  float facet = face < 0.5 ? 1.05 : (face < 1.5 ? 0.78 : 0.56);
+  float edge = smoothstep(-0.05, -0.004, d) * body;
+
+  vec3 shard = vColor * facet * mix(0.92, 1.12, vShimmer - 0.86);
+  shard = mix(shard, vec3(0.96, 0.98, 1.0), edge * 0.28);
+
   vec2 dUv = abs(vUv - vec2(0.5));
-  float starCross = (exp(-dUv.x * 24.0) * exp(-dUv.y * 4.5) + exp(-dUv.y * 24.0) * exp(-dUv.x * 4.5)) * halo;
-  float flash = vGlint * (core * 0.55 + starCross * 0.85);
+  float starCross = exp(-dUv.x * 24.0) * exp(-dUv.y * 4.5) + exp(-dUv.y * 24.0) * exp(-dUv.x * 4.5);
+  float flash = vGlint * (body * 0.5 + starCross * 0.85);
 
-  vec3 glossColor = mix(vColor, vec3(0.96, 0.99, 1.0), clamp(core * 0.28 * vShimmer + specDot * 0.62 + rim * 0.22, 0.0, 1.0));
-  vec3 tint = mix(glossColor, vec3(1.0), clamp(flash * 0.82, 0.0, 1.0));
-  float alpha = clamp((halo * 0.72 + core * 0.28 + specDot * 0.16 + flash * 0.25) * vAlpha, 0.0, 1.0);
-
-  gl_FragColor = vec4(tint, alpha);
+  vec3 col = mix(mix(vColor, shard, body), vec3(1.0), clamp(flash * 0.8, 0.0, 1.0));
+  float alpha = clamp((body * 0.96 + glow * (1.0 - body) + flash * 0.25) * vAlpha, 0.0, 1.0);
+  gl_FragColor = vec4(col, alpha);
 }
 `;
 
@@ -564,6 +585,20 @@ function sampleCroppedOpPixels(
  * 1st-version OPRL particle palette: ice-white (#ecf7ff), sky-blue (#7dc8f5),
  * and restrained copper-orange (#e28345 / #f08c4b) accents.
  */
+function hslToRgb(h: number, sat: number, l: number): [number, number, number] {
+  const hh = ((h % 1) + 1) % 1;
+  const k = (n: number) => (n + hh * 12) % 12;
+  const a = sat * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [f(0), f(8), f(4)];
+}
+
+/**
+ * Particle colours from the uploaded "Planet Vinyl Supernova" simulation:
+ * deep indigo / midnight-blue / violet planet tones, metallic silver,
+ * white-hot electric-blue → violet plasma, and a few red-magenta fragments
+ * (in place of the old copper accents). Brighter `shade` leans to plasma.
+ */
 function pickOriginalPaletteColor(
   nx: number,
   ny: number,
@@ -572,21 +607,25 @@ function pickOriginalPaletteColor(
   rand: () => number,
 ): [number, number, number] {
   const accentRoll = rand();
-  if (accentRoll < copperBias) {
-    // Copper-orange highlights (#e28345 -> #f08c4b)
-    return [
-      lerp(0.86, 0.96, shade),
-      lerp(0.49, 0.58, shade),
-      lerp(0.25, 0.32, shade),
-    ];
+  if (accentRoll < copperBias * 0.45) {
+    // Red label fragments
+    return hslToRgb(0.985, 0.7, 0.42 + shade * 0.14);
   }
-  // Ice-white (#ecf7ff) blending smoothly into sky-blue (#7dc8f5)
-  const iceMix = clamp(shade * 0.88 + (ny * 0.12 - nx * 0.08) + (rand() - 0.5) * 0.18, 0, 1);
-  return [
-    lerp(0.490, 0.925, iceMix),
-    lerp(0.784, 0.969, iceMix),
-    lerp(0.961, 1.0, iceMix),
-  ];
+  if (accentRoll < copperBias) {
+    // Magenta / violet plasma
+    return hslToRgb(0.76 + rand() * 0.06, 0.7 + rand() * 0.2, 0.56 + shade * 0.18);
+  }
+  if (rand() < 0.12) {
+    // Metallic silver
+    return hslToRgb(0.6, 0.06, 0.7 + shade * 0.22);
+  }
+  const t = clamp(shade * 0.9 + (ny * 0.1 - nx * 0.06) + (rand() - 0.5) * 0.2, 0, 1);
+  if (t > 0.55) {
+    // White-hot centre → electric blue / violet plasma
+    return hslToRgb(0.58 + rand() * 0.16, 0.35 + rand() * 0.55, 0.55 + ((t - 0.55) / 0.45) * 0.37);
+  }
+  // Indigo / midnight-blue / violet planet bands (lifted to read on the blue panel)
+  return hslToRgb(0.61 + (rand() - 0.5) * 0.11, 0.45 + rand() * 0.3, 0.36 + t * 0.26);
 }
 
 /**
@@ -1042,7 +1081,10 @@ export function InteractiveParticles({
                 ty: yy,
                 y0: extendTop - rng() * (extendTop + baseH * 0.9) - 20,
                 dl: rng() * 0.55 + (xx / Math.max(1, W)) * 0.15,
-                c: rng() > 0.4 ? "#F28C28" : "#5fe0ff",
+                c: (() => {
+                  const [r, g2, b] = pickOriginalPaletteColor(0, 0, rng(), 0.14, rng);
+                  return `rgb(${Math.round(r * 255)},${Math.round(g2 * 255)},${Math.round(b * 255)})`;
+                })(),
                 phase: rng() * Math.PI * 2,
                 spd: 1.9 + rng() * 2.9,
               });
@@ -1075,7 +1117,7 @@ export function InteractiveParticles({
       const tSec = reducedMotion ? 0 : performance.now() * 0.001;
       const bandW = g * 0.8;
       const bandH = g * 0.46;
-      const glossH = Math.max(1, g * 0.14);
+      const shardR = g * 0.62;
 
       for (const p of bars) {
         const l = clamp((smoothS - p.dl) / Math.max(0.01, 1 - p.dl), 0, 1);
@@ -1083,15 +1125,29 @@ export function InteractiveParticles({
         const y = p.y0 + (p.ty - p.y0) * e;
         const baseOp = (0.3 + 0.7 * l) * visFade;
 
+        // Tumbling tetrahedron shard: full triangle, then one lit face.
+        const rot = p.phase + tSec * (p.spd * 0.18) * (p.phase > Math.PI ? 1 : -1);
+        const r0 = shardR;
+        const ax = p.tx + Math.cos(rot) * r0, ay = y + Math.sin(rot) * r0;
+        const bx = p.tx + Math.cos(rot + 2.0944) * r0, by = y + Math.sin(rot + 2.0944) * r0;
+        const cx2 = p.tx + Math.cos(rot + 4.1888) * r0, cy2 = y + Math.sin(rot + 4.1888) * r0;
         ctx.fillStyle = p.c;
         ctx.globalAlpha = baseOp;
-        ctx.fillRect(p.tx - bandW * 0.5, y - bandH * 0.5, bandW, bandH);
-
-        // Top glossy specular bevel across each gel band
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.lineTo(cx2, cy2);
+        ctx.closePath();
+        ctx.fill();
         if (l > 0.15) {
           ctx.fillStyle = "#ffffff";
-          ctx.globalAlpha = baseOp * 0.36;
-          ctx.fillRect(p.tx - bandW * 0.45, y - bandH * 0.44, bandW * 0.9, glossH);
+          ctx.globalAlpha = baseOp * 0.3;
+          ctx.beginPath();
+          ctx.moveTo(p.tx, y);
+          ctx.lineTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.closePath();
+          ctx.fill();
         }
 
         // Travelling falling tail
