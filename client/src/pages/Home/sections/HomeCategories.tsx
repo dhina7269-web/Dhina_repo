@@ -6,7 +6,6 @@ import { cats, imgSrc, catPath } from "@/lib/catalog";
 import { useTilt } from "@/lib/motion/useTilt";
 import { useTilePhotoCycle } from "@/lib/motion/useTilePhotoCycle";
 import { categoryPhoto, homeCategoryNames } from "@/pages/Home/homeData";
-import { TileGlowBackdrop } from "./TileGlowBackdrop";
 
 export function HomeCategories() {
   const [showAll, setShowAll] = useState(false);
@@ -15,7 +14,6 @@ export function HomeCategories() {
   const photosLive = useTilePhotoCycle(mosaicRef);
   return (
     <section className="section open-section open-band home-categories-section">
-      <TileGlowBackdrop />
       <div className="wrap">
         <div className="hc-parallax-head">
         <div className="section-head">
