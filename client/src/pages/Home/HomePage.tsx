@@ -55,7 +55,8 @@ export function HomePage() {
   usePlayInView(filmRef, { disabled: reduced });
   const [lineStyle, setLineStyle] = useState<CSSProperties>({});
   const whyParticleProgressRef = useRef(0);
-  useHomeScrollEffects(whyParticleProgressRef);
+  const welcomeSplitRef = useRef(0);
+  useHomeScrollEffects(whyParticleProgressRef, welcomeSplitRef);
 
   useEffect(() => {
     if (reduced) {
@@ -194,6 +195,9 @@ export function HomePage() {
                       size={0.88}
                       touchRadius={0.14}
                       className="why-particle-stage overflow-visible"
+                      splitProgressRef={welcomeSplitRef}
+                      splitVideoSrc="/videos/home-after-why.mp4"
+                      splitVideoLabel="Oprl Biosciences film"
                     />
                     <span className="sr-only">
                       Volumetric sky-blue and white particles falling on scroll into the OP emblem, then transitioning into the OP logo and Welcome to OPRL.
@@ -265,24 +269,51 @@ export function HomePage() {
                   </div>
                 </div>
               </section>
+              {/* Phones: the film is the last card of the Why OPRL deck. Wider
+                  screens open it inside "Welcome to OPRL" (the Welcome split),
+                  so this card is hidden there (see HomePage.css). */}
+              {!reduced && (
+                <section className="stack-card-film-m" aria-label="Oprl Biosciences film">
+                  <div className="video-stack-panel">
+                    <div className="m-stack-dim" aria-hidden="true" />
+                    <video
+                      className="after-why-video-media"
+                      src="/videos/home-after-why.mp4"
+                      ref={filmRef}
+                      muted
+                      loop
+                      playsInline
+                      preload="none"
+                      aria-label="Oprl Biosciences film"
+                    />
+                  </div>
+                </section>
+              )}
               <HomeCategories />
             </div>
-            <section className="after-why-video home-film-section" aria-label="Oprl Biosciences film">
-              <div className="wrap">
-                <div className="video-stack-panel">
-                  <video
-                    className="after-why-video-media"
-                    src="/videos/home-after-why.mp4"
-                    ref={filmRef}
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
-                    aria-label="Oprl Biosciences film"
-                  />
+            {/* Reduced motion: no deck and no split, so the film is a plain
+                section after Browse by category. */}
+            {reduced && (
+              <section
+                className="after-why-video home-film-section is-film-fallback"
+                aria-label="Oprl Biosciences film"
+              >
+                <div className="wrap">
+                  <div className="video-stack-panel">
+                    <video
+                      className="after-why-video-media"
+                      src="/videos/home-after-why.mp4"
+                      ref={filmRef}
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      aria-label="Oprl Biosciences film"
+                    />
+                  </div>
                 </div>
-              </div>
-            </section>
+              </section>
+            )}
             <section
               ref={stepsRef}
               className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}

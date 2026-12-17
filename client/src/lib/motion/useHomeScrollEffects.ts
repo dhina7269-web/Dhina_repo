@@ -35,7 +35,12 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
  * Uses cached layout geometry, writes only compositor-friendly transforms/opacities,
  * pauses work when sections are off-screen, and restores cleanly on unmount.
  */
-export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
+export function useHomeScrollEffects(
+  whyMorphRef?: MutableRefObject<number>,
+  /** Welcome split (wider than 640px): 0..1 while the video opens between
+   * "Welcome" and "to", holds, then grows to fill the screen. */
+  welcomeSplitRef?: MutableRefObject<number>
+) {
   useEffect(() => {
     if (typeof window === "undefined" || prefersReducedMotion()) return;
 
@@ -72,7 +77,16 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     const whyFadeTargets = [whyPanelHead, whyShowcaseCard, whyList].filter(
       (el): el is HTMLElement => Boolean(el)
     );
-    const mobileCards = [whyParticleStage ?? whyShowcaseCard, whyIntroCard, whyListCard, videoPanel].filter(
+    // Phones: the film is the 4th card of the deck (wider screens show it in
+    // the Welcome split instead; this card is hidden there by CSS).
+    const phoneFilmPanel =
+      whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-film-m .video-stack-panel") ?? null;
+    const mobileCards = [
+      whyParticleStage ?? whyShowcaseCard,
+      whyIntroCard,
+      whyListCard,
+      videoPanel ?? phoneFilmPanel,
+    ].filter(
       (el): el is HTMLElement => Boolean(el)
     );
     const mobileDims = mobileCards.map(card =>
@@ -92,6 +106,10 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     let expandPinStartY = 0;
     let expandPreHold = 160;
     let expandAnimSpan = 400;
+    // Welcome split: where (scrollY) it starts and how long it runs.
+    const hasWelcomeSplit = Boolean(welcomeSplitRef && whyPanel?.querySelector(".why-split-video"));
+    let splitStartY = 0;
+    let splitSpan = 1;
     let fadeWhyBehindVideo = false;
     let lastMorphP = -1;
     let lastHeroHold = -1;
@@ -146,6 +164,38 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     let lastCopyOp = -1;
     let lastStepP = -1;
 
+    // Phones: the address bar hides and shows while scrolling, changing
+    // innerHeight (and firing resize). Everything pinned here (the card deck,
+    // "A clearer way to source") is placed from the screen height, so using
+    // the live value made those pinned parts jump: the shake. Use the
+    // smallest height seen at this width instead (the screen with the bar
+    // showing), which stays the same while the bar moves.
+    let stableW = 0;
+    let stableH = 0;
+    const stableViewH = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight || 900;
+      if (!isPhone || w !== stableW || stableH === 0 || Math.abs(h - stableH) > 220) {
+        stableW = w;
+        stableH = h;
+      } else {
+        stableH = Math.min(stableH, h);
+      }
+      return stableH;
+    };
+    // Resize events that are only the address bar moving (phones, same width,
+    // small height change) need no re-measure.
+    let lastResizeW = window.innerWidth;
+    let lastResizeH = window.innerHeight;
+    const isBarOnlyResize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const barOnly = isPhone && w === lastResizeW && Math.abs(h - lastResizeH) < 220;
+      lastResizeW = w;
+      lastResizeH = h;
+      return barOnly;
+    };
+
     const layoutCenterIn = (el: HTMLElement, ancestor: HTMLElement) => {
       let x = el.offsetWidth * 0.5;
       let y = el.offsetHeight * 0.5;
@@ -160,8 +210,8 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
     const collect = () => {
       const y = window.scrollY;
-      viewH = window.innerHeight || 900;
       isPhone = window.matchMedia("(max-width: 640px)").matches;
+      viewH = stableViewH();
       isDesktopSteps = window.matchMedia("(min-width: 1081px)").matches;
 
       const heroEl = main.querySelector<HTMLElement>(".home-hero");
@@ -263,11 +313,34 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           : Math.round(clamp(viewH * 0.90, 740, 940));
         const expandPostHold = isPhone ? 120 : 260;
         const gapBelowCard1 = Math.max(0, viewH - (card1StickyTop + card1H));
-        const videoRunway = expandPreHold + expandAnimSpan + Math.max(expandPostHold, gapBelowCard1 + 48);
+        // Welcome split, after "Welcome to OPRL" has formed: the video opens
+        // in the gap (open), holds on its first frame (hold), grows to fill
+        // the screen as the words move out (zoom), then plays for a while
+        // (watch) before Browse by category rises over it.
+        let splitRunway = 0;
+        if (hasWelcomeSplit) {
+          // About 40% less scrolling than before (open+hold+zoom was 1.75
+          // screens, now 1.03).
+          // settle: "Welcome to OPRL" rests fully formed before the gap opens.
+          const settle = Math.round(viewH * 0.5);
+          const open = Math.round(viewH * 0.4);
+          const hold = Math.round(viewH * 0.18);
+          const zoom = Math.round(viewH * 0.45);
+          // watch: the film rests at its full size (same pause as settle) before
+          // Browse by category rises over it.
+          const watch = Math.round(viewH * 0.5);
+          splitSpan = open + hold + zoom;
+          splitRunway = settle + splitSpan + watch;
+          // Set below, once the pin start is known.
+          splitStartY = settle;
+        }
+        const videoRunway =
+          expandPreHold + expandAnimSpan + Math.max(expandPostHold, gapBelowCard1 + 48) + splitRunway;
         whyCatStack.style.setProperty("--stack-video-runway", `${videoRunway}px`);
         if (!stackVideoCard && hcSection) {
           // Browse by category follows Why OPRL directly: it carries the scroll
-          // room the "Welcome to OPRL" morph needs, and rises over Card 1.
+          // room the "Welcome to OPRL" morph (and the Welcome split) needs,
+          // and rises over Card 1.
           hcSection.style.marginTop = `${videoRunway}px`;
           card2StickyTop = card1StickyTop;
         }
@@ -291,6 +364,10 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         const stackPadTop = parseFloat(window.getComputedStyle(whyCatStack).paddingTop) || 0;
         const card1FlowTop = baseTop + stackPadTop;
         expandPinStartY = card1FlowTop - card1StickyTop;
+        if (hasWelcomeSplit) {
+          // splitStartY holds the settle distance here (set above).
+          splitStartY = expandPinStartY + expandPreHold + expandAnimSpan + splitStartY;
+        }
         const card2MarginTop = stackVideoCard
           ? parseFloat(window.getComputedStyle(stackVideoCard).marginTop) || 0
           : 0;
@@ -433,10 +510,19 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     // While held, the hero also stops its own motion (slide changes, photo zoom):
     // HeroCarousel and HeroCarousel.css react to the is-scroll-held class.
     let lastHeroOp = -1;
-    const applyHeroHold = (px: number, maxPx: number, nearHold: boolean, morphP: number) => {
+    // splitZoomP (0..1): the Welcome split video growing to fill the screen.
+    // The hero and facts row sit above Card 1, so they fade out with it.
+    const applyHeroHold = (
+      px: number,
+      maxPx: number,
+      nearHold: boolean,
+      morphP: number,
+      splitZoomP = 0
+    ) => {
       heroSection?.classList.toggle("is-scroll-held", px > 0.5 && px < maxPx - 0.5);
       const willTransform = nearHold || (px > 0 && px < maxPx);
-      const targetOp = px <= 0.5 ? 1 : r3(1 - clamp(morphP, 0, 1) * 0.38);
+      const targetOp =
+        px <= 0.5 ? 1 : r3((1 - clamp(morphP, 0, 1) * 0.38) * (1 - clamp(splitZoomP, 0, 1)));
       if (Math.abs(targetOp - lastHeroOp) > 0.005) {
         lastHeroOp = targetOp;
         heroHoldTargets.forEach(el => {
@@ -459,18 +545,27 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
     // Cards stack: as Card 2 (Video) glides over Card 1 (Why OPRL), Card 1 scales back
     // and dims slightly; as Browse by category glides over Card 2, both cards recede smoothly.
-    const applyCardStack = (stackP: number, coverP: number) => {
-      if (Math.abs(stackP - lastStackP) <= 0.002 && Math.abs(coverP - lastCoverP) <= 0.002) {
+    // filmFull: the Welcome split's film fills the screen. Then Card 1 must
+    // not shrink or fade as Browse by category rises (that pulled the film
+    // off the screen edges and washed it out); the sheet simply covers it.
+    let lastFilmFull = false;
+    const applyCardStack = (stackP: number, coverP: number, filmFull = false) => {
+      if (
+        filmFull === lastFilmFull &&
+        Math.abs(stackP - lastStackP) <= 0.002 &&
+        Math.abs(coverP - lastCoverP) <= 0.002
+      ) {
         return;
       }
       lastStackP = stackP;
       lastCoverP = coverP;
+      lastFilmFull = filmFull;
 
       const e1 = stackP * stackP * (3 - 2 * stackP);
       const e2 = coverP * coverP * (3 - 2 * coverP);
 
       if (whyPanel) {
-        if (e1 <= 0.001 && e2 <= 0.001) {
+        if (filmFull || (e1 <= 0.001 && e2 <= 0.001)) {
           whyPanel.style.willChange = "";
           whyPanel.style.transform = "";
           whyPanel.style.opacity = "";
@@ -647,6 +742,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         applyMobileDeck(p, Math.max(0, coverP));
         applyHeroHold(0, 0, false, 0);
         applyWhyContentFade(0);
+        if (welcomeSplitRef) welcomeSplitRef.current = 0;
       } else if (whyCatStack && hcSection) {
         // Stage 1: scrolling down from Home Hero cascades particles into the right-side OP logo
         const fallSpan = Math.round(clamp(viewH * 0.62, 360, 560));
@@ -662,12 +758,19 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           whyMorphRef.current = r3(fallP + morphP);
         }
         applyWhyContentFade(morphP);
+        const splitP = hasWelcomeSplit
+          ? r3(clamp((y - splitStartY) / Math.max(1, splitSpan), 0, 1))
+          : 0;
+        if (welcomeSplitRef) welcomeSplitRef.current = splitP;
+        // Matches SPLIT_ZOOM_START in interactive-particles.tsx (0.563); the hero
+        // is gone a little before the video reaches its full size.
+        const splitZoomP = r3(clamp((splitP - 0.563) / 0.37, 0, 1));
 
         // Keep hero banner subtly visible in background as it is in WHY OPRL until the final video appears
         const videoAppearY = card2FlowTop - Math.round(viewH * 0.38);
         const heroHoldMax = Math.max(expandPreHold + expandAnimSpan + 260, Math.round(videoAppearY - expandPinStartY));
         const nearHold = y >= expandPinStartY - 120 && y <= expandPinStartY + heroHoldMax + 120;
-        applyHeroHold(clamp(y - expandPinStartY, 0, heroHoldMax), heroHoldMax, nearHold, morphP);
+        applyHeroHold(clamp(y - expandPinStartY, 0, heroHoldMax), heroHoldMax, nearHold, morphP, splitZoomP);
 
         const card2ViewTop = card2FlowTop - y;
         const stackStartTop = Math.min(viewH, Math.max(card2StickyTop + 160, card1StickyTop + card1H));
@@ -690,7 +793,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           const coverSpan = Math.max(220, Math.min(hcH, card2Bottom - card2StickyTop));
           coverP = r3(clamp((card2Bottom - hcViewTop) / coverSpan, 0, 1));
         }
-        applyCardStack(stackP, Math.max(0, coverP));
+        applyCardStack(stackP, Math.max(0, coverP), hasWelcomeSplit && splitP > 0.5);
       }
 
       // Browse by category inner parallax: heading and tiles settle at different
@@ -811,6 +914,10 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       updateFrame();
       lenis?.resize();
     };
+    const onWindowResize = () => {
+      if (isBarOnlyResize()) return;
+      remeasure();
+    };
 
     collect();
     updateFrame();
@@ -847,7 +954,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     const attachTimer = window.setTimeout(() => {
       listenersAttached = true;
       window.addEventListener("scroll", onNativeScroll, { passive: true });
-      window.addEventListener("resize", remeasure, { passive: true });
+      window.addEventListener("resize", onWindowResize, { passive: true });
     }, 0);
 
     return () => {
@@ -859,7 +966,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       ro?.disconnect();
       if (listenersAttached) {
         window.removeEventListener("scroll", onNativeScroll);
-        window.removeEventListener("resize", remeasure);
+        window.removeEventListener("resize", onWindowResize);
       }
       if (progressBar) progressBar.style.transform = "";
       heroHoldTargets.forEach(el => {
@@ -894,6 +1001,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         }
       });
       if (whyMorphRef) whyMorphRef.current = 0;
+      if (welcomeSplitRef) welcomeSplitRef.current = 0;
       if (whyPanel) {
         whyPanel.classList.remove("is-why-morphed");
         whyPanel.style.willChange = "";

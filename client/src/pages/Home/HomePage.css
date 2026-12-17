@@ -5571,6 +5571,9 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
     /* The hero fades while it is held, so the particles are cut off at its
        bottom edge instead of showing through it. */
     --particle-hide-above: "main > .home-hero";
+    /* ...and at Browse by category's bottom edge, so they never show below
+       it over "A clearer way to source". */
+    --particle-hide-below: "main .why-cat-stack > .home-categories-section";
   }
 }
 
@@ -5820,5 +5823,98 @@ html body main .home-film-section .video-stack-panel {
 @media (max-width: 640px) {
   html body main .after-why-video.home-film-section {
     padding: 28px 0;
+  }
+}
+
+/* Welcome split: wider than 640px the film opens inside "Welcome to OPRL"
+   (see InteractiveParticles splitVideoSrc), so the separate film section is
+   only shown on phones and with reduced motion (.is-film-fallback). */
+@media (min-width: 641px) {
+  html body main .home-film-section:not(.is-film-fallback) {
+    display: none;
+  }
+}
+
+/* Phones: the film is the 4th card of the Why OPRL deck (.video-stack-panel
+   rules above make it a sticky card). Wider screens show it in the Welcome
+   split instead, so the card is hidden there. */
+html body main .why-cat-stack>.stack-card-film-m {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  html.js-motion body main .why-cat-stack>.stack-card-film-m {
+    display: contents !important;
+  }
+
+  html.js-motion body main .why-cat-stack .stack-card-film-m .video-stack-panel {
+    position: sticky;
+    background: #071f35;
+    box-shadow: 0 20px 46px -18px rgba(4, 24, 48, .52);
+  }
+}
+
+/* Phones: Browse by category as a 2-column grid of compact cards (photo on
+   top, name and count below) instead of 8 full-width rows, so the section is
+   about half as tall. */
+@media (max-width: 640px) {
+  html body main .home-categories-section .category-mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 92px auto;
+    min-height: 0;
+    border-radius: 16px !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n)::before {
+    right: 50%;
+    top: 46px;
+    width: 96px;
+    transform: translate(50%, -50%);
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image.mosaic-image {
+    order: -1;
+    grid-row: 1;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image img.mosaic-photo {
+    padding: 10px 12px 2px !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy {
+    grid-row: 2;
+    padding: 6px 12px 12px !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) :is(.mosaic-index, .mosaic-go) {
+    display: none !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy b {
+    font-size: 13.5px !important;
+    line-height: 1.25;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy small {
+    margin-top: 3px;
+    font-size: 11.5px !important;
+  }
+}
+
+/* Phones: no backdrop blur on the home page. These surfaces are already
+   92-100% opaque, so the blur barely shows, but it is redrawn every frame
+   while they scroll or move (the categories sheet over the deck, the four
+   "A clearer way to source" circles as they split), which made scrolling
+   lag and the steps animation judder. ([class] repeats only raise the
+   priority over the earlier !important rules.) */
+@media (max-width: 640px) {
+  html body main :is(.home-categories-section, .mosaic-tile, .step-circle, .fc-card, .review-card)[class][class][class][class][class] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 }

@@ -1,9 +1,13 @@
+import { useEffect, useRef } from "react";
 import "./HexBackdrop.css";
 
 /**
  * Background for Browse by category: deep blue with glowing hexagon
- * outlines with rounded corners, some partly off the edges. Static SVG,
- * nothing animates. Wide screens and phones get their own layout.
+ * outlines with rounded corners, some partly off the edges. An orange light
+ * travels along each outline as the page scrolls (scroll position, not
+ * time: it stops when the scroll stops), each hexagon at its own speed and
+ * direction. Not with reduced motion. Wide screens and phones get their own
+ * layout.
  */
 
 /** Pointy-top hexagon outline around (cx, cy), radius r, rounded corners. */
@@ -56,11 +60,17 @@ function Layer({ hexes, box, cls }: { hexes: Hex[]; box: string; cls: string }) 
     <svg className={cls} viewBox={box} preserveAspectRatio="xMidYMid slice">
       {hexes.map((h, i) => {
         const d = hexPath(h.cx, h.cy, h.r);
+        // Each hexagon's light: its own start point, speed (laps over the
+        // section's scroll) and direction. Read by HexBackdrop's scroll code.
+        const start = (i * 23) % 100;
+        const laps = (1.2 + ((i * 0.37) % 0.9)) * (i % 2 ? -1 : 1);
         return (
-          <g key={i} opacity={h.o}>
-            {/* wide soft halo, then the bright line */}
+          <g key={i} opacity={h.o} data-start={start} data-laps={laps.toFixed(2)}>
+            {/* wide soft halo, the bright line, then the travelling light */}
             <path className="hb-halo" d={d} />
             <path className="hb-line" d={d} />
+            <path className="hb-pulse-glow" d={d} pathLength={100} />
+            <path className="hb-pulse" d={d} pathLength={100} />
           </g>
         );
       })}
@@ -69,8 +79,51 @@ function Layer({ hexes, box, cls }: { hexes: Hex[]; box: string; cls: string }) 
 }
 
 export function HexBackdrop() {
+  const ref = useRef<HTMLDivElement>(null);
+  // Scroll-driven lights: p goes 0 -> 1 while the section crosses the screen
+  // (its top at the screen bottom -> its bottom at the screen top), and each
+  // light moves round its hexagon by laps * p. Only while on screen.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const groups = Array.from(el.querySelectorAll<SVGGElement>("g[data-laps]")).map(g => ({
+      start: Number(g.dataset.start) || 0,
+      laps: Number(g.dataset.laps) || 1,
+      paths: Array.from(g.querySelectorAll<SVGPathElement>(".hb-pulse, .hb-pulse-glow")),
+    }));
+    let raf = 0;
+    let onScreen = false;
+    let lastP = -1;
+    const update = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      const p = Math.min(1, Math.max(0, (vh - r.top) / Math.max(1, vh + r.height)));
+      if (Math.abs(p - lastP) < 0.0005) return;
+      lastP = p;
+      for (const g of groups) {
+        const off = (((g.start - g.laps * p * 100) % 100) + 100) % 100;
+        for (const path of g.paths) path.style.strokeDashoffset = off.toFixed(2);
+      }
+    };
+    const onScroll = () => {
+      if (onScreen && !raf) raf = requestAnimationFrame(update);
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      if (onScreen) onScroll();
+    });
+    io.observe(el);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    update();
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
   return (
-    <div className="hex-backdrop" aria-hidden="true">
+    <div ref={ref} className="hex-backdrop" aria-hidden="true">
       <Layer hexes={WIDE} box="0 0 1600 860" cls="hb-wide" />
       <Layer hexes={MID} box="0 0 820 1160" cls="hb-mid" />
       <Layer hexes={TALL} box="0 0 400 1700" cls="hb-tall" />

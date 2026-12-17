@@ -84,3 +84,32 @@ html body main .home-categories-section.home-categories-section :is(.pill-link, 
   .hb-halo { stroke-width: 10px; filter: blur(6px); }
   .hb-line { stroke-width: 2px; }
 }
+
+/* Orange light along each hexagon (pathLength = 100): a short bright dash
+   with a wider soft glow under it. HexBackdrop.tsx moves it round the
+   outline with the scroll (stroke-dashoffset). */
+.hex-backdrop :is(.hb-pulse, .hb-pulse-glow) {
+  stroke-linecap: round;
+  stroke-dasharray: 9 91;
+  stroke-dashoffset: 100;
+}
+
+.hb-pulse {
+  stroke: #ffa24a;
+  stroke-width: 3px;
+}
+
+.hex-backdrop .hb-pulse-glow {
+  stroke: rgba(255, 130, 40, .45);
+  stroke-width: 12px;
+  stroke-dasharray: 13 87;
+}
+
+@media (max-width: 640px) {
+  .hb-pulse { stroke-width: 2.5px; }
+  .hb-pulse-glow { stroke-width: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hex-backdrop :is(.hb-pulse, .hb-pulse-glow) { display: none; }
+}
