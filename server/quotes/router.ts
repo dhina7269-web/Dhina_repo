@@ -116,7 +116,8 @@ export const quotesRouter = router({
       .select({ id: products.id, name: products.name, price: products.price, unit: products.unit, availability: products.availability, hidden: products.hidden })
       .from(products)
       .where(ilike(products.name, pat))
-      .orderBy(asc(products.position), asc(products.id))
+      // An exact name first, so a quote request's own product is never cut off by the limit.
+      .orderBy(desc(sql`lower(trim(${products.name})) = lower(${q})`), asc(products.position), asc(products.id))
       .limit(12);
   }),
 

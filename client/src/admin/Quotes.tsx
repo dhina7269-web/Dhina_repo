@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { formatInr, greetingName, lineTotal, parsePrice, quoteTotals, type QuoteLine } from "@shared/quote";
+import { quoteQuantity } from "@shared/enquiry";
 import { useUi } from "./ui";
 import { useLeaveGuard } from "./Products";
 
@@ -262,12 +263,13 @@ export function QuoteEdit({ id }: { id: string }) {
     if (!isNew || !fromEnquiry || !enquiry.data || loaded.current === `e${fromEnquiry}`) return;
     if (enquiryProduct && productMatch.isLoading) return;
     const e = enquiry.data;
+    const qty = quoteQuantity(e.message);
     const match = productMatch.data?.find(p => p.name.trim().toLowerCase() === enquiryProduct.toLowerCase()) ?? productMatch.data?.[0];
     const items: QuoteLine[] = enquiryProduct
       ? [
           match && match.name.trim().toLowerCase() === enquiryProduct.toLowerCase()
-            ? { productId: match.id, name: match.name, qty: 1, unit: match.unit || "", unitPrice: parsePrice(match.price), discountPct: 0 }
-            : { name: enquiryProduct, qty: 1, unit: "", unitPrice: 0, discountPct: 0 },
+            ? { productId: match.id, name: match.name, qty, unit: match.unit || "", unitPrice: parsePrice(match.price), discountPct: 0 }
+            : { name: enquiryProduct, qty, unit: "", unitPrice: 0, discountPct: 0 },
         ]
       : [];
     const next: Form = {
