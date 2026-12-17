@@ -184,11 +184,14 @@ export type SoffitHandle = {
 };
 
 /**
- * Starts the gradient on `canvas`, sized to the viewport. Returns null when
- * WebGL2 is not available (the caller keeps its plain fallback). With
- * `still`, one frame is drawn (and redrawn on resize) and nothing animates.
+ * Starts the gradient on `canvas`, framed to the canvas box itself (so the
+ * whole picture shows in it). The field is smooth, so the drawing buffer is
+ * capped at `maxSide` pixels and scaled up by the browser: a circle wider
+ * than the screen costs no more than a small one. Returns null when WebGL2
+ * is not available (the caller keeps its plain fallback). With `still`, one
+ * frame is drawn (and redrawn on resize) and nothing animates.
  */
-export function startSoffit(canvas: HTMLCanvasElement, still: boolean): SoffitHandle | null {
+export function startSoffit(canvas: HTMLCanvasElement, still: boolean, maxSide = 720): SoffitHandle | null {
   const gl = canvas.getContext("webgl2", {
     alpha: false,
     antialias: false,
@@ -249,8 +252,11 @@ export function startSoffit(canvas: HTMLCanvasElement, still: boolean): SoffitHa
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
-    const w = Math.max(1, Math.round(innerWidth * dpr));
-    const h = Math.max(1, Math.round(innerHeight * dpr));
+    const cw = canvas.clientWidth || 1;
+    const ch = canvas.clientHeight || 1;
+    const k = Math.min(dpr, maxSide / Math.max(cw, ch));
+    const w = Math.max(1, Math.round(cw * k));
+    const h = Math.max(1, Math.round(ch * k));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -261,10 +267,13 @@ export function startSoffit(canvas: HTMLCanvasElement, still: boolean): SoffitHa
 
   // Pointer: a quick lead chased by a slower body, so the light trails the hand.
   const mouse = { x: 0, y: 0, ax: 0, ay: 0, tx: 0, ty: 0 };
+  // Measured against the canvas box, in the same units as the shader uv.
   const aim = (e: PointerEvent) => {
     if (!CONFIG.cursor) return;
-    mouse.tx = (e.clientX / innerWidth - 0.5) * (innerWidth / innerHeight);
-    mouse.ty = 0.5 - e.clientY / innerHeight;
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    mouse.tx = (e.clientX - (r.left + r.width / 2)) / r.height;
+    mouse.ty = ((r.top + r.height / 2) - e.clientY) / r.height;
   };
 
   let clock = 0;
@@ -314,7 +323,8 @@ export function startSoffit(canvas: HTMLCanvasElement, still: boolean): SoffitHa
 
   resize();
   draw(); // one frame up front, so the circles never show a blank canvas
-  window.addEventListener("resize", onResize, { passive: true });
+  const ro = new ResizeObserver(onResize);
+  ro.observe(canvas);
   document.addEventListener("visibilitychange", onVisibility);
   if (!still) {
     window.addEventListener("pointermove", aim, { passive: true });
@@ -335,7 +345,7 @@ export function startSoffit(canvas: HTMLCanvasElement, still: boolean): SoffitHa
       active = false;
       if (raf) cancelAnimationFrame(raf);
       if (resizeQueued) cancelAnimationFrame(resizeQueued);
-      window.removeEventListener("resize", onResize);
+      ro.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", aim);
       window.removeEventListener("pointerdown", aim);

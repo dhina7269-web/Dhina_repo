@@ -18,8 +18,6 @@ const MARK_TARGETS = [
   ".featured-open .fc-dot",
 ].join(",");
 const CIRCLE_VARS = ["--sba-x", "--sba-y", "--sba-r", "--sbb-x", "--sbb-y", "--sbb-r"];
-/** Where the two circles are on screen, for cutting the gradient canvas. */
-const GL_VARS = ["--ga-x", "--ga-y", "--ga-r", "--gb-x", "--gb-y", "--gb-r"];
 
 /**
  * Two large circles in the page's blue on a light background, behind the
@@ -35,30 +33,40 @@ const GL_VARS = ["--ga-x", "--ga-y", "--ga-r", "--gb-x", "--gb-y", "--gb-r"];
  * carousel dots switch as a whole (data-sb-in).
  *
  * Inside the circles runs the animated "Soffit" light gradient
- * (soffitGradient.ts): one viewport-sized WebGL canvas, cut to the two
- * circles. Without WebGL2 the circles keep their plain blue fill.
+ * (soffitGradient.ts), one canvas per circle framed to that circle, so the
+ * whole picture shows in each. Without WebGL2 the circles keep their plain
+ * blue fill.
  */
 export function SourceBackdrop() {
   const layer = useRef<HTMLDivElement>(null);
   const circles = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const glRef = useRef<SoffitHandle | null>(null);
+  const canvasA = useRef<HTMLCanvasElement>(null);
+  const canvasB = useRef<HTMLCanvasElement>(null);
+  const glRef = useRef<SoffitHandle[]>([]);
   const reduced = usePrefersReducedMotion();
 
   // The gradient: still with reduced motion, and only animating while the
   // band with the circles is on screen (update() below switches it).
   useEffect(() => {
     const el = layer.current;
-    const cv = canvas.current;
-    if (!el || !cv) return;
-    const gl = startSoffit(cv, reduced);
-    if (!gl) return;
-    glRef.current = gl;
+    const a = canvasA.current;
+    const b = canvasB.current;
+    if (!el || !a || !b) return;
+    const ga = startSoffit(a, reduced);
+    const gb = ga && startSoffit(b, reduced);
+    if (!ga || !gb) {
+      ga?.stop();
+      return;
+    }
+    glRef.current = [ga, gb];
     el.classList.add("has-gl");
-    gl.setActive(el.style.visibility === "visible");
+    const on = el.style.visibility === "visible";
+    ga.setActive(on);
+    gb.setActive(on);
     return () => {
-      gl.stop();
-      glRef.current = null;
+      ga.stop();
+      gb.stop();
+      glRef.current = [];
       el.classList.remove("has-gl");
     };
   }, [reduced]);
@@ -77,7 +85,7 @@ export function SourceBackdrop() {
       const steps = document.querySelector(".steps-section");
       if (!top || !bottom || !steps) {
         el.style.visibility = "hidden";
-        glRef.current?.setActive(false);
+        glRef.current.forEach((g) => g.setActive(false));
         return;
       }
       const vh = window.innerHeight;
@@ -94,11 +102,11 @@ export function SourceBackdrop() {
       last = key;
       if (to <= from) {
         el.style.visibility = "hidden";
-        glRef.current?.setActive(false);
+        glRef.current.forEach((g) => g.setActive(false));
         return;
       }
       el.style.visibility = "visible";
-      glRef.current?.setActive(true);
+      glRef.current.forEach((g) => g.setActive(true));
       el.style.clipPath = `inset(${from}px 0 ${vh - to}px 0)`;
       ring.style.transform = `translate3d(0, ${stepsTop}px, 0)`;
       ring.style.setProperty("--sc-rot", `${angle}deg`);
@@ -113,11 +121,6 @@ export function SourceBackdrop() {
       });
       const [a, b] = circlesNow;
       if (!a || !b) return;
-      const cv = canvas.current;
-      if (cv) {
-        const g = [a.x, a.y, a.r, b.x, b.y, b.r];
-        GL_VARS.forEach((v, i) => cv.style.setProperty(v, `${g[i].toFixed(1)}px`));
-      }
       // Circle positions relative to each text element's own box: its
       // bounding box already includes any translate it is animating with.
       document.querySelectorAll<HTMLElement>(TEXT_TARGETS).forEach((t) => {
@@ -164,10 +167,13 @@ export function SourceBackdrop() {
 
   return (
     <div className="source-backdrop" ref={layer} aria-hidden="true">
-      <canvas className="sb-gl" ref={canvas} />
       <div className="source-backdrop-circles" ref={circles}>
-        <span className="sb-circle sb-circle-a" />
-        <span className="sb-circle sb-circle-b" />
+        <span className="sb-circle sb-circle-a">
+          <canvas className="sb-gl" ref={canvasA} />
+        </span>
+        <span className="sb-circle sb-circle-b">
+          <canvas className="sb-gl" ref={canvasB} />
+        </span>
       </div>
     </div>
   );
