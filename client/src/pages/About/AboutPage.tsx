@@ -1,9 +1,40 @@
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Factory,
+  Gauge,
+  Hammer,
+  Handshake,
+  HardHat,
+  Layers,
+  type LucideIcon,
+  Megaphone,
+  ShieldCheck,
+  Wrench,
+  Zap,
+} from "lucide-react";
 import { Link } from "wouter";
 import { PageIntro } from "@/components/PageIntro";
 import { WelcomeSection } from "@/components/WelcomeSection";
 import { meta } from "@/lib/meta";
 import "./AboutPage.css";
+
+const qualities: [string, LucideIcon][] = [
+  ["Durability", ShieldCheck],
+  ["Efficiency", Gauge],
+  ["Reliability", BadgeCheck],
+  ["Resistance", Layers],
+  ["Performance", Zap],
+];
+
+const team: [string, LucideIcon][] = [
+  ["Engineers", HardHat],
+  ["Technicians", Wrench],
+  ["Laborers", Hammer],
+  ["Marketing staff", Megaphone],
+  ["Sales staff", Handshake],
+  ["Production unit", Factory],
+];
 
 export function AboutPage() {
   meta(
@@ -38,27 +69,129 @@ export function AboutPage() {
         title="Products for laboratory work, from Chennai."
         body="Oprl Biosciences Pvt. Ltd. trades as Orange and supplies biotech kits, teaching kits, reagents and laboratory equipment."
       />
-      <section className="wrap about-lead">
-        <div className="about-lead-head">
+      <section className="wrap about-lead about-story">
+        <div className="about-head">
           <div className="eyebrow">
             <span />
             COMPANY PROFILE
           </div>
           <h2>Introduction & Profiles</h2>
         </div>
-        <div className="about-lead-body">
+        <div className="about-story-grid">
+          <div className="about-story-copy">
+            <p>
+              Orange was established in <b>2012</b> to manufacture, supply and
+              retail industrial and laboratory equipment. Every product is tested
+              for performance and reliability before it reaches the market.
+            </p>
+            <p>
+              Our team checks raw materials on arrival and inspects every
+              finished product, and we take on bulk orders with dependable
+              delivery times. The company is led by <b>Mr. Vijay</b>, who is also
+              its public face.
+            </p>
+            <Link className="button" href="/contact">
+              Contact Oprl <ArrowRight size={16} />
+            </Link>
+          </div>
+          <div className="about-pills">
+            <img src="/images/facility-office.webp" alt="Our Office" loading="lazy" />
+            <img src="/images/facility-building.webp" alt="Our Office Outside Image" loading="lazy" />
+            <img src="/images/facility-stock.webp" alt="Our Stock" loading="lazy" />
+          </div>
+        </div>
+      </section>
+      <section className="about-values">
+        <div className="wrap">
+          <div className="about-head">
+            <div className="eyebrow">
+              <span />
+              QUALITY & INFRASTRUCTURE
+            </div>
+            <h2>How we work</h2>
+          </div>
+          <ul className="about-values-band">
+            {qualities.map(([label, Icon]) => (
+              <li key={label}>
+                <Icon size={26} strokeWidth={1.8} aria-hidden="true" />
+                {label}
+              </li>
+            ))}
+          </ul>
+          <div className="about-values-card">
+            <article>
+              <h3>
+                <ShieldCheck size={22} aria-hidden="true" /> Quality Assurance
+              </h3>
+              <p>
+                We use quality raw materials and modern machinery, so our
+                equipment is precise and built to last.
+              </p>
+            </article>
+            <article>
+              <h3>
+                <BadgeCheck size={22} aria-hidden="true" /> Why Us?
+              </h3>
+              <p>
+                We follow industry norms across our whole range, so our products
+                work well and have a long service life.
+              </p>
+              <ul className="about-points">
+                <li>Real-time experience</li>
+                <li>Talented employees</li>
+                <li>Potential to meet bulk orders</li>
+                <li>Wide distribution network</li>
+                <li>Transparent business policies</li>
+                <li>Competitive prices</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section className="section wrap about-team">
+        <div className="about-head">
+          <h2>Our Team</h2>
           <p>
-            Orange was established in <b>2012</b> to manufacture, supply and
-            retail industrial and laboratory equipment. Every product is tested
-            for performance and reliability before it reaches the market.
-          </p>
-          <p>
-            Our team checks raw materials on arrival and inspects every
-            finished product, and we take on bulk orders with dependable
-            delivery times. The company is led by <b>Mr. Vijay</b>, who is also
-            its public face.
+            Our engineers, technicians and production, sales and marketing
+            staff are recruited for their skills and work in focused units,
+            so orders are made to a high standard and on time.
           </p>
         </div>
+        <ul className="about-team-grid">
+          {team.map(([label, Icon]) => (
+            <li key={label}>
+              <span className="about-avatar">
+                <Icon size={34} strokeWidth={1.6} aria-hidden="true" />
+              </span>
+              <b>{label}</b>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="wrap about-infra">
+        <article className="about-card">
+          <h3>Infrastructure & Team</h3>
+          <p>
+            Experienced sourcing agents connect us with established makers of
+            electrophoresis systems, power supplies, gel units and blotting
+            systems that meet international quality standards, at fair
+            prices and on time.
+          </p>
+        </article>
+        <article className="about-card">
+          <h3>Manufacturing Process</h3>
+          <p>
+            We manufacture <b>electrophoresis units</b> and{" "}
+            <b>power supplies</b>, <b>UV transilluminators</b>, blotting
+            apparatus, <b>teaching kits</b> (molecular biology, immunology
+            and microbiology), <b>buffers</b>, <b>reagents</b>,{" "}
+            <b>enzymes</b>, and DNA and protein markers.
+          </p>
+        </article>
+        <p className="about-note">
+          <b>Terms & Conditions:</b> No drug is sold without a valid
+          prescription.
+        </p>
       </section>
       <WelcomeSection />
       <section className="section section-soft">
@@ -77,85 +210,6 @@ export function AboutPage() {
             ))}
           </div>
         </div>
-      </section>
-      <section className="section wrap about-grid">
-        <div className="about-grid-head">
-          <div className="eyebrow">
-            <span />
-            QUALITY & INFRASTRUCTURE
-          </div>
-          <h2>How we work</h2>
-        </div>
-        <div className="about-cards">
-          <article className="about-card">
-            <h3>Our Team</h3>
-            <p>
-              Our engineers, technicians and production, sales and marketing
-              staff are recruited for their skills and work in focused units,
-              so orders are made to a high standard and on time.
-            </p>
-            <ul className="about-points">
-              <li>Engineers</li>
-              <li>Technicians</li>
-              <li>Laborers</li>
-              <li>Marketing staff</li>
-              <li>Sales staff</li>
-              <li>Production unit</li>
-            </ul>
-          </article>
-          <article className="about-card">
-            <h3>Quality Assurance</h3>
-            <p>
-              We use quality raw materials and modern machinery, so our
-              equipment is precise and built to last.
-            </p>
-            <ul className="about-points">
-              <li>Durability</li>
-              <li>Efficiency</li>
-              <li>Reliability</li>
-              <li>Resistance</li>
-              <li>Performance</li>
-            </ul>
-          </article>
-          <article className="about-card">
-            <h3>Why Us?</h3>
-            <p>
-              We follow industry norms across our whole range, so our products
-              work well and have a long service life.
-            </p>
-            <ul className="about-points">
-              <li>Real-time experience</li>
-              <li>Talented employees</li>
-              <li>Potential to meet bulk orders</li>
-              <li>Wide distribution network</li>
-              <li>Transparent business policies</li>
-              <li>Competitive prices</li>
-            </ul>
-          </article>
-          <article className="about-card about-card-wide">
-            <h3>Infrastructure & Team</h3>
-            <p>
-              Experienced sourcing agents connect us with established makers of
-              electrophoresis systems, power supplies, gel units and blotting
-              systems that meet international quality standards, at fair
-              prices and on time.
-            </p>
-          </article>
-          <article className="about-card about-card-wide">
-            <h3>Manufacturing Process</h3>
-            <p>
-              We manufacture <b>electrophoresis units</b> and{" "}
-              <b>power supplies</b>, <b>UV transilluminators</b>, blotting
-              apparatus, <b>teaching kits</b> (molecular biology, immunology
-              and microbiology), <b>buffers</b>, <b>reagents</b>,{" "}
-              <b>enzymes</b>, and DNA and protein markers.
-            </p>
-          </article>
-        </div>
-        <p className="about-note">
-          <b>Terms & Conditions:</b> No drug is sold without a valid
-          prescription.
-        </p>
       </section>
       <section className="section cta-band">
         <div className="wrap cta-content">
