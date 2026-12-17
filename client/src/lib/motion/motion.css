@@ -1297,3 +1297,11 @@ html body .why-section {
     animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
   }
 }
+/* Phones: a step that is reached just brightens (the opacity transition
+   above). No springy scale pop: on a small screen, with a finger moving
+   the page, the overshoot read as the circles shaking. */
+@media (max-width: 640px) {
+  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached .step-circle.step-circle {
+    animation: none !important;
+  }
+}

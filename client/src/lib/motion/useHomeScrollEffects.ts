@@ -161,6 +161,7 @@ export function useHomeScrollEffects(
     let lastHeroP = -1;
     let lastHcP = -1;
     let lastSplitP = -1;
+    let lastSettled = false;
     let lastCopyOp = -1;
     let lastStepP = -1;
 
@@ -656,10 +657,17 @@ export function useHomeScrollEffects(
         // Hold circles unified in [0..0.12], then ease cleanly out along grid diagonals
         const u = clamp((splitP - 0.12) / 0.88, 0, 1);
         const t = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-        const active = u > 0 && splitP < 1;
-        const settled = splitP >= 0.99;
-
-        document.documentElement.classList.toggle("has-steps-settled", settled);
+        // Phones keep the circles on their own layers for the whole pin:
+        // switching will-change on and off re-rasterises them, which shows
+        // as a jump in sharpness while they move.
+        const active = isPhone || (u > 0 && splitP < 1);
+        // With a little give, so a finger resting near the end does not
+        // flip the settled look (shadows, captions) on and off.
+        const settled = lastSettled ? splitP >= 0.95 : splitP >= 0.99;
+        if (settled !== lastSettled) {
+          lastSettled = settled;
+          document.documentElement.classList.toggle("has-steps-settled", settled);
+        }
 
         const copyOp = r3(clamp((u - 0.18) / 0.42, 0, 1));
         if (Math.abs(copyOp - lastCopyOp) > 0.015 || copyOp === 0 || copyOp === 1) {
@@ -673,7 +681,7 @@ export function useHomeScrollEffects(
         for (let k = 0; k < stepCircles.length; k++) {
           const circle = stepCircles[k];
           if (splitP >= 0.999) {
-            circle.style.willChange = "";
+            circle.style.willChange = isPhone ? "transform" : "";
             circle.style.transform = "";
           } else {
             const off = stepOffsets[k] || { dx: 0, dy: 0 };
@@ -693,7 +701,11 @@ export function useHomeScrollEffects(
         }
         const thresholds = [0.04, 0.33, 0.62, 0.90];
         stepNodes.forEach((node, idx) => {
-          node.classList.toggle("is-step-reached", lineP >= thresholds[idx]);
+          // Reached at the threshold, un-reached only a bit below it, so
+          // small scroll movements there do not replay the step's pop.
+          const was = node.classList.contains("is-step-reached");
+          const reached = was ? lineP >= thresholds[idx] - 0.05 : lineP >= thresholds[idx];
+          if (reached !== was) node.classList.toggle("is-step-reached", reached);
         });
       }
     };
