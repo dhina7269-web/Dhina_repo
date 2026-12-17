@@ -1101,6 +1101,10 @@ main:has(.catalog-layout) {
   isolation: isolate; /* the picture layer sits above the page background */
   --cat-bg: #b6cdcf;
   --cat-img-w: calc(100vh * 736 / 922);
+  --cat-paint:
+    linear-gradient(90deg, var(--cat-bg) 0, var(--cat-bg) calc(100vw - var(--cat-img-w)), rgba(182, 205, 207, 0) calc(100vw - var(--cat-img-w) * .62)),
+    url("/images/products-capsule-bg.jpg") right top / auto 100vh no-repeat,
+    var(--cat-bg);
 }
 main:has(.catalog-layout)::before {
   content: "";
@@ -1108,10 +1112,7 @@ main:has(.catalog-layout)::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    linear-gradient(90deg, var(--cat-bg) 0, var(--cat-bg) calc(100% - var(--cat-img-w)), rgba(182, 205, 207, 0) calc(100% - var(--cat-img-w) * .62)),
-    url("/images/products-capsule-bg.jpg") right top / auto 100% no-repeat,
-    var(--cat-bg);
+  background: var(--cat-paint);
 }
 .catalog-toolbar::before,
 .catalog-layout > .featured-cats-grid::before {
@@ -1122,4 +1123,17 @@ html body main:has(.catalog-layout) .catalog-layout .product-card {
 }
 @media (max-width: 640px) {
   .catalog-search::before { box-shadow: 0 18px 22px -6px var(--cat-bg); }
+}
+/* Mouse screens: the strips behind the pinned rows show the very same
+   picture, fixed to the screen like the layer behind, so they line up with
+   it exactly. They still cover the cards scrolling under, but no longer
+   hide the capsule. (Touch browsers such as iPad Safari ignore fixed
+   backgrounds, so they keep the plain colour.) */
+@media (hover: hover) and (pointer: fine) {
+  main:has(.catalog-layout) .catalog-toolbar::before,
+  main:has(.catalog-layout) .catalog-layout > .featured-cats-grid::before {
+    background: var(--cat-paint);
+    background-attachment: fixed;
+    box-shadow: none;
+  }
 }
