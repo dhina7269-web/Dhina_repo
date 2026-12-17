@@ -216,7 +216,9 @@ html.js-motion .header.header.is-compact .nav {
   transform: scale(1);
 }
 
-html.js-motion .hc-slide.is-active .hc-slide-img {
+/* The slide fading out keeps the same zoom (same animation name, so it carries
+   on and holds at its end) instead of snapping back to 100% mid-fade. */
+html.js-motion .hc-slide:is(.is-active, .is-leaving) .hc-slide-img {
   animation: m-hero-zoom var(--dur-hero) linear forwards;
 }
 
@@ -827,7 +829,7 @@ html.js-motion img.m-img-ready {
     transform: none !important;
   }
 
-  html.js-motion .hc-slide.is-active .hc-slide-img,
+  html.js-motion .hc-slide:is(.is-active, .is-leaving) .hc-slide-img,
   html.js-motion .home-hero h1.is-sweeping::after,
   html.js-motion .header .nav>a.button[href*="contact"]::before,
   html.js-motion .cta-band .cta-content a.button-light::before,
@@ -997,8 +999,9 @@ html.js-motion body .hc-controls.hc-controls {
   background: rgba(8, 24, 44, .55) !important;
 }
 
-/* The hero photo zoom is a GPU move; keep it on its own layer. */
-html.js-motion .hc-slide.is-active .hc-slide-img {
+/* The hero photo zoom is a GPU move; keep it on its own layer, and keep the
+   next photo on one too so it is ready before it fades in. */
+html.js-motion .hc-slide:is(.is-active, .is-leaving, .is-next) .hc-slide-img {
   will-change: transform;
   backface-visibility: hidden;
 }

@@ -38,7 +38,14 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
   // Only load a slide's photo once it is shown or next up.
   const [loaded, setLoaded] = useState<Set<number>>(() => new Set([0, 1 % n]));
 
-  const go = (k: number) => setIndex(((k % n) + n) % n);
+  // The slide fading out, so it can keep its zoom while it fades.
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const go = (k: number) => {
+    const target = ((k % n) + n) % n;
+    if (target === index) return;
+    setLeaving(index);
+    setIndex(target);
+  };
 
   useEffect(() => {
     setLoaded(prev => {
@@ -90,7 +97,7 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
         {slides.map((s, k) => (
           <div
             key={k}
-            className={`hc-slide hc-${s.tone}${s.image ? "" : " hc-placeholder"}${k === index ? " is-active" : ""}`}
+            className={`hc-slide hc-${s.tone}${s.image ? "" : " hc-placeholder"}${k === index ? " is-active" : k === leaving ? " is-leaving" : k === (index + 1) % n ? " is-next" : ""}`}
           >
             {s.image && loaded.has(k) && (
               <img
@@ -99,6 +106,8 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
                 alt=""
                 decoding="async"
                 loading={k <= 1 ? "eager" : "lazy"}
+                // Decode as soon as it arrives, not on the first frame of its fade-in.
+                onLoad={e => void e.currentTarget.decode?.().catch(() => {})}
                 style={{
                   objectPosition: s.position || "50% 50%",
                   transformOrigin: s.position || "50% 50%",
