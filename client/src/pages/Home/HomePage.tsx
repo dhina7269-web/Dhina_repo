@@ -17,8 +17,6 @@ import { Words } from "@/components/Words";
 import { InteractiveParticles } from "../../../../components/ui/interactive-particles";
 import { DotField, MoleculeField } from "@/lib/dotField";
 import { meta } from "@/lib/meta";
-import { CountUpValue } from "@/lib/motion/CountUpValue";
-import { MOTION } from "@/lib/motion/tokens";
 import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
 import { usePlayInView } from "@/lib/motion/usePlayInView";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
@@ -26,7 +24,7 @@ import { facts } from "@/lib/site";
 import { FeaturedGallery } from "@/pages/Home/sections/FeaturedGallery";
 import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
 import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
-import { ReviewSlider } from "@/pages/Home/sections/ReviewSlider";
+import { HomeReviews } from "@/pages/Home/sections/HomeReviews";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
 import { SourceBackdrop } from "@/pages/Home/sections/SourceBackdrop";
 import "./HomePage.css";
@@ -405,32 +403,7 @@ export function HomePage() {
             </div>
           </div>
         </section>
-        <section className="section wrap open-section review-callout review-open">
-          <div className="callout-head">
-            <div>
-              <div className="rating-big" aria-label="4.9 out of 5">
-                <CountUpValue
-                  target={4.9}
-                  decimals={1}
-                  duration={MOTION.reviewCountDuration}
-                  ariaLabel="4.9"
-                  onComplete={() => setStarsReady(true)}
-                />
-                <small aria-hidden="true">/5</small>
-              </div>
-              <div className="eyebrow">
-                <span />
-                CUSTOMER FEEDBACK
-              </div>
-              <h2>Rated 4.9 out of 5</h2>
-              <p>Ratings from our IndiaMART listing · 40 users</p>
-            </div>
-            <Link className="button button-outline" href="/reviews">
-              Read the reviews <ArrowRight size={16} />
-            </Link>
-          </div>
-          <ReviewSlider starsReady={starsReady} />
-        </section>
+        <HomeReviews starsReady={starsReady} onCounted={() => setStarsReady(true)} />
         <section className="cta-band">
           <div className="wrap cta-content home-cta-card">
             <div>

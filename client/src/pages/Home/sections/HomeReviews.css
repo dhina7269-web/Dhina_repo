@@ -1,0 +1,148 @@
+/* Home: customer ratings. Summary across the top, then two rows of small
+   rating cards drifting edge to edge in opposite directions. Sits on the home blue. */
+.home-reviews {
+  --hr-ink: #0b2a4a;
+  --hr-muted: #5b6f86;
+  --hr-orange: #f08a24;
+  position: relative;
+  padding-block: clamp(56px, 8vw, 104px);
+  color: #fff;
+  overflow: hidden;
+}
+.home-reviews::before {
+  /* soft light behind the cards so the wall reads as one surface */
+  content: "";
+  position: absolute;
+  inset: 40% -10% -10% -10%;
+  background: radial-gradient(closest-side, rgba(120, 190, 255, .18), transparent 70%);
+  pointer-events: none;
+}
+
+.hr-top {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px clamp(32px, 5vw, 72px);
+  margin-bottom: clamp(32px, 4vw, 48px);
+}
+.hr-intro { flex: 1 1 460px; min-width: 0; }
+.hr-score-line { display: flex; align-items: center; gap: clamp(18px, 2.5vw, 32px); margin-top: 14px; }
+.hr-side { flex: 0 1 460px; display: grid; gap: 16px; justify-items: end; }
+
+/* ---------- summary ---------- */
+.home-reviews .eyebrow { color: #cfe6ff; }
+.hr-score { flex: 0 0 auto; display: flex; align-items: baseline; gap: 6px; line-height: 1; }
+.hr-score-num { font-size: clamp(72px, 9vw, 112px); font-weight: 800; letter-spacing: -.045em; }
+.hr-score-of { font-size: clamp(26px, 3vw, 36px); font-weight: 700; color: rgba(255, 255, 255, .65); }
+
+.hr-stars { display: inline-flex; gap: 2px; color: rgba(11, 42, 74, .18); }
+.hr-stars svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+.hr-stars svg.is-on { color: var(--hr-orange); }
+.hr-intro .hr-stars-animate { gap: 4px; color: rgba(255, 255, 255, .22); }
+.hr-intro .hr-stars-animate svg { width: 20px; height: 20px; }
+/* The big stars light up one by one once the score has counted up. */
+.hr-stars-animate svg.is-on { color: rgba(255, 255, 255, .22); transform: scale(.6); transition: color .3s ease, transform .45s cubic-bezier(.34, 1.56, .64, 1); transition-delay: calc(var(--i) * 90ms); }
+.is-stars-ready .hr-stars-animate svg.is-on { color: var(--hr-orange); transform: none; }
+
+.hr-intro h2 { margin: 8px 0 6px; color: #fff; font-size: clamp(26px, 2.6vw, 36px); line-height: 1.15; letter-spacing: -.02em; }
+.hr-sub { margin: 0; color: rgba(255, 255, 255, .78); }
+
+.hr-stats { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.hr-stats > div {
+  padding: 14px 14px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16);
+}
+.hr-stats dt { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.hr-stats dd { margin: 4px 0 0; font-size: 12.5px; line-height: 1.3; color: rgba(255, 255, 255, .72); }
+
+.home-reviews .hr-all { color: #fff; background: transparent; border-color: rgba(255, 255, 255, .7); }
+.home-reviews .hr-all:hover { color: var(--hr-ink); background: #fff; border-color: #fff; }
+
+/* ---------- wall of cards ---------- */
+.hr-wall {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.hr-row { overflow: hidden; }
+.hr-track, .hr-copy { display: flex; gap: 14px; width: max-content; }
+.hr-copy { padding-left: 0; }
+.hr-track { animation: hr-drift var(--hr-dur, 120s) linear infinite; }
+.hr-row-reverse .hr-track { animation-direction: reverse; }
+.hr-wall:hover .hr-track, .hr-wall:focus-within .hr-track { animation-play-state: paused; }
+@keyframes hr-drift {
+  from { transform: translate3d(0, 0, 0); }
+  /* one copy's width plus the gap between the copies */
+  to { transform: translate3d(calc(-50% - 7px), 0, 0); }
+}
+
+.hr-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 236px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  color: var(--hr-ink);
+  background: #f5f9fd;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 12px 30px -18px rgba(3, 20, 40, .55);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.hr-card:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 18px 36px -18px rgba(3, 20, 40, .6); }
+
+.hr-card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hr-avatar {
+  flex: 0 0 auto;
+  display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 50%;
+  color: #fff; font-size: 13.5px; font-weight: 700;
+}
+.hr-who { display: grid; min-width: 0; }
+.hr-name { font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-place { display: flex; align-items: center; gap: 4px; color: var(--hr-muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hr-place svg { flex: 0 0 auto; width: 12px; height: 12px; }
+
+.hr-rating { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hr-rating time { color: var(--hr-muted); font-size: 11px; }
+
+.hr-quote { position: relative; margin: 0; padding-left: 20px; font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+.hr-quote svg { position: absolute; left: 0; top: 2px; width: 15px; height: 15px; color: var(--hr-orange); }
+
+.hr-product { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 6px 9px; border-radius: 9px; background: #e6eff8; font-size: 12px; line-height: 1.35; }
+.hr-product svg { flex: 0 0 auto; width: 15px; height: 15px; margin-top: 1px; color: #1f6fb2; }
+.hr-product b { font-weight: 700; }
+
+.hr-liked { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.hr-liked li {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px 2px 5px; border-radius: 999px;
+  color: #17663a; background: #e3f4ea; font-size: 11px; font-weight: 600;
+}
+.hr-liked svg { width: 13px; height: 13px; }
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 960px) {
+  .hr-side { flex-basis: 100%; justify-items: start; }
+}
+@media (max-width: 520px) {
+  .hr-score-line { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .hr-stats dt { font-size: 22px; }
+  .hr-stats > div { padding: 12px 10px 10px; }
+  .hr-card { width: 216px; }
+}
+
+/* No drifting for visitors who ask for less motion: the rows scroll by hand. */
+@media (prefers-reduced-motion: reduce) {
+  .hr-track { animation: none; }
+  .hr-row { overflow-x: auto; scrollbar-width: thin; }
+  .hr-copy { display: none; }
+  .hr-stars-animate svg.is-on { transition: none; }
+}
