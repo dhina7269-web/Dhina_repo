@@ -544,33 +544,15 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       }
     };
 
+    // Browse by category has no parallax: heading and tiles move with the
+    // sheet. This only clears any transform left from an earlier render.
     const applyCategories = (p: number) => {
       if (!hcHead || !hcBody || Math.abs(p - lastHcP) <= 0.003) return;
       lastHcP = p;
-      const active = p > 0 && p < 1;
-      const e = 1 - Math.pow(1 - p, 2.2);
-
-      // Disable parallax on mobile
-      if (isPhone) {
-        hcHead.style.willChange = "";
-        hcBody.style.willChange = "";
-        hcHead.style.transform = "";
-        hcBody.style.transform = "";
-        return;
-      }
-
-      hcHead.style.willChange = active ? "transform" : "";
-      hcBody.style.willChange = active ? "transform" : "";
-
-      if (p >= 0.999) {
-        hcHead.style.transform = "";
-        hcBody.style.transform = "";
-      } else {
-        const headDy = r1((1 - e) * 18);
-        const bodyDy = r1((1 - e) * 54);
-        hcHead.style.transform = `translate3d(0, ${headDy}px, 0)`;
-        hcBody.style.transform = `translate3d(0, ${bodyDy}px, 0)`;
-      }
+      hcHead.style.willChange = "";
+      hcBody.style.willChange = "";
+      hcHead.style.transform = "";
+      hcBody.style.transform = "";
     };
 
     const applySteps = (splitP: number, lineP: number) => {
