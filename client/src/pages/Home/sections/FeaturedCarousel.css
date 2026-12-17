@@ -414,3 +414,52 @@ html body main .featured-open > .section-head .eyebrow {
   .fc-visual img,
   .fc-dot { transition: none; }
 }
+
+/* Navy cards. The photo panel stays light (the product shots are cut out
+   on white and blend with multiply); text, specs and buttons go light. */
+html body main .fc .fc-card,
+html body main .featured-open .fc .fc-card {
+  background: linear-gradient(180deg, #0f2d57 0%, #0a1f3f 100%);
+  border-color: rgba(120, 170, 230, .22);
+  color: #e8f1fb;
+  box-shadow: 0 22px 44px -24px rgba(3, 14, 32, .75);
+}
+html body main .fc .fc-card[data-pos="0"],
+html body main .featured-open .fc .fc-card[data-pos="0"] {
+  background: linear-gradient(180deg, #123566 0%, #0b2347 100%);
+  border-color: rgba(140, 190, 245, .3);
+  box-shadow: 0 34px 64px -28px rgba(3, 14, 32, .85);
+}
+@media (hover: hover) {
+  html body main .fc .fc-card:not(.is-active):hover {
+    background: linear-gradient(180deg, #123566 0%, #0b2347 100%);
+  }
+}
+html body main .fc .fc-card .fc-name { color: #fff; }
+html body main .fc .fc-card.is-active .fc-name:hover { color: #8cc8ff; }
+html body main .fc .fc-card .fc-brand {
+  border-color: rgba(160, 205, 255, .35);
+  color: #bfe0ff;
+}
+html body main .fc .fc-card .fc-sku { color: #93abc6; }
+html body main .fc .fc-card .fc-spec {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(160, 205, 255, .14);
+}
+html body main .fc .fc-card .fc-spec small { color: #93abc6; }
+html body main .fc .fc-card .fc-spec b { color: #fff; }
+html body main .fc .fc-card .fc-price { color: #fff; }
+html body main .fc .fc-card.is-active .fc-details {
+  border-color: rgba(200, 225, 255, .45);
+  background: transparent;
+  color: #fff;
+}
+@media (hover: hover) {
+  html body main .fc .fc-card.is-active .fc-details:hover {
+    border-color: #fff;
+    background: rgba(255, 255, 255, .1);
+  }
+}
+html body main .fc .fc-card .fc-quote {
+  box-shadow: 0 10px 22px -10px rgba(217, 107, 39, .8);
+}
