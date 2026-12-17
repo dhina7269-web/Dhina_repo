@@ -7,7 +7,8 @@ import { clientIp, requireStaff } from "../auth/session";
 import { enquiriesCsv } from "./csv";
 import { allowedExtension, cleanFileName, filePath, MAX_FILE_BYTES, newFileKey } from "./files";
 import { mailConfigured, sendEnquiryAlert, sendEnquiryConfirmation } from "./notify";
-import { enquiryRef, quoteMessage } from "@shared/enquiry";
+import { enquiryRef, quoteMessage, type QuoteItem } from "@shared/enquiry";
+import { publicStatus, statusToken, tokenId } from "./status";
 import { sendEnquirySmsAlert } from "../sms/alerts";
 import { exportEnquiries, getEnquiry, insertEnquiry } from "./store";
 
@@ -27,13 +28,28 @@ const formSchema = z.object({
   email: text(320).toLowerCase().email(),
   message: text(5000),
   product: text(300).optional(),
-  // From the product quote panel: how many, and the product's catalogue number.
-  quantity: text(60).optional(),
-  sku: text(120).optional(),
+  // From the quote panel: JSON list of { name, quantity, sku? }.
+  items: z.string().max(20_000).optional(),
   position: text(200).optional(),
   pageUrl: text(500).optional(),
   website: z.string().optional(), // honeypot: real visitors never fill this
-}).refine(f => f.message.length > 0 || Boolean(f.product && f.quantity), { path: ["message"] });
+});
+
+const itemsSchema = z
+  .array(z.object({ name: text(300).min(1), quantity: text(60).min(1), sku: text(120).optional() }))
+  .min(1)
+  .max(25);
+
+/** The quote panel's product list, or null when absent or malformed. */
+function parseItems(raw: string | undefined): QuoteItem[] | null {
+  if (!raw) return null;
+  try {
+    const r = itemsSchema.safeParse(JSON.parse(raw));
+    return r.success ? r.data : null;
+  } catch {
+    return null;
+  }
+}
 
 const FAIL = { ok: false, message: "Your message could not be sent. Please check the form and try again." };
 
@@ -63,6 +79,11 @@ enquiryRoutes.post(
       return;
     }
     const f = parsed.data;
+    const items = f.form === "enquiry" ? parseItems(f.items) : null;
+    if ((f.items && !items) || (!items && !f.message)) {
+      res.status(400).json(FAIL);
+      return;
+    }
     const ip = clientIp(req);
     submitLimit.fail(ip);
     // Bots that fill the hidden field get a normal-looking reply and nothing is stored.
@@ -89,16 +110,13 @@ enquiryRoutes.post(
 
     try {
       const saved = await insertEnquiry({
-        kind: f.form === "job" ? "job" : f.product ? "quote" : "contact",
+        kind: f.form === "job" ? "job" : items || f.product ? "quote" : "contact",
         name: f.name,
         email: f.email,
         phone: f.phone,
-        product: f.form === "enquiry" ? f.product || null : null,
+        product: f.form === "enquiry" ? items?.[0]?.name || f.product || null : null,
         position: f.form === "job" ? f.position || null : null,
-        message:
-          f.form === "enquiry" && f.product && (f.quantity || f.sku)
-            ? quoteMessage({ quantity: f.quantity, sku: f.sku, notes: f.message })
-            : f.message,
+        message: items ? quoteMessage(items, f.message) : f.message,
         fileKey: fileKey ?? null,
         fileName: file && fileKey ? cleanFileName(file.originalname) : null,
         fileType: file && fileKey ? file.mimetype.slice(0, 120) : null,
@@ -110,6 +128,7 @@ enquiryRoutes.post(
       res.json({
         ok: true,
         reference: enquiryRef(saved.id, saved.createdAt),
+        status: saved.kind === "job" ? undefined : `/request/${statusToken(saved.id)}`,
         confirmation: saved.kind !== "job" && Boolean(saved.email) && mailConfigured(),
       });
       void sendEnquiryAlert(saved);
@@ -122,6 +141,28 @@ enquiryRoutes.post(
     }
   }
 );
+
+/** 60 status checks per IP per 10 minutes. */
+const statusLimit = createLimiter(60, 10 * 60_000);
+
+/** A visitor's own request, from the private link in their confirmation. */
+enquiryRoutes.get("/api/request-status/:token", async (req: Request, res: Response) => {
+  const ip = clientIp(req);
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Robots-Tag", "noindex");
+  if (statusLimit.blockedFor(ip) > 0) {
+    res.status(429).json({ ok: false });
+    return;
+  }
+  statusLimit.fail(ip);
+  const id = tokenId(String(req.params.token));
+  const status = id ? await publicStatus(id).catch(() => null) : null;
+  if (!status) {
+    res.status(404).json({ ok: false });
+    return;
+  }
+  res.json({ ok: true, ...status });
+});
 
 enquiryRoutes.get("/api/admin/enquiries/:id/file", requireStaff, async (req: Request, res: Response) => {
   const e = await getEnquiry(Number(req.params.id));

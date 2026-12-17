@@ -9,6 +9,7 @@ import { PhotosPage } from "@/pages/Photos/PhotosPage";
 import { ProductDetail } from "@/pages/ProductDetail/ProductDetail";
 import { CategoryRoute } from "@/pages/Products/CategoryRoute";
 import { ProductsPage } from "@/pages/Products/ProductsPage";
+import { RequestStatusPage } from "@/pages/RequestStatus/RequestStatusPage";
 import { ReviewsPage } from "@/pages/Reviews/ReviewsPage";
 import { SiteMap } from "@/pages/SiteMap/SiteMap";
 import { LegacyRedirect } from "@/routes/LegacyRedirect";
@@ -30,6 +31,9 @@ export default function Home() {
         <Route path="/reviews" component={ReviewsPage} />
         <Route path="/careers" component={CareersPage} />
         <Route path="/contact" component={ContactPage} />
+        <Route path="/request/:token">
+          {p => <RequestStatusPage token={p.token} />}
+        </Route>
         <Route path="/site-map" component={SiteMap} />
         <Route path="/privacy-policy">
           <LegalPage />

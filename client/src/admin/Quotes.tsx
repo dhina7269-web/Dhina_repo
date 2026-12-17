@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { formatInr, greetingName, lineTotal, parsePrice, quoteTotals, type QuoteLine } from "@shared/quote";
-import { quoteQuantity } from "@shared/enquiry";
+import { quantityNumber, quoteItems } from "@shared/enquiry";
 import { useUi } from "./ui";
 import { useLeaveGuard } from "./Products";
 
@@ -233,7 +233,12 @@ export function QuoteEdit({ id }: { id: string }) {
   const quote = trpc.quotes.get.useQuery({ id: dbId }, { enabled: dbId > 0, retry: false });
   const enquiry = trpc.enquiries.get.useQuery({ id: fromEnquiry }, { enabled: isNew && fromEnquiry > 0, retry: false });
   const enquiryProduct = enquiry.data?.product?.trim() || "";
-  const productMatch = trpc.quotes.productSearch.useQuery({ q: enquiryProduct }, { enabled: isNew && enquiryProduct.length >= 2 });
+  // A request from the quote panel lists its products and quantities; older ones name one product.
+  const requested = useMemo(() => {
+    const listed = quoteItems(enquiry.data?.message);
+    return listed.length ? listed.map(it => ({ name: it.name, qty: quantityNumber(it.quantity) })) : enquiryProduct ? [{ name: enquiryProduct, qty: 1 }] : [];
+  }, [enquiry.data?.message, enquiryProduct]);
+  const productMatch = trpc.quotes.productsByName.useQuery({ names: requested.map(r => r.name) }, { enabled: isNew && requested.length > 0 });
 
   const [form, setForm] = useState<Form>(emptyForm);
   const [baseline, setBaseline] = useState(() => JSON.stringify(emptyForm()));
@@ -261,17 +266,14 @@ export function QuoteEdit({ id }: { id: string }) {
   }, [isNew, quote.data]);
   useEffect(() => {
     if (!isNew || !fromEnquiry || !enquiry.data || loaded.current === `e${fromEnquiry}`) return;
-    if (enquiryProduct && productMatch.isLoading) return;
+    if (requested.length && productMatch.isLoading) return;
     const e = enquiry.data;
-    const qty = quoteQuantity(e.message);
-    const match = productMatch.data?.find(p => p.name.trim().toLowerCase() === enquiryProduct.toLowerCase()) ?? productMatch.data?.[0];
-    const items: QuoteLine[] = enquiryProduct
-      ? [
-          match && match.name.trim().toLowerCase() === enquiryProduct.toLowerCase()
-            ? { productId: match.id, name: match.name, qty, unit: match.unit || "", unitPrice: parsePrice(match.price), discountPct: 0 }
-            : { name: enquiryProduct, qty, unit: "", unitPrice: 0, discountPct: 0 },
-        ]
-      : [];
+    const items: QuoteLine[] = requested.map(({ name, qty }) => {
+      const match = productMatch.data?.find(p => p.name.trim().toLowerCase() === name.trim().toLowerCase());
+      return match
+        ? { productId: match.id, name: match.name, qty, unit: match.unit || "", unitPrice: parsePrice(match.price), discountPct: 0 }
+        : { name, qty, unit: "", unitPrice: 0, discountPct: 0 };
+    });
     const next: Form = {
       ...emptyForm(),
       enquiryId: e.id,
@@ -284,7 +286,7 @@ export function QuoteEdit({ id }: { id: string }) {
     loaded.current = `e${fromEnquiry}`;
     setForm(next);
     setBaseline(JSON.stringify(emptyForm()));
-  }, [isNew, fromEnquiry, enquiry.data, enquiryProduct, productMatch.isLoading, productMatch.data]);
+  }, [isNew, fromEnquiry, enquiry.data, requested, productMatch.isLoading, productMatch.data]);
 
   const editable = isNew || quote.data?.status === "draft";
   const dirty = editable && JSON.stringify(form) !== baseline;

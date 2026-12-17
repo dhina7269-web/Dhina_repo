@@ -3,6 +3,7 @@ import { ArrowRight, Menu, Search, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useHeaderScroll } from "@/lib/motion/useHeaderScroll";
 import { navItems, extraNavItems } from "@/lib/site";
+import { useQuoteList } from "@/lib/quoteList";
 import "./Header.css";
 
 export function Header() {
@@ -10,6 +11,14 @@ export function Header() {
     [searchOpen, setSearchOpen] = useState(false),
     [q, setQ] = useState("");
   const headerRef = useRef<HTMLElement>(null);
+  // Products in the visitor's quote list; the button then opens the list.
+  const quoteCount = useQuoteList().length;
+  const countBadge =
+    quoteCount > 0 ? (
+      <span className="quote-count" aria-label={`${quoteCount} in your quote list`}>
+        {quoteCount}
+      </span>
+    ) : null;
   const mobileInputRef = useRef<HTMLInputElement>(null);
   const [location, go] = useLocation();
   const { scrolled, compact, hidden } = useHeaderScroll(headerRef, open || searchOpen);
@@ -103,12 +112,13 @@ export function Header() {
                 href="/contact#enquiry"
                 onClick={() => setOpen(false)}
               >
-                Request quote <ArrowRight size={15} />
+                Request quote {countBadge || <ArrowRight size={15} />}
               </Link>
             </div>
           </nav>
           <Link className="button" href="/contact#enquiry">
             Request quote
+            {countBadge}
           </Link>
           <div className="mobile-header-actions">
             <button
