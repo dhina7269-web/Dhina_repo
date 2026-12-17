@@ -1,12 +1,57 @@
+import { useEffect, useRef } from "react";
 import { MapPin, MessageCircle, Phone } from "lucide-react";
 import { Link } from "wouter";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { WORD_H, WORDMARK_GLYPHS } from "@/lib/oprlWordmark";
 import "./Footer.css";
 
+/* Looping blue-field video behind the footer. It loads only when the footer
+   comes near the screen, uses the smaller file on phones and stays a still
+   image for people who prefer reduced motion. */
+function FooterVideo() {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          if (!video.src) {
+            video.src = window.matchMedia("(max-width: 640px)").matches
+              ? "/videos/blue-field-mobile.mp4"
+              : "/videos/blue-field.mp4";
+          }
+          video.play().catch(() => {});
+        } else if (video.src) {
+          video.pause();
+        }
+      },
+      { rootMargin: "300px 0px" },
+    );
+    io.observe(video);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <video
+      ref={ref}
+      className="footer-video"
+      poster="/images/blue-field-poster.jpg"
+      muted
+      loop
+      playsInline
+      preload="none"
+      aria-hidden="true"
+      tabIndex={-1}
+    />
+  );
+}
+
 export function Footer() {
   return (
     <footer className="footer">
+      <FooterVideo />
+      <div className="footer-video-shade" aria-hidden="true" />
       <div className="wrap footer-grid">
         <div className="footer-about">
           <Link className="footer-brand" href="/">
