@@ -71,3 +71,14 @@ html body main .home-categories-section { position: relative; isolation: isolate
 
 @media (max-width: 1100px) { .tile-glow { --tg-col: 92px; } }
 @media (max-width: 640px) { .tile-glow { --tg-col: 64px; } }
+
+/* Browse by category fills the screen: at least one full screen tall, with
+   its content centred in it. */
+html body main .why-cat-stack > .home-categories-section.home-categories-section,
+html body main .home-categories-section {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+}
