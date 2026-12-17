@@ -5918,3 +5918,8 @@ html body main .why-cat-stack>.stack-card-film-m {
     backdrop-filter: none !important;
   }
 }
+
+/* Phones: the video badge up to a readable size. */
+@media (max-width: 640px) {
+  html body main .video-badge { font-size: 11px; }
+}

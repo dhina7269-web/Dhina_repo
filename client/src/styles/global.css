@@ -1516,3 +1516,10 @@ html:has(main .home-hero) body .results-count span { color: #9ee3ff; }
 html:has(main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) h2 { color: #fff !important; }
 html:has(main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow { color: #c8f0ff; }
 html:has(main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow span { background: #7dd3fc; }
+
+/* Phones: footer links get a full finger-sized row (about 38px) instead of
+   a 20px line with gaps between. */
+@media (max-width: 640px) {
+  .footer .footer-grid > div:has(> a + a) { row-gap: 0; }
+  .footer .footer-grid > div:has(> a + a) > a { padding-block: 9px; }
+}

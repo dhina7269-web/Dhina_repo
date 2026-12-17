@@ -463,3 +463,9 @@ html body main .fc .fc-card.is-active .fc-details {
 html body main .fc .fc-card .fc-quote {
   box-shadow: 0 10px 22px -10px rgba(217, 107, 39, .8);
 }
+
+/* Phones: the smallest card labels up to a readable size. */
+@media (max-width: 640px) {
+  html body main .fc .fc-badge { font-size: 11px; }
+  html body main .fc .fc-spec small { font-size: 11.5px; }
+}
