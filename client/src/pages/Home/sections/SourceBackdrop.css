@@ -44,9 +44,10 @@
     0 50px 120px -50px rgba(13, 55, 95, .55);
 }
 /* The animated light gradient (soffitGradient.ts): one canvas per circle,
-   framed to the circle so the whole picture shows in it. It turns against
-   the circle, so the light keeps its direction while the rim turns. The
-   circles drop their own fill only when the gradient runs. */
+   framed to the circle so the whole picture shows in it. SourceBackdrop.tsx
+   aims each one (--gl-aim) so its bright end faces the visible middle of
+   the page; the circle's own turn is taken back out, so only the rim
+   turns. The circles drop their own fill only when the gradient runs. */
 .sb-gl {
   position: absolute;
   inset: 0;
@@ -55,9 +56,9 @@
   height: 100%;
   border-radius: 50%;
   visibility: hidden;
-  transform: rotate(calc(var(--sc-rot, 0deg) * -1));
+  transform: rotate(calc(var(--gl-aim, 0deg) - var(--sc-rot, 0deg)));
 }
-.sb-circle-b .sb-gl { transform: rotate(var(--sc-rot, 0deg)); }
+.sb-circle-b .sb-gl { transform: rotate(calc(var(--gl-aim, 0deg) + var(--sc-rot, 0deg))); }
 .source-backdrop.has-gl .sb-gl { visibility: inherit; }
 .source-backdrop.has-gl .sb-circle { background: none; }
 

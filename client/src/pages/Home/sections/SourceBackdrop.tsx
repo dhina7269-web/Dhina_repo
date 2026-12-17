@@ -17,6 +17,9 @@ const MARK_TARGETS = [
   ".featured-open > .section-head .eyebrow > span",
   ".featured-open .fc-dot",
 ].join(",");
+/** Where the gradient's bright end sits in its own frame: measured, about
+ * 60deg clockwise from the right (lower right), near the rim. */
+const GLOW_BASE_DEG = 60;
 const CIRCLE_VARS = ["--sba-x", "--sba-y", "--sba-r", "--sbb-x", "--sbb-y", "--sbb-r"];
 
 /**
@@ -78,6 +81,7 @@ export function SourceBackdrop() {
 
     let frame = 0;
     let last = "";
+    let bandMid = 0;
     const update = () => {
       frame = 0;
       const top = document.querySelector(".home-categories-section");
@@ -91,6 +95,7 @@ export function SourceBackdrop() {
       const vh = window.innerHeight;
       const from = Math.max(0, Math.round(top.getBoundingClientRect().bottom));
       const to = Math.min(vh, Math.round(bottom.getBoundingClientRect().top));
+      bandMid = (from + to) / 2;
       const stepsTop = Math.round(steps.getBoundingClientRect().top);
       const angle = reduced ? 0 : (window.scrollY * 0.045) % 360;
       const key = `${from}|${to}|${stepsTop}|${angle.toFixed(2)}|${Math.round(window.scrollY)}`;
@@ -121,6 +126,16 @@ export function SourceBackdrop() {
       });
       const [a, b] = circlesNow;
       if (!a || !b) return;
+      // Turn each circle's light so its bright end faces the middle of the
+      // visible band: the circles are larger than the screen, and a fixed
+      // light would leave the glow off-screen.
+      const cvs = [canvasA.current, canvasB.current];
+      [a, b].forEach((c, i) => {
+        const cv = cvs[i];
+        if (!cv) return;
+        const deg = (Math.atan2(bandMid - c.y, window.innerWidth / 2 - c.x) * 180) / Math.PI;
+        cv.style.setProperty("--gl-aim", `${(deg - GLOW_BASE_DEG).toFixed(2)}deg`);
+      });
       // Circle positions relative to each text element's own box: its
       // bounding box already includes any translate it is animating with.
       document.querySelectorAll<HTMLElement>(TEXT_TARGETS).forEach((t) => {
