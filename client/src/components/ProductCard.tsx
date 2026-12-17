@@ -1,4 +1,4 @@
-import { FlaskConical } from "lucide-react";
+import { ArrowRight, FlaskConical } from "lucide-react";
 import { Link } from "wouter";
 import "./ProductCard.css";
 import {
@@ -12,21 +12,25 @@ import {
 } from "@/lib/catalog";
 
 export function ProductCard({ p }: { p: Product }) {
+  const href = productPath(p);
   return (
     <article className="product-card">
-      <Link href={productPath(p)} className="product-visual">
+      <Link href={href} className="product-visual" aria-label={`View ${p.name}`}>
         {cardImage(p) ? (
-          <img loading="lazy" src={imgSrc(cardImage(p) || "")} alt={p.name} />
+          <img loading="lazy" src={imgSrc(cardImage(p) || "")} alt="" />
         ) : (
           <div className="product-placeholder">
-            <FlaskConical />
+            <FlaskConical aria-hidden="true" />
             <span>Image available on request</span>
           </div>
         )}
-        <span className="tag">{p.category}</span>
       </Link>
       <div className="product-copy pc2">
-        <Link href={productPath(p)} className="product-name">
+        <span className="pc3-cat">
+          <i aria-hidden="true" />
+          <span>{p.category}</span>
+        </span>
+        <Link href={href} className="product-name">
           {p.name}
         </Link>
         {(brand(p) || sku(p)) && (
@@ -35,19 +39,13 @@ export function ProductCard({ p }: { p: Product }) {
             {sku(p) && <span className="pc2-sku">{sku(p)}</span>}
           </div>
         )}
-        <div className="pc2-price">{price(p)}</div>
-        <div className="pc2-actions">
+        <div className="pc3-foot">
+          <div className="pc2-price">{price(p)}</div>
           <Link
             className="button button-small pc2-quote"
             href={`/contact?product=${encodeURIComponent(p.name)}#enquiry`}
           >
-            Get best quote
-          </Link>
-          <Link
-            className="button button-small button-outline pc2-view"
-            href={productPath(p)}
-          >
-            View product
+            Get quote <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
       </div>
