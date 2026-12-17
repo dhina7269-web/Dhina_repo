@@ -60,10 +60,20 @@ export function HomeCategories() {
               : [];
             return (
               <Link className="mosaic-tile" href={catPath(c.name)} key={c.name}>
-                <span className="mosaic-image">
+                <span className="mosaic-copy">
                   <i className="mosaic-index" aria-hidden="true">
                     {String(idx + 1).padStart(2, "0")}
                   </i>
+                  <b>{c.name}</b>
+                  <small>
+                    {c.items.length}{" "}
+                    {c.items.length === 1 ? "product" : "products"}
+                  </small>
+                  <span className="mosaic-go" aria-hidden="true">
+                    <ArrowRight size={16} />
+                  </span>
+                </span>
+                <span className="mosaic-image">
                   {img ? (
                     <>
                       <img
@@ -86,14 +96,6 @@ export function HomeCategories() {
                   ) : (
                     <FlaskConical />
                   )}
-                </span>
-                <span className="mosaic-copy">
-                  <b>{c.name}</b>
-                  <small>
-                    {c.items.length}{" "}
-                    {c.items.length === 1 ? "product" : "products"}{" "}
-                    <ArrowRight size={14} />
-                  </small>
                 </span>
               </Link>
             );

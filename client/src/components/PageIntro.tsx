@@ -2,13 +2,16 @@ import { ImagePlus } from "lucide-react";
 import { Words } from "@/components/Words";
 import { DotField } from "@/lib/dotField";
 import { HeadingFx, type HeadingFxKind } from "@/lib/headingFx";
+import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import "./PageIntro.css";
 
 /**
  * Hero banner behind the intro. `file` is where the photo goes, under
  * client/public (e.g. "/images/careers-hero.webp"). Until `ready` is set the
  * banner shows a placeholder frame naming that file; set `ready` once the
- * photo is in place and it is shown behind the heading.
+ * photo is in place and it is shown behind the heading. With `video` set,
+ * that clip plays silently on a loop and `file` is its still poster (shown
+ * alone when the visitor prefers reduced motion).
  */
 export type PageBanner = {
   file: string;
@@ -16,6 +19,7 @@ export type PageBanner = {
   tone?: "light" | "dark";
   position?: string;
   mobilePosition?: string;
+  video?: string;
 };
 
 export function PageIntro({
@@ -31,9 +35,10 @@ export function PageIntro({
   fx?: HeadingFxKind;
   banner?: PageBanner;
 }) {
+  const reducedMotion = usePrefersReducedMotion();
   return (
     <section
-      className={`page-intro wrap${banner ? " has-banner" : ""}${banner?.ready ? " has-filled-banner" : ""}`}
+      className={`page-intro wrap${banner ? " has-banner" : ""}${banner?.ready ? " has-filled-banner" : ""}${banner?.ready && banner.video ? " has-video-banner" : ""}`}
       data-tone={banner?.ready ? banner.tone || "light" : undefined}
     >
       {banner ? (
@@ -48,13 +53,26 @@ export function PageIntro({
             }
             aria-hidden="true"
           >
-            <img
-              className="page-banner-img"
-              src={banner.file}
-              alt=""
-              decoding="async"
-              fetchPriority="high"
-            />
+            {banner.video && !reducedMotion ? (
+              <video
+                className="page-banner-img"
+                src={banner.video}
+                poster={banner.file}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+              />
+            ) : (
+              <img
+                className="page-banner-img"
+                src={banner.file}
+                alt=""
+                decoding="async"
+                fetchPriority="high"
+              />
+            )}
           </div>
         ) : (
           <div className="page-banner is-placeholder" aria-hidden="true">

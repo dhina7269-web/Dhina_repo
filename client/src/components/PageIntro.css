@@ -333,3 +333,116 @@ body:has(main > .page-intro.has-banner:first-child) .header:not(.scrolled):not(:
 body:has(main > .page-intro.has-banner:first-child) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search {
   background: rgba(255, 255, 255, .92);
 }
+/* Banner text on light photos (About, Contact, category pages): a soft white
+   glow keeps the dark words readable over busy parts of the picture. */
+main > .page-intro:first-child:has(+ .about-lead) :is(.eyebrow, h1, p),
+.page-intro.has-filled-banner[data-tone="light"] :is(.eyebrow, h1, p) {
+  text-shadow:
+    0 0 1px rgba(255, 255, 255, .9),
+    0 0 14px rgba(255, 255, 255, .85),
+    0 0 30px rgba(255, 255, 255, .65);
+}
+
+/* A centred black line between the banner and the page content
+   (About, Products and Contact). */
+main > .page-intro + :is(.about-lead, .catalog-layout, .contact-layout) {
+  position: relative;
+}
+main > .page-intro + :is(.about-lead, .catalog-layout, .contact-layout)::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: min(780px, calc(100% - 40px));
+  height: 1px;
+  background: #0b0f14;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+main > .page-intro + .about-lead::before {
+  top: 28px;
+}
+@media (max-width: 640px) {
+  main > .page-intro + .about-lead::before {
+    top: 6px;
+  }
+}
+
+/* Video banners carry their own centred titles, so the clip runs full width
+   along the top at its own shape (no cropping or blur) under a see-through
+   glass header, and the heading sits below it. */
+body:has(main > .page-intro.has-video-banner:first-child) {
+  --hdr-h: 76px; /* the floating header's 12px offset + 64px height */
+}
+
+.page-intro.has-video-banner {
+  --ph: min(100vw / 3.1667, 640px);
+}
+
+main > .page-intro.has-video-banner.has-filled-banner:first-child {
+  min-height: auto;
+  justify-content: flex-start;
+  padding-top: calc(var(--ph) + 28px);
+  padding-bottom: 32px;
+}
+
+.page-intro.has-banner.has-video-banner > .page-banner {
+  bottom: auto;
+  height: var(--ph);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.page-intro.has-video-banner .page-banner.is-filled {
+  background: #0b1d35;
+}
+
+.page-intro.has-video-banner .page-banner.is-filled::before {
+  display: none;
+}
+
+.page-intro.has-video-banner .page-banner.is-filled .page-banner-img {
+  height: 100%;
+  object-position: 50% 50%;
+}
+
+/* Header over the clip while the page is at the top: smoked glass with
+   white text; once scrolled it returns to the usual frosted white. */
+html body:has(main > .page-intro.has-video-banner:first-child) .header.header.header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
+  background-color: rgba(9, 28, 52, .40) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .02) 100%) !important;
+  border-color: rgba(255, 255, 255, .26) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30), 0 18px 42px -16px rgba(2, 12, 26, .55) !important;
+}
+
+html body:has(main > .page-intro.has-video-banner:first-child) .header.header.header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) :is(.nav-links a:not(.pill-on):not(.button), .brand-text, .brand-text *, .brand-center, .icon-toggle) {
+  color: #fff;
+}
+
+@media (min-width: 901px) {
+  html body:has(main > .page-intro.has-video-banner:first-child) .header.header.header:not(.scrolled) .nav-links.has-pill {
+    background: rgba(255, 255, 255, .10);
+    border-color: rgba(255, 255, 255, .22);
+  }
+}
+
+@media (max-width: 900px) {
+  body:has(main > .page-intro.has-video-banner:first-child) {
+    --hdr-h: 68px; /* 10px offset + 58px height */
+  }
+}
+
+@media (max-width: 640px) {
+  /* Phones: the clip starts under the menu bar so none of it hides there;
+     the strip behind the bar matches the clip's navy. */
+  .page-intro.has-video-banner {
+    --ph: calc(var(--hdr-h, 0px) + 8px + 47vw);
+  }
+
+  .page-intro.has-video-banner .page-banner.is-filled .page-banner-img {
+    margin-top: calc(var(--hdr-h, 0px) + 8px);
+    height: calc(100% - var(--hdr-h, 0px) - 8px);
+  }
+}

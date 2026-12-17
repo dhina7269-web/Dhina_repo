@@ -1,0 +1,179 @@
+/* Circles behind the steps and Featured products (SourceBackdrop.tsx): the
+   page's blue in the circles, a light white-to-teal background around
+   them. --cw is the content scale: the
+   circles are placed and sized from it so they keep the same place around
+   the content at every width. */
+.source-backdrop {
+  --cw: min(100vw, 1440px);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #f4f9fd 0%, #e6f2f8 48%, #d5e9f2 100%);
+}
+
+.source-backdrop-circles {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.sb-circle {
+  position: absolute;
+  /* The site-wide `* { max-width: 100% }` would squash these to the
+     zero-width holder. */
+  max-width: none;
+  border-radius: 50%;
+  transform: rotate(var(--sc-rot, 0deg));
+  background: linear-gradient(
+    140deg,
+    #2b6a93 0%,
+    #1f5378 45%,
+    #1a4a6d 75%,
+    #163f5e 100%
+  );
+  box-shadow:
+    inset 0 0 0 1.5px rgba(125, 211, 252, .28),
+    0 50px 120px -50px rgba(13, 55, 95, .55);
+}
+/* A soft teal sweep along the rim: makes the turning visible. */
+.sb-circle::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(74, 163, 184, 0) 0deg,
+    rgba(74, 163, 184, .7) 70deg,
+    rgba(255, 255, 255, .9) 120deg,
+    rgba(74, 163, 184, 0) 190deg,
+    rgba(74, 163, 184, .45) 280deg,
+    rgba(74, 163, 184, 0) 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+}
+
+/* Right: beside steps 03-04, reaching down past the Featured heading. */
+.sb-circle-a {
+  --r: calc(var(--cw) * .51);
+  left: calc(var(--cw) * .59 - var(--r));
+  top: calc(var(--cw) * .115 - var(--r));
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+}
+/* Left: low down, behind the first Featured product cards. Turns the other
+   way. */
+.sb-circle-b {
+  --r: calc(var(--cw) * .53);
+  left: calc(var(--cw) * -.7 - var(--r));
+  top: calc(var(--cw) * .82 - var(--r));
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  transform: rotate(calc(var(--sc-rot, 0deg) * -1));
+}
+
+/* Phones: the steps stack up and run much taller, so the circles are
+   larger and the left one sits lower, behind the product carousel. */
+@media (max-width: 700px) {
+  .sb-circle-a {
+    --r: 70vw;
+    left: calc(70vw - var(--r));
+    top: calc(55vw - var(--r));
+  }
+  .sb-circle-b {
+    --r: 74vw;
+    left: calc(-68vw - var(--r));
+    top: calc(250vw - var(--r));
+  }
+}
+
+/* Text colour follows what is behind it, letter by letter: navy and blue
+   over the light background, the original white and light blue inside a
+   blue circle. SourceBackdrop.tsx marks the text with data-sb-text and
+   sets, on each element, where the two circles are relative to that
+   element (--sba-* / --sbb-*); the text is painted with the same two
+   circles, clipped to the glyphs. (Not background-attachment: fixed:
+   Chrome drops that on transformed elements such as the step numbers.)
+   The dark step circles keep their white text. */
+html body main .steps-section .eyebrow[data-sb-text],
+html body main .featured-open > .section-head .eyebrow[data-sb-text] {
+  --sb-out: #1a6aa0;
+  --sb-in: rgb(200, 240, 255);
+}
+html body main .steps-section h2 .word[data-sb-text],
+html body main .featured-open > .section-head h2 .word[data-sb-text] {
+  --sb-out: #0a2a47;
+  --sb-in: #fff;
+}
+html body main .steps-section .step > span[data-sb-text] {
+  --sb-out: #0d3a63;
+  --sb-in: rgba(255, 255, 255, .92);
+}
+html body main [data-sb-text] {
+  color: var(--sb-out) !important;
+  background-image:
+    radial-gradient(circle var(--sba-r) at var(--sba-x) var(--sba-y),
+      var(--sb-in) calc(var(--sba-r) - .5px), transparent var(--sba-r)),
+    radial-gradient(circle var(--sbb-r) at var(--sbb-x) var(--sbb-y),
+      var(--sb-in) calc(var(--sbb-r) - .5px), transparent var(--sbb-r)),
+    linear-gradient(var(--sb-out), var(--sb-out)) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+}
+/* The eyebrow's dot is its own element: it switches as a whole (it keeps
+   its original light blue inside a circle). */
+html body main .steps-section .eyebrow > span:not([data-sb-in]),
+html body main .featured-open > .section-head .eyebrow > span:not([data-sb-in]) {
+  background: #2c8fbf !important;
+}
+html body main .featured-open > .section-head .pill-link {
+  color: #0d4779 !important;
+  background: rgba(255, 255, 255, .9) !important;
+  border-color: rgba(13, 71, 121, .22) !important;
+  box-shadow: 0 8px 18px -12px rgba(13, 71, 121, .45);
+}
+html body main .featured-open > .section-head .pill-link svg {
+  color: #0d4779 !important;
+}
+@media (hover: hover) {
+  html body main .featured-open > .section-head .pill-link:hover {
+    color: #fff !important;
+    background: #0d4779 !important;
+    border-color: #0d4779 !important;
+  }
+  html body main .featured-open > .section-head .pill-link:hover svg {
+    color: #fff !important;
+  }
+}
+
+/* Carousel on the light background. */
+html body main .featured-open .fc-card {
+  border-color: rgba(13, 71, 121, .1);
+  box-shadow: 0 20px 40px -24px rgba(13, 55, 95, .45);
+}
+html body main .featured-open .fc-card[data-pos="0"] {
+  box-shadow: 0 32px 60px -28px rgba(13, 55, 95, .55);
+}
+html body main .featured-open .fc-arrow {
+  border-color: rgba(13, 71, 121, .14);
+}
+html body main .featured-open .fc-dot:not([data-sb-in]) {
+  border-color: rgba(13, 71, 121, .45);
+}
+html body main .featured-open .fc-dot.is-active {
+  border-color: var(--quote, #d96b27);
+}
+html body main .featured-open .fc:focus-visible .fc-card.is-active {
+  outline-color: #0d4779;
+}

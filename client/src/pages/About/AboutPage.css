@@ -128,7 +128,8 @@ main:has(> .about-lead) > .section-soft { padding-top: 40px; padding-bottom: 40p
 .about-lead-head .trust-line { margin-top: 18px !important; }
 .about-lead-body p { max-width: 68ch; margin: 0; font-size: 16px; line-height: 1.8; }
 .about-lead-body p + p { margin-top: 14px; }
-.about-lead-body { padding-top: 34px; border-top: 1px solid var(--line, rgba(15, 30, 45, .1)); }
+/* The divider above this text is now the centred line in PageIntro.css. */
+.about-lead-body { padding-top: 34px; }
 
 /* Welcome: a little less air around it */
 .welcome-panel.about-welcome { padding-top: 40px; padding-bottom: 40px; }

@@ -5,7 +5,6 @@ import {
   Award,
   Calendar,
   FileText,
-  FlaskConical,
   Globe,
   Layers,
   LayoutGrid,
@@ -13,7 +12,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link } from "wouter";
-import { catPath } from "@/lib/catalog";
 import { HeroCarousel, heroSlides } from "@/components/HeroCarousel";
 import { Words } from "@/components/Words";
 import { InteractiveParticles } from "../../../../components/ui/interactive-particles";
@@ -30,16 +28,10 @@ import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
 import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
 import { ReviewSlider } from "@/pages/Home/sections/ReviewSlider";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
+import { SourceBackdrop } from "@/pages/Home/sections/SourceBackdrop";
 import "./HomePage.css";
 
 const FACT_ICONS = [Calendar, LayoutGrid, ShieldCheck, Globe] as const;
-
-const HERO_QUICK_CATEGORIES: [string, string][] = [
-  ["Elisa Kit", "ELISA Kits"],
-  ["DNA Extraction Kit", "DNA Extraction"],
-  ["Horizontal Gel Electrophoresis Equipment", "Electrophoresis"],
-  ["UV Transilluminator", "UV Transilluminator"],
-];
 
 // The facts stay still: a year or a count ticking up looked wrong ("1870").
 function FactValue({ label }: { label: string }) {
@@ -147,6 +139,7 @@ export function HomePage() {
       <HomeIntro />
       <div className="m-scroll-progress" aria-hidden="true" />
       <main>
+        <SourceBackdrop />
         <section className="hero home-hero">
           <HeroCarousel onChange={handleSlideChange} />
           <MoleculeField />
@@ -166,17 +159,6 @@ export function HomePage() {
             </p>
             <div className="hero-rise hero-rise-2">
               <SearchHero />
-              <div className="hero-quick-links" aria-label="Popular product categories">
-                {HERO_QUICK_CATEGORIES.map(([catName, label]) => (
-                  <Link key={catName} href={catPath(catName)} className="hero-quick-pill">
-                    {label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-            <div className="hero-note hero-rise hero-rise-3">
-              <FlaskConical size={15} /> Browse the catalogue. Ask us for a
-              quote.
             </div>
           </div>
         </section>
@@ -206,7 +188,7 @@ export function HomePage() {
                     <InteractiveParticles
                       mode="lab-morph"
                       progressRef={whyParticleProgressRef}
-                      particleCount={24000}
+                      particleCount={17500}
                       reducedMotion={reduced}
                       background="transparent"
                       size={0.88}

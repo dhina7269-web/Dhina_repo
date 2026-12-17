@@ -94,11 +94,11 @@ export function ProductsPage({
           cat
             ? { file: "/images/category-hero.webp" }
             : {
-                file: "/images/products-hero.webp",
+                file: "/images/products-hero-poster.webp",
+                video: "/videos/products-hero.mp4",
                 ready: true,
-                tone: "dark",
-                position: "68% 48%",
-                mobilePosition: "58% 48%",
+                position: "50% 50%",
+                mobilePosition: "50% 50%",
               }
         }
       />

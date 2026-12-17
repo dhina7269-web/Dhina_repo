@@ -72,7 +72,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     const whyFadeTargets = [whyPanelHead, whyShowcaseCard, whyList].filter(
       (el): el is HTMLElement => Boolean(el)
     );
-    const mobileCards = [whyIntroCard, whyParticleStage ?? whyShowcaseCard, whyListCard, videoPanel].filter(
+    const mobileCards = [whyParticleStage ?? whyShowcaseCard, whyIntroCard, whyListCard, videoPanel].filter(
       (el): el is HTMLElement => Boolean(el)
     );
     const mobileDims = mobileCards.map(card =>
@@ -101,6 +101,8 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     let mStickyTops: number[] = [];
     let mFlowTops: number[] = [];
     let mLockY: number[] = [];
+    // Phone: where the Welcome particle card sits in the page (1st in mobileCards).
+    let mParticleFlowTop = 0;
     let lastMobileP = -1;
     let lastMobileCoverP = -1;
 
@@ -211,6 +213,9 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           mLockY.push(cursorY - mStickyTops[i]);
           cursorY += card.offsetHeight || mCardH;
         }
+
+        // Mobile cards stack visually in [Particle Stage, Intro, 3 Pillars, Film] order via CSS `order`
+        mParticleFlowTop = mFlowTops[0] ?? 0;
 
         if (hcSection) {
           const hcMarginTop = parseFloat(window.getComputedStyle(hcSection).marginTop) || 0;
@@ -626,14 +631,13 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       if (isPhone && whyCatStack && hcSection && mobileCards.length === 4) {
         const span = Math.max(120, mLockY[3] - mLockY[0]);
         const p = r3(clamp((y - mLockY[0]) / span, 0, 1));
-        const fallStart = Math.max(0, heroH * 0.25);
-        const fallEnd = Math.max(fallStart + 140, mFlowTops[1] - viewH * 0.25);
-        const fallP = clamp((y - fallStart) / Math.max(120, fallEnd - fallStart), 0, 1);
-        const morphStart = mFlowTops[1] - viewH * 0.18;
-        const morphEnd = mLockY[1] + Math.max(180, (mLockY[2] - mLockY[1]) * 0.85);
-        const morphP = clamp((y - morphStart) / Math.max(140, morphEnd - morphStart), 0, 1);
+        // Mobile view: particles fall down lanes inside the 1st Welcome card as it
+        // rises into view and docks at --m-stack-top-0 before WHY OPRL stacks above it.
+        const particleLockY = mParticleFlowTop - mStickyTops[0];
+        const fallStart = Math.max(0, mParticleFlowTop - viewH * 0.88);
+        const fallEnd = Math.max(fallStart + 180, particleLockY - 12);
         if (whyMorphRef) {
-          whyMorphRef.current = r3(fallP + morphP);
+          whyMorphRef.current = r3(clamp((y - fallStart) / Math.max(160, fallEnd - fallStart), 0, 1));
         }
 
         const deckBottom = mStickyTops[3] + mCardH;

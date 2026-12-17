@@ -1160,18 +1160,18 @@ html body .why-section {
       opacity: 0;
     }
 
-    html.js-motion body main .why-cat-stack .why-intro-card {
+    html.js-motion body main .why-cat-stack .why-particle-stage {
       top: var(--m-stack-top-0, 116px);
       z-index: 1;
       margin-top: 0;
+      overflow: hidden !important;
+      border-radius: 24px !important;
     }
 
-    html.js-motion body main .why-cat-stack .why-particle-stage {
+    html.js-motion body main .why-cat-stack .why-intro-card {
       top: var(--m-stack-top-1, 132px);
       z-index: 2;
       margin-top: 20px;
-      overflow: visible !important;
-      border-radius: 0 !important;
     }
 
     html.js-motion body main .why-cat-stack .why-list-card {
