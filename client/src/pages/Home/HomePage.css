@@ -5805,27 +5805,24 @@ html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-im
   }
 }
 
-/* Browse by category: the DNA picture behind the whole section, under its
-   own light sheet. The helix sits on the right; the heading is on the
-   clear left side. */
+/* Browse by category: the DNA picture behind the whole section, faded
+   into the section's light sheet. The helix sits on the right; the
+   heading is on the clear left side. */
 html body main .home-categories-section { position: relative; isolation: isolate; }
 html body main .home-categories-section > .hc-bg {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  opacity: .5;
   background: url("/images/category-dna-bg.webp") right center / cover no-repeat;
 }
 /* Tablets and phones: the picture is enlarged to fill a taller section, so
-   a light wash keeps the card captions easy to read over the helix. */
+   it is faded a little more to keep the card captions easy to read. */
 @media (max-width: 1100px) {
-  html body main .home-categories-section > .hc-bg {
-    background:
-      linear-gradient(rgba(240, 248, 255, .34), rgba(240, 248, 255, .34)),
-      url("/images/category-dna-bg.webp") right center / cover no-repeat;
-  }
+  html body main .home-categories-section > .hc-bg { opacity: .4; }
 }
 @media (max-width: 640px) {
   /* Phones: keep the helix in view on the right edge. */
-  html body main .home-categories-section > .hc-bg { background-position: 0 0, 78% center; }
+  html body main .home-categories-section > .hc-bg { background-position: 78% center; }
 }
