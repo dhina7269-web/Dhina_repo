@@ -1,0 +1,86 @@
+/* Browse by category: deep blue with glowing hexagon outlines
+   (HexBackdrop.tsx). The section's own light sheet colour is replaced. */
+html body main .home-categories-section.home-categories-section {
+  position: relative;
+  isolation: isolate;
+  background: #0a3a8c !important;
+  border-top-color: rgba(120, 190, 255, .35) !important;
+}
+
+.hex-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 60% at 85% 10%, rgba(40, 140, 240, .55), rgba(40, 140, 240, 0) 70%),
+    radial-gradient(ellipse 60% 70% at 10% 100%, rgba(3, 20, 70, .7), rgba(3, 20, 70, 0) 70%),
+    linear-gradient(160deg, #0b47a8 0%, #0a3a8c 45%, #072a6b 100%);
+}
+
+.hex-backdrop svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hex-backdrop :is(.hb-mid, .hb-tall) { display: none; }
+
+@media (max-width: 1100px) and (min-width: 641px) {
+  .hex-backdrop .hb-wide { display: none; }
+  .hex-backdrop .hb-mid { display: block; }
+}
+
+@media (max-width: 640px) {
+  .hex-backdrop .hb-wide { display: none; }
+  .hex-backdrop .hb-tall { display: block; }
+}
+
+.hex-backdrop path {
+  fill: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hb-halo {
+  stroke: rgba(70, 180, 255, .35);
+  stroke-width: 14px;
+  filter: blur(8px);
+}
+
+.hb-line {
+  stroke: #5cc8ff;
+  stroke-width: 2.5px;
+  filter: drop-shadow(0 0 4px rgba(90, 200, 255, .9));
+}
+
+/* Light text on the blue. */
+html body main .home-categories-section.home-categories-section :is(h2, h2 .word) {
+  color: #fff !important;
+}
+
+html body main .home-categories-section.home-categories-section .eyebrow {
+  color: #a9d8ff;
+}
+
+html body main .home-categories-section .home-cat-actions .button:not(.button-outline) {
+  box-shadow: 0 0 0 1px rgba(140, 205, 255, .45), 0 10px 26px -10px rgba(0, 10, 40, .6);
+}
+
+/* Light buttons are solid white on the blue. */
+html body main .home-categories-section.home-categories-section :is(.pill-link, .button-outline) {
+  background: #fff;
+  border-color: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The expanded list of all categories keeps its light panel; its heading
+   sits on the panel, so it stays dark. */
+
+@media (max-width: 640px) {
+  .hb-halo { stroke-width: 10px; filter: blur(6px); }
+  .hb-line { stroke-width: 2px; }
+}
