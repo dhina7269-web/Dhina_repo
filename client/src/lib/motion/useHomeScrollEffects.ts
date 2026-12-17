@@ -169,7 +169,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
       // Configure cards stack inside .why-cat-stack (mobile 4-card Skiper-16 split OR desktop 2-card zoom+video stack)
       // before computing Category & Steps coordinates below it.
-      if (isPhone && whyCatStack && mobileCards.length === 4) {
+      if (isPhone && whyCatStack && mobileCards.length >= 3) {
         // Clear desktop expand/stack properties if resized down from desktop
         whyCatStack.style.removeProperty("--stack-why-top");
         whyCatStack.style.removeProperty("--stack-video-top");
@@ -185,6 +185,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           el.style.transform = "";
         });
         videoPanel?.style.removeProperty("--stack-video-min-h");
+        hcSection?.style.removeProperty("margin-top");
 
         mCardH = Math.max(240, mobileCards[0].offsetHeight || 300);
         const stepPx = 16;
@@ -264,6 +265,12 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         const gapBelowCard1 = Math.max(0, viewH - (card1StickyTop + card1H));
         const videoRunway = expandPreHold + expandAnimSpan + Math.max(expandPostHold, gapBelowCard1 + 48);
         whyCatStack.style.setProperty("--stack-video-runway", `${videoRunway}px`);
+        if (!stackVideoCard && hcSection) {
+          // Browse by category follows Why OPRL directly: it carries the scroll
+          // room the "Welcome to OPRL" morph needs, and rises over Card 1.
+          hcSection.style.marginTop = `${videoRunway}px`;
+          card2StickyTop = card1StickyTop;
+        }
 
         if (videoPanel) {
           const coverWhyH = Math.max(
@@ -288,14 +295,19 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           ? parseFloat(window.getComputedStyle(stackVideoCard).marginTop) || 0
           : 0;
         card2FlowTop = card1FlowTop + stackWhyCard.offsetHeight + card2MarginTop;
-        card2H = Math.max(200, videoPanel?.offsetHeight || stackVideoCard?.offsetHeight || 420);
+        card2H = stackVideoCard
+          ? Math.max(200, videoPanel?.offsetHeight || stackVideoCard.offsetHeight || 420)
+          : card1H;
         // On narrow screens where Video card is shorter than Why OPRL, fade Card 1 out cleanly as Card 2 docks over it
         // so Card 1 never overhangs awkwardly above/below the shorter video card.
         fadeWhyBehindVideo = card2H + 24 < card1H * 0.92 || card1StickyTop < hdrClear - 8;
 
         if (hcSection) {
           const hcMarginTop = parseFloat(window.getComputedStyle(hcSection).marginTop) || 0;
-          hcTop = card2FlowTop + (stackVideoCard?.offsetHeight || card2H) + hcMarginTop;
+          hcTop = stackVideoCard
+            ? card2FlowTop + (stackVideoCard.offsetHeight || card2H) + hcMarginTop
+            : card1FlowTop + stackWhyCard.offsetHeight + hcMarginTop;
+          if (!stackVideoCard) card2FlowTop = hcTop;
           hcH = hcSection.getBoundingClientRect().height;
         }
       } else if (hcSection) {
@@ -628,8 +640,8 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       // Mobile: 4-card Skiper-16 split Why OPRL + Video sticky deck
       // Desktop/Tablet: 2-card Why OPRL (photo zoom) + Video stack
       let coverP = -1;
-      if (isPhone && whyCatStack && hcSection && mobileCards.length === 4) {
-        const span = Math.max(120, mLockY[3] - mLockY[0]);
+      if (isPhone && whyCatStack && hcSection && mobileCards.length >= 3) {
+        const span = Math.max(120, mLockY[mLockY.length - 1] - mLockY[0]);
         const p = r3(clamp((y - mLockY[0]) / span, 0, 1));
         // Mobile view: particles fall down lanes inside the 1st Welcome card as it
         // rises into view and docks at --m-stack-top-0 before WHY OPRL stacks above it.
@@ -640,14 +652,14 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           whyMorphRef.current = r3(clamp((y - fallStart) / Math.max(160, fallEnd - fallStart), 0, 1));
         }
 
-        const deckBottom = mStickyTops[3] + mCardH;
+        const deckBottom = mStickyTops[mStickyTops.length - 1] + mCardH;
         const hcViewTop = hcTop - y;
         if (hcViewTop >= deckBottom) {
           coverP = 0;
         } else if (hcViewTop + hcH <= -viewH * 0.2) {
           coverP = 1;
         } else {
-          const coverSpan = Math.max(200, Math.min(hcH, deckBottom - mStickyTops[3]));
+          const coverSpan = Math.max(200, Math.min(hcH, deckBottom - mStickyTops[mStickyTops.length - 1]));
           coverP = r3(clamp((deckBottom - hcViewTop) / coverSpan, 0, 1));
         }
         applyMobileDeck(p, Math.max(0, coverP));

@@ -177,8 +177,8 @@ export function HomePage() {
         </section>
         <div className="steps-pin-stage">
           <div className="steps-pin-frame">
-            {/* Cards stack: Card 1 (Why OPRL) pins, Card 2 (Video) stacks over it,
-                then Browse by category slides over the stacked cards. */}
+            {/* Cards stack: Card 1 (Why OPRL, ending on "Welcome to OPRL") pins,
+                then Browse by category slides over it. The film follows. */}
             <div className="why-cat-stack">
               <section className="section why-section stack-card stack-card-why">
                 <div className="wrap">
@@ -265,25 +265,24 @@ export function HomePage() {
                   </div>
                 </div>
               </section>
-              <section className="after-why-video stack-card stack-card-video" aria-label="Oprl Biosciences film">
-                <div className="wrap">
-                  <div className="video-stack-panel">
-                    <div className="stack-card-dim" aria-hidden="true" />
-                    <video
-                      className="after-why-video-media"
-                      src="/videos/home-after-why.mp4"
-                      ref={filmRef}
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
-                      aria-label="Oprl Biosciences film"
-                    />
-                  </div>
-                </div>
-              </section>
               <HomeCategories />
             </div>
+            <section className="after-why-video home-film-section" aria-label="Oprl Biosciences film">
+              <div className="wrap">
+                <div className="video-stack-panel">
+                  <video
+                    className="after-why-video-media"
+                    src="/videos/home-after-why.mp4"
+                    ref={filmRef}
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    aria-label="Oprl Biosciences film"
+                  />
+                </div>
+              </div>
+            </section>
             <section
               ref={stepsRef}
               className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
