@@ -848,9 +848,12 @@ html.js-motion img.m-img-ready {
 
   html.js-motion :is(.home-hero .hc-slides,
     .home-hero .hero-center,
+    .home-hero h1,
     .home-categories-section .hc-parallax-head,
     .home-categories-section .hc-parallax-body,
     .why-panel .home-image-slot,
+    .why-panel .why-lab-bg > img,
+    .why-panel .panel-head > :not(.why-lab-bg),
     .steps-section .step .step-circle,
     .steps-section .step .step-circle :is(h3, p),
     .review-open .rating-big,

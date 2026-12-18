@@ -258,15 +258,25 @@ void main() {
 
   vec3 pos = mix(stage1Pos, centerTargetWorld, m);
 
-  // Mid-transition 3D curl swirl during Stage 2
+  // Mid-transition 3D warp moment & curl swirl during Stage 2 (peaks at localP=0.5, exact 0 at ends)
   float swirlArc = sin(localP * 3.14159265);
   if (swirlArc > 0.001) {
+    float dirSign = fract(seed * 7.31) > 0.5 ? 1.0 : -1.0;
+    vec2 rel = vec2(pos.x, pos.y - uFocusY);
+    float radialDist = length(rel);
+    float warpAngle = swirlArc * (0.28 + 0.42 * seed) * (0.65 + 0.35 * sin(radialDist * 0.015)) * dirSign;
+    float cw = cos(warpAngle);
+    float sw = sin(warpAngle);
+    vec2 warpedXY = vec2(cw * rel.x - sw * rel.y, sw * rel.x + cw * rel.y);
+    float radialExpand = 1.0 + swirlArc * (0.09 + 0.16 * seed);
+    pos.xy = warpedXY * radialExpand + vec2(0.0, uFocusY);
+
     float n1 = snoise(vec2(seed * 6.7 + pos.y * 0.012, uTime * 0.22 + localP * 2.0));
     float n2 = snoise(vec2(pos.x * 0.012 + seed * 4.3, seed * 9.1 - localP * 1.8));
-    float swirlAmp = swirlArc * (22.0 + 32.0 * seed);
+    float swirlAmp = swirlArc * (24.0 + 34.0 * seed);
     pos.x += cos(angle + n1 * 2.4) * swirlAmp * 0.68;
     pos.y += sin(angle + n2 * 2.4) * swirlAmp * 0.44;
-    pos.z += (n1 * 0.6 + n2 * 0.4) * swirlAmp * 1.05;
+    pos.z += swirlArc * ((seed - 0.32) * 140.0 + 32.0 * sin(radialDist * 0.02)) + (n1 * 0.6 + n2 * 0.4) * swirlAmp * 0.95;
   }
 
   // Welcome split: "Welcome" slides left and "to OPRL" right, opening the
@@ -316,10 +326,11 @@ void main() {
   float twinkle = 0.5 + 0.5 * sin(uTime * (1.8 + seed * 2.1) + pindex * 0.37);
   float glitterWave = sin(uTime * (2.8 + seed * 3.4) + pindex * 1.913) * cos(uTime * (1.4 + fract(seed * 7.13) * 2.3) + pindex * 0.731);
   float glint = pow(clamp(glitterWave, 0.0, 1.0), 6.0) * uShimmer;
-  glint = clamp(glint + touchForce * 0.75, 0.0, 1.35);
+  glint = clamp(glint + touchForce * 0.75 + swirlArc * 0.22, 0.0, 1.35);
   vGlint = glint;
-  // Each shard tumbles slowly, alternating direction.
-  vRot = angle + uTime * (0.35 + seed * 0.9) * (fract(seed * 7.31) > 0.5 ? 1.0 : -1.0);
+  // Each shard tumbles slowly, accelerating gently through the Stage-2 warp arc.
+  float dirSpin = fract(seed * 7.31) > 0.5 ? 1.0 : -1.0;
+  vRot = angle + uTime * (0.35 + seed * 0.9) * dirSpin + swirlArc * 3.8 * dirSpin;
   vShimmer = mix(0.86, 1.24, twinkle * uShimmer);
 
   // Color & alpha
@@ -334,12 +345,13 @@ void main() {
 
   float baseSize = mix(mix(aMeta.x, aMeta.y, m), 1.32, sEase * (1.0 - isPermAmbient));
   float psize = baseSize * uSize * (0.90 + 0.22 * twinkle) * (1.0 + touchForce * 0.35 + glint * 0.36);
-  psize *= 1.0 + uSplitScatter * 0.85;
+  psize *= (1.0 + uSplitScatter * 0.85) * 1.12;
 
   float rainStretch = 1.0 + fallDrift * (1.0 - smoothstep(0.0, 0.2, m)) * 0.85;
+  float warpStretch = 1.0 + swirlArc * 0.55;
   vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-  mvPosition.x += position.x * psize;
-  mvPosition.y += position.y * psize * rainStretch;
+  mvPosition.x += position.x * psize * (1.0 + swirlArc * 0.18);
+  mvPosition.y += position.y * psize * max(rainStretch, warpStretch);
   mvPosition.z += position.z * psize;
   gl_Position = projectionMatrix * mvPosition;
 }
@@ -366,17 +378,22 @@ float sdTri(vec2 p, float r) {
 }
 
 void main() {
-  // Tetrahedron shards (from the uploaded particle simulation): a tumbling
-  // triangle split into three flat-lit faces, with a soft bloom glow.
-  vec2 p = vUv - 0.5;
+  // Tetrahedron shards with directional 3D cast drop shadow & subtle bloom glow.
   float c = cos(vRot);
   float s = sin(vRot);
-  p = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+  vec2 raw = vUv - 0.5;
+  vec2 p = vec2(c * raw.x - s * raw.y, s * raw.x + c * raw.y);
 
-  float d = sdTri(p, 0.36);
-  float glow = exp(-max(d, 0.0) * 16.0) * 0.38;
+  // Screen-space lower-right drop shadow behind the crystal shard
+  vec2 rawShadow = raw - vec2(0.075, 0.085);
+  vec2 pShadow = vec2(c * rawShadow.x - s * rawShadow.y, s * rawShadow.x + c * rawShadow.y);
+  float dShadow = sdTri(pShadow, 0.31);
+  float dropShadow = smoothstep(0.09, -0.02, dShadow);
+
+  float d = sdTri(p, 0.32);
+  float glow = exp(-max(d, 0.0) * 16.0) * 0.32;
   float body = 1.0 - smoothstep(-0.012, 0.012, d);
-  if (body < 0.01 && glow < 0.02) discard;
+  if (body < 0.01 && glow < 0.02 && dropShadow < 0.02) discard;
 
   float face = floor((atan(p.y, p.x) + 3.14159265) / 2.0943951);
   float facet = face < 0.5 ? 1.05 : (face < 1.5 ? 0.78 : 0.56);
@@ -389,8 +406,11 @@ void main() {
   float starCross = exp(-dUv.x * 24.0) * exp(-dUv.y * 4.5) + exp(-dUv.y * 24.0) * exp(-dUv.x * 4.5);
   float flash = vGlint * (body * 0.5 + starCross * 0.85);
 
-  vec3 col = mix(mix(vColor, shard, body), vec3(1.0), clamp(flash * 0.8, 0.0, 1.0));
-  float alpha = clamp((body * 0.96 + glow * (1.0 - body) + flash * 0.25) * vAlpha, 0.0, 1.0);
+  vec3 shadowCol = vec3(0.012, 0.055, 0.125);
+  vec3 outerTint = mix(vColor, shadowCol, clamp(dropShadow * 0.92, 0.0, 1.0));
+  vec3 col = mix(mix(outerTint, shard, body), vec3(1.0), clamp(flash * 0.8, 0.0, 1.0));
+  float outerAlpha = max(glow * (1.0 - dropShadow * 0.45), dropShadow * 0.56);
+  float alpha = clamp((body * 0.96 + (1.0 - body) * outerAlpha + flash * 0.25) * vAlpha, 0.0, 1.0);
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -1255,6 +1275,7 @@ export function InteractiveParticles({
       // Batched drawing (one path per colour and opacity step, instead of a
       // separate fill per particle): far fewer canvas calls on phones.
       const ALPHA_STEPS = 6;
+      const shadows = new Path2D();
       const shards = new Map<string, Path2D>();
       const faces = new Map<number, Path2D>();
       const tails = new Map<string, Path2D>();
@@ -1271,15 +1292,21 @@ export function InteractiveParticles({
       for (const p of bars) {
         const l = clamp((smoothS - p.dl) / Math.max(0.01, 1 - p.dl), 0, 1);
         const e = 1 - Math.pow(1 - l, 3);
+        const warpSin = Math.sin(l * Math.PI);
         const y = p.y0 + (p.ty - p.y0) * e;
+        const x = p.tx + Math.cos(p.phase) * p.r * 2.2 * warpSin;
         const step = Math.round((0.3 + 0.7 * l) * ALPHA_STEPS);
 
-        // Tumbling tetrahedron shard: full triangle, then one lit face.
-        const rot = p.phase + tSec * (p.spd * 0.18) * (p.phase > Math.PI ? 1 : -1);
+        // Tumbling tetrahedron shard with a brief warp spin while in flight
+        const rot = p.phase + tSec * (p.spd * 0.18) * (p.phase > Math.PI ? 1 : -1) + warpSin * 2.6;
         const r0 = p.r;
-        const ax = p.tx + Math.cos(rot) * r0, ay = y + Math.sin(rot) * r0;
-        const bx = p.tx + Math.cos(rot + 2.0944) * r0, by = y + Math.sin(rot + 2.0944) * r0;
-        const cx2 = p.tx + Math.cos(rot + 4.1888) * r0, cy2 = y + Math.sin(rot + 4.1888) * r0;
+        const ax = x + Math.cos(rot) * r0, ay = y + Math.sin(rot) * r0;
+        const bx = x + Math.cos(rot + 2.0944) * r0, by = y + Math.sin(rot + 2.0944) * r0;
+        const cx2 = x + Math.cos(rot + 4.1888) * r0, cy2 = y + Math.sin(rot + 4.1888) * r0;
+        shadows.moveTo(ax + 1.8, ay + 2.2);
+        shadows.lineTo(bx + 1.8, by + 2.2);
+        shadows.lineTo(cx2 + 1.8, cy2 + 2.2);
+        shadows.closePath();
         const sp = pathFor(shards, `${p.c}|${step}`);
         sp.moveTo(ax, ay);
         sp.lineTo(bx, by);
@@ -1287,7 +1314,7 @@ export function InteractiveParticles({
         sp.closePath();
         if (l > 0.15) {
           const fp = pathFor(faces, step);
-          fp.moveTo(p.tx, y);
+          fp.moveTo(x, y);
           fp.lineTo(ax, ay);
           fp.lineTo(bx, by);
           fp.closePath();
@@ -1295,15 +1322,19 @@ export function InteractiveParticles({
 
         // Travelling falling tail
         if (l > 0 && l < 1) {
-          pathFor(tails, p.c).rect(p.tx - g * 0.1, y - g * 4, g * 0.2, g * 4);
+          pathFor(tails, p.c).rect(x - g * 0.1, y - g * 4, g * 0.2, g * 4);
         }
 
         // Crystal glitter sparkle bursts
         if (!reducedMotion && l > 0.25) {
           const gWave = Math.sin(tSec * p.spd + p.phase) * Math.cos(tSec * (p.spd * 0.61) + p.phase * 1.7);
-          if (gWave > 0.78) glints.push([p.tx, y, Math.pow((gWave - 0.78) / 0.22, 1.7)]);
+          if (gWave > 0.78) glints.push([x, y, Math.pow((gWave - 0.78) / 0.22, 1.7)]);
         }
       }
+
+      ctx.fillStyle = "rgba(2, 10, 24, 0.52)";
+      ctx.globalAlpha = visFade;
+      ctx.fill(shadows);
 
       shards.forEach((path, key) => {
         const [c, step] = key.split("|");

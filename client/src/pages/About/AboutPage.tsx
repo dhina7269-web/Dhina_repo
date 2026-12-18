@@ -28,6 +28,7 @@ import { Link } from "wouter";
 import { PageIntro } from "@/components/PageIntro";
 import { WelcomeSection } from "@/components/WelcomeSection";
 import { meta } from "@/lib/meta";
+import { useAboutParallax } from "@/lib/motion/useAboutParallax";
 import "./AboutPage.css";
 
 const qualities: [string, LucideIcon][] = [
@@ -48,6 +49,7 @@ const team: [string, LucideIcon][] = [
 ];
 
 export function AboutPage() {
+  useAboutParallax();
   meta(
     "About",
     "Company profile, facilities, quality assurance and manufacturing information for Oprl Biosciences Pvt. Ltd."
@@ -108,9 +110,9 @@ export function AboutPage() {
             </Link>
           </div>
           <div className="about-pills">
-            <img src="/images/facility-office.webp" alt="Our Office" loading="lazy" />
-            <img src="/images/facility-building.webp" alt="Our Office Outside Image" loading="lazy" />
-            <img src="/images/facility-stock.webp" alt="Our Stock" loading="lazy" />
+            <img src="/images/about-lab-1.webp" alt="OPRL Biosciences automated laboratory corridor" loading="lazy" />
+            <img src="/images/about-lab-2.webp" alt="OPRL Biosciences reagent tubes and optical microscope" loading="lazy" />
+            <img src="/images/about-lab-3.webp" alt="OPRL Biosciences analytical laboratory workbench" loading="lazy" />
           </div>
         </div>
       </section>

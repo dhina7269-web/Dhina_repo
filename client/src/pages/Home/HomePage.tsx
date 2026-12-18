@@ -206,6 +206,9 @@ export function HomePage() {
                       <div className="why-intro-card">
                         <div className="m-stack-dim" aria-hidden="true" />
                         <div className="panel-head">
+                          <div className="why-lab-bg" aria-hidden="true">
+                            <img src="/images/why-lab-bg.webp" alt="" decoding="async" />
+                          </div>
                           <div className="eyebrow">
                             <span />
                             WHY OPRL

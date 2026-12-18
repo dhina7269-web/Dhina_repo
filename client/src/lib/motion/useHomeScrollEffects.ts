@@ -70,6 +70,10 @@ export function useHomeScrollEffects(
     const whyIntroCard = whyPanel?.querySelector<HTMLElement>(".why-intro-card") ?? null;
     const whyParticleStage = whyPanel?.querySelector<HTMLElement>(":scope > .why-particle-stage") ?? null;
     const whyPanelHead = whyPanel?.querySelector<HTMLElement>(".panel-head") ?? null;
+    const whyLabImg = whyPanelHead?.querySelector<HTMLElement>(".why-lab-bg > img") ?? null;
+    const whyTextLayers = Array.from(
+      whyPanelHead?.querySelectorAll<HTMLElement>(":scope > :not(.why-lab-bg)") ?? []
+    );
     const whyShowcaseCard = whyPanel?.querySelector<HTMLElement>(".why-showcase-wrap") ?? null;
     const whyListCard = whyPanel?.querySelector<HTMLElement>(".why-list-card") ?? null;
     const whyList = whyPanel?.querySelector<HTMLElement>(".why-list") ?? null;
@@ -112,6 +116,7 @@ export function useHomeScrollEffects(
     let splitSpan = 1;
     let fadeWhyBehindVideo = false;
     let lastMorphP = -1;
+    let lastWhyParallax = -99;
     let lastHeroHold = -1;
     let lastStackP = -1;
     let lastCoverP = -1;
@@ -464,6 +469,8 @@ export function useHomeScrollEffects(
       document.documentElement.classList.toggle("has-scroll-steps", Boolean(stepsSection));
 
       lastMorphP = -1;
+      lastWhyParallax = -99;
+      lastHeroP = -1;
       lastStackP = -1;
       lastCoverP = -1;
       lastMobileP = -1;
@@ -503,6 +510,24 @@ export function useHomeScrollEffects(
         el.style.opacity = String(op);
         el.style.transform =
           op <= 0.001 ? "translate3d(0, -14px, 0)" : `translate3d(0, ${dy}px, 0)`;
+      });
+    };
+
+    // Counter-parallax inside the WHY OPRL box: lab background drifts one way
+    // while each text line glides at a stepped speed as the panel enters and exits.
+    const applyWhyLabParallax = (shift: number) => {
+      if (Math.abs(shift - lastWhyParallax) <= 0.003) return;
+      lastWhyParallax = shift;
+      const active = Math.abs(shift) > 0.002;
+      if (whyLabImg) {
+        whyLabImg.style.willChange = active ? "transform" : "";
+        whyLabImg.style.transform = active ? `translate3d(0, ${r1(-shift * 22)}px, 0)` : "";
+      }
+      const speeds = [8, 15, 22, 28];
+      whyTextLayers.forEach((el, idx) => {
+        const dy = r1(shift * (speeds[idx] ?? 20));
+        el.style.willChange = active ? "transform" : "";
+        el.style.transform = active ? `translate3d(0, ${dy}px, 0)` : "";
       });
     };
 
@@ -723,8 +748,38 @@ export function useHomeScrollEffects(
         progressBar.style.transform = `scaleX(${pageProg})`;
       }
 
-      // Hero: no scroll motion. It stays exactly as laid out and scrolls away
-      // with the page as one piece (no text lift/fade, no image drift).
+      // Hero text parallax: banner photography lags downward while hero text lifts across depth layers
+      const heroHoldLimit = !isPhone && expandPinStartY > 120 ? expandPinStartY : heroH;
+      const heroParallaxSpan = Math.max(240, heroHoldLimit);
+      const heroP = r3(clamp(Math.min(y, heroParallaxSpan) / heroParallaxSpan, 0, 1));
+      if (Math.abs(heroP - lastHeroP) > 0.002) {
+        lastHeroP = heroP;
+        const heroActive = heroP > 0 && heroP < 1;
+        if (hcSlides) {
+          hcSlides.style.willChange = heroActive ? "transform" : "";
+          hcSlides.style.transform =
+            heroP > 0 ? `translate3d(0, ${r1(heroP * (isPhone ? 14 : 34))}px, 0)` : "";
+        }
+        if (heroCenter) {
+          if (heroP > 0) {
+            const lift = r1(heroP * (isPhone ? -18 : -30));
+            const op = heroP > 0.14 ? r3(1 - ((heroP - 0.14) / 0.86) * (isPhone ? 0.34 : 0.48)) : 1;
+            heroCenter.style.willChange = heroActive ? "transform, opacity" : "";
+            heroCenter.style.transform = `translate3d(0, ${lift}px, 0)`;
+            heroCenter.style.opacity = op < 0.999 ? String(op) : "";
+          } else {
+            heroCenter.style.willChange = "";
+            heroCenter.style.transform = "";
+            heroCenter.style.opacity = "";
+          }
+        }
+        const activeTitle = heroCenter?.querySelector<HTMLElement>("h1") ?? null;
+        if (activeTitle) {
+          activeTitle.style.willChange = heroActive ? "transform" : "";
+          activeTitle.style.transform =
+            heroP > 0 ? `translate3d(0, ${r1(heroP * (isPhone ? -6 : -12))}px, 0)` : "";
+        }
+      }
 
       // Mobile: 4-card Skiper-16 split Why OPRL + Video sticky deck
       // Desktop/Tablet: 2-card Why OPRL (photo zoom) + Video stack
@@ -754,6 +809,7 @@ export function useHomeScrollEffects(
         applyMobileDeck(p, Math.max(0, coverP));
         applyHeroHold(0, 0, false, 0);
         applyWhyContentFade(0);
+        applyWhyLabParallax(0);
         if (welcomeSplitRef) welcomeSplitRef.current = 0;
       } else if (whyCatStack && hcSection) {
         // Stage 1: scrolling down from Home Hero cascades particles into the right-side OP logo
@@ -770,6 +826,9 @@ export function useHomeScrollEffects(
           whyMorphRef.current = r3(fallP + morphP);
         }
         applyWhyContentFade(morphP);
+        const approachT = clamp(y / Math.max(240, expandPinStartY > 120 ? expandPinStartY : 520), 0, 1);
+        const exitT = clamp(morphP / 0.56, 0, 1);
+        applyWhyLabParallax(r3((1 - approachT) - exitT * 0.72));
         const splitP = hasWelcomeSplit
           ? r3(clamp((y - splitStartY) / Math.max(1, splitSpan), 0, 1))
           : 0;
@@ -996,6 +1055,11 @@ export function useHomeScrollEffects(
         heroCenter.style.transform = "";
         heroCenter.style.opacity = "";
       }
+      const cleanupTitle = heroCenter?.querySelector<HTMLElement>("h1") ?? null;
+      if (cleanupTitle) {
+        cleanupTitle.style.willChange = "";
+        cleanupTitle.style.transform = "";
+      }
       if (whyCatStack) {
         whyCatStack.style.removeProperty("--stack-why-top");
         whyCatStack.style.removeProperty("--stack-video-top");
@@ -1023,6 +1087,14 @@ export function useHomeScrollEffects(
       whyFadeTargets.forEach(el => {
         el.style.willChange = "";
         el.style.opacity = "";
+        el.style.transform = "";
+      });
+      if (whyLabImg) {
+        whyLabImg.style.willChange = "";
+        whyLabImg.style.transform = "";
+      }
+      whyTextLayers.forEach(el => {
+        el.style.willChange = "";
         el.style.transform = "";
       });
       if (whyDim) {

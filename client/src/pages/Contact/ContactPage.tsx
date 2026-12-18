@@ -47,8 +47,8 @@ export function ContactPage() {
         banner={{
           file: "/images/contact-hero.webp",
           ready: true,
-          position: "68% 48%",
-          mobilePosition: "74% 48%",
+          position: "24% 48%",
+          mobilePosition: "44% 48%",
         }}
       />
 

@@ -679,3 +679,16 @@ html body main.contact-page > .contact-support-band {
     justify-content: center;
   }
 }
+
+/* Keep left hero copy legible where it crosses the dark forest ring on wide screens */
+@media (min-width: 901px) {
+  .contact-page .page-banner.is-filled::before {
+    background: linear-gradient(
+      90deg,
+      rgba(237, 243, 249, 0.88) 0%,
+      rgba(237, 243, 249, 0.72) 30%,
+      rgba(237, 243, 249, 0.16) 52%,
+      transparent 70%
+    );
+  }
+}

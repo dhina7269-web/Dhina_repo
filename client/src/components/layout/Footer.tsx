@@ -8,12 +8,20 @@ import "./Footer.css";
 /* Looping blue-field video behind the footer. It loads only when the footer
    comes near the screen, uses the smaller file on phones and stays a still
    image for people who prefer reduced motion. */
+const FOOTER_VIDEO_RATE = 0.65;
+
 function FooterVideo() {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const applyRate = () => {
+      video.defaultPlaybackRate = FOOTER_VIDEO_RATE;
+      video.playbackRate = FOOTER_VIDEO_RATE;
+    };
+    applyRate();
+    video.addEventListener("loadedmetadata", applyRate);
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -22,6 +30,7 @@ function FooterVideo() {
               ? "/videos/blue-field-mobile.mp4"
               : "/videos/blue-field.mp4";
           }
+          applyRate();
           video.play().catch(() => {});
         } else if (video.src) {
           video.pause();
@@ -30,7 +39,10 @@ function FooterVideo() {
       { rootMargin: "300px 0px" },
     );
     io.observe(video);
-    return () => io.disconnect();
+    return () => {
+      video.removeEventListener("loadedmetadata", applyRate);
+      io.disconnect();
+    };
   }, []);
   return (
     <video

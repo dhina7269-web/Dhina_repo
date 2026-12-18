@@ -5923,3 +5923,56 @@ html body main .why-cat-stack>.stack-card-film-m {
 @media (max-width: 640px) {
   html body main .video-badge { font-size: 11px; }
 }
+
+
+/* Laboratory image background + text parallax card inside WHY OPRL marked area */
+@media (min-width: 641px) {
+  html body main .why-section .why-panel .why-top .panel-head {
+    position: relative;
+    padding: 28px 30px;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid rgba(158, 201, 240, .28);
+    box-shadow: 0 22px 48px -20px rgba(3, 18, 36, .55);
+  }
+
+  html body main .why-section .why-panel .why-top .panel-head > :not(.why-lab-bg) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .why-lab-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .why-lab-bg > img {
+    position: absolute;
+    left: 0;
+    top: -14%;
+    width: 100%;
+    height: 128%;
+    object-fit: cover;
+    object-position: center 54%;
+    filter: saturate(1.06) brightness(0.86);
+    transform-origin: center;
+  }
+
+  .why-lab-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(125deg, rgba(6, 26, 48, .80) 0%, rgba(8, 34, 62, .64) 54%, rgba(10, 44, 79, .46) 100%),
+      linear-gradient(180deg, rgba(5, 19, 36, .18) 0%, rgba(5, 19, 36, .52) 100%);
+  }
+}
+
+@media (max-width: 640px) {
+  html.js-motion body main .why-cat-stack .why-intro-card .why-lab-bg {
+    display: none !important;
+  }
+}

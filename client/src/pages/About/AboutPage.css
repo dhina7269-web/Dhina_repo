@@ -127,8 +127,8 @@ main:has(> .about-lead) > .section { padding-top: 48px; padding-bottom: 48px; }
   border-radius: 28px; box-shadow: 0 22px 44px -24px rgba(8, 32, 60, .55);
 }
 .about-pills img:nth-child(2) { height: 380px; }
-.about-pills img:nth-child(1) { object-position: 30% 50%; }
-.about-pills img:nth-child(3) { object-position: 45% 50%; }
+.about-pills img:nth-child(1) { object-position: 50% 50%; }
+.about-pills img:nth-child(3) { object-position: 50% 50%; }
 
 /* ---------- How we work: blue band over a white two-column card ---------- */
 .about-values { position: relative; isolation: isolate; padding: 64px 0 56px; }
