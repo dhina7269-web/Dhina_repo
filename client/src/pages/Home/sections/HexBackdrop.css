@@ -3,8 +3,9 @@
 html body main .home-categories-section.home-categories-section {
   position: relative;
   isolation: isolate;
-  background: #0a3a8c !important;
+  background: #0b3c85 !important;
   border-top-color: rgba(120, 190, 255, .35) !important;
+  border-bottom: 0 !important;
 }
 
 .hex-backdrop {
@@ -14,9 +15,9 @@ html body main .home-categories-section.home-categories-section {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 70% 60% at 85% 10%, rgba(40, 140, 240, .55), rgba(40, 140, 240, 0) 70%),
-    radial-gradient(ellipse 60% 70% at 10% 100%, rgba(3, 20, 70, .7), rgba(3, 20, 70, 0) 70%),
-    linear-gradient(160deg, #0b47a8 0%, #0a3a8c 45%, #072a6b 100%);
+    radial-gradient(ellipse 70% 58% at 85% 10%, rgba(40, 140, 240, .52), rgba(40, 140, 240, 0) 70%),
+    radial-gradient(ellipse 56% 58% at 12% 48%, rgba(7, 42, 107, .42), rgba(7, 42, 107, 0) 72%),
+    linear-gradient(180deg, #0b47a8 0%, #0a3a8c 55%, #0b3c85 100%);
 }
 
 .hex-backdrop svg {

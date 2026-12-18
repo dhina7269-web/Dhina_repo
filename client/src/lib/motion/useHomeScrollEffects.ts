@@ -2,17 +2,6 @@ import { useEffect, type MutableRefObject } from "react";
 import Lenis from "lenis";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
-type SectionKind = "whySlot" | "rating" | "cta";
-
-type CachedEntry = {
-  el: HTMLElement;
-  top: number;
-  height: number;
-  kind: SectionKind;
-  lastA: number;
-  lastB: number;
-};
-
 type StepOffset = {
   dx: number;
   dy: number;
@@ -61,6 +50,7 @@ export function useHomeScrollEffects(
     const stackWhyCard = whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-why") ?? null;
     const whyPanel = stackWhyCard?.querySelector<HTMLElement>(".why-panel") ?? null;
     const whyDim = whyPanel?.querySelector<HTMLElement>(":scope > .stack-card-dim") ?? null;
+    const whyVideoRunway = whyCatStack?.querySelector<HTMLElement>(":scope > .why-video-runway") ?? null;
 
     const stackVideoCard = whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-video") ?? null;
     const videoPanel = stackVideoCard?.querySelector<HTMLElement>(".video-stack-panel") ?? null;
@@ -141,7 +131,6 @@ export function useHomeScrollEffects(
       Array.from(c.querySelectorAll<HTMLElement>("h3, p"))
     );
 
-    let entries: CachedEntry[] = [];
     let viewH = window.innerHeight || 900;
     let docMaxY = 1;
     let isPhone = window.matchMedia("(max-width: 640px)").matches;
@@ -241,6 +230,7 @@ export function useHomeScrollEffects(
           el.style.transform = "";
         });
         videoPanel?.style.removeProperty("--stack-video-min-h");
+        whyVideoRunway?.style.removeProperty("height");
         hcSection?.style.removeProperty("margin-top");
 
         mCardH = Math.max(240, mobileCards[0].offsetHeight || 300);
@@ -343,11 +333,17 @@ export function useHomeScrollEffects(
         const videoRunway =
           expandPreHold + expandAnimSpan + Math.max(expandPostHold, gapBelowCard1 + 48) + splitRunway;
         whyCatStack.style.setProperty("--stack-video-runway", `${videoRunway}px`);
-        if (!stackVideoCard && hcSection) {
-          // Browse by category follows Why OPRL directly: it carries the scroll
-          // room the "Welcome to OPRL" morph (and the Welcome split) needs,
-          // and rises over Card 1.
-          hcSection.style.marginTop = `${videoRunway}px`;
+        if (!stackVideoCard) {
+          // Run the video pin inside .why-cat-stack via .why-video-runway so
+          // the Video card unpins naturally right before Browse by category,
+          // instead of Browse by category sliding over the pinned video.
+          if (whyVideoRunway) whyVideoRunway.style.height = `${videoRunway}px`;
+          if (hcSection) {
+            const splitOverhang = hasWelcomeSplit
+              ? Math.max(0, Math.round(viewH - 24 - (card1StickyTop + card1H)))
+              : 0;
+            hcSection.style.marginTop = splitOverhang > 0 ? `${splitOverhang}px` : "";
+          }
           card2StickyTop = card1StickyTop;
         }
 
@@ -386,12 +382,13 @@ export function useHomeScrollEffects(
         fadeWhyBehindVideo = card2H + 24 < card1H * 0.92 || card1StickyTop < hdrClear - 8;
 
         if (hcSection) {
-          const hcMarginTop = parseFloat(window.getComputedStyle(hcSection).marginTop) || 0;
-          hcTop = stackVideoCard
-            ? card2FlowTop + (stackVideoCard.offsetHeight || card2H) + hcMarginTop
-            : card1FlowTop + stackWhyCard.offsetHeight + hcMarginTop;
+          const cr = hcSection.getBoundingClientRect();
+          hcTop =
+            stepsStage && stepsFrame
+              ? stepsStage.getBoundingClientRect().top + y + (cr.top - stepsFrame.getBoundingClientRect().top)
+              : cr.top + y;
           if (!stackVideoCard) card2FlowTop = hcTop;
-          hcH = hcSection.getBoundingClientRect().height;
+          hcH = cr.height;
         }
       } else if (hcSection) {
         const cr = hcSection.getBoundingClientRect();
@@ -446,26 +443,6 @@ export function useHomeScrollEffects(
 
       docMaxY = Math.max(1, document.documentElement.scrollHeight - viewH);
 
-      // (no Why OPRL image drift: that section stays still)
-      const specs: Array<[HTMLElement | null, SectionKind]> = [
-        [main.querySelector<HTMLElement>(".review-open .rating-big"), "rating"],
-        [main.querySelector<HTMLElement>(".cta-band .cta-content"), "cta"],
-      ];
-
-      const next: CachedEntry[] = [];
-      for (const [el, kind] of specs) {
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        next.push({
-          el,
-          top: rect.top + y,
-          height: rect.height,
-          kind,
-          lastA: 99,
-          lastB: 99,
-        });
-      }
-      entries = next;
       document.documentElement.classList.toggle("has-scroll-steps", Boolean(stepsSection));
 
       lastMorphP = -1;
@@ -738,7 +715,6 @@ export function useHomeScrollEffects(
     const updateFrame = (scrollOverride?: number) => {
       raf = 0;
       const y = typeof scrollOverride === "number" ? scrollOverride : window.scrollY;
-      const viewCenter = y + viewH * 0.5;
       const viewBottom = y + viewH;
 
       // Global page scroll progress hairline
@@ -806,7 +782,7 @@ export function useHomeScrollEffects(
           const coverSpan = Math.max(200, Math.min(hcH, deckBottom - mStickyTops[mStickyTops.length - 1]));
           coverP = r3(clamp((deckBottom - hcViewTop) / coverSpan, 0, 1));
         }
-        applyMobileDeck(p, Math.max(0, coverP));
+        applyMobileDeck(p, 0);
         applyHeroHold(0, 0, false, 0);
         applyWhyContentFade(0);
         applyWhyLabParallax(0);
@@ -864,7 +840,7 @@ export function useHomeScrollEffects(
           const coverSpan = Math.max(220, Math.min(hcH, card2Bottom - card2StickyTop));
           coverP = r3(clamp((card2Bottom - hcViewTop) / coverSpan, 0, 1));
         }
-        applyCardStack(stackP, Math.max(0, coverP), hasWelcomeSplit && splitP > 0.5);
+        applyCardStack(stackP, 0, hasWelcomeSplit && splitP > 0.5);
       }
 
       // Browse by category inner parallax: heading and tiles settle at different
@@ -914,53 +890,6 @@ export function useHomeScrollEffects(
                 ? 0
                 : r3(clamp((y + viewH * 0.46 - gridCenter) / Math.max(150, viewH * 0.22), 0, 1));
             applySteps(splitP, lineP);
-          }
-        }
-      }
-
-      // Subtle section depth / finale settles
-      for (const item of entries) {
-        if (item.top + item.height < y - viewH * 0.35) {
-          if (item.kind === "cta" && item.lastB !== 1) {
-            item.lastB = 1;
-            item.el.style.transform = "";
-          }
-          continue;
-        }
-        if (item.top > viewBottom + viewH * 0.35) {
-          if (item.kind === "cta" && item.lastB !== 0) {
-            item.lastB = 0;
-            item.el.style.transform = `scale(${isPhone ? 0.985 : 0.965})`;
-          }
-          continue;
-        }
-
-        const elCenter = item.top + item.height * 0.5;
-        const span = Math.max(1, (viewH + item.height) * 0.5);
-        const centered = r3(clamp((viewCenter - elCenter) / span, -1, 1));
-        const settled = r3(clamp(1 + centered * 1.18, 0, 1));
-
-        if (item.kind === "cta") {
-          if (Math.abs(settled - item.lastB) > 0.003) {
-            item.lastB = settled;
-            const sc = r3((isPhone ? 0.985 : 0.965) + settled * (isPhone ? 0.015 : 0.035));
-            item.el.style.willChange = settled > 0 && settled < 1 ? "transform" : "";
-            item.el.style.transform = sc >= 0.999 ? "" : `scale(${sc})`;
-          }
-        } else if (isPhone) {
-          if (item.lastA !== 0) {
-            item.lastA = 0;
-            item.el.style.transform = "";
-          }
-        } else if (item.kind === "whySlot") {
-          if (Math.abs(centered - item.lastA) > 0.004) {
-            item.lastA = centered;
-            item.el.style.transform = `translate3d(0, ${r1(centered * -18)}px, 0)`;
-          }
-        } else if (item.kind === "rating") {
-          if (Math.abs(centered - item.lastA) > 0.004) {
-            item.lastA = centered;
-            item.el.style.transform = `translate3d(0, ${r1(centered * -12)}px, 0)`;
           }
         }
       }
@@ -1066,6 +995,8 @@ export function useHomeScrollEffects(
         whyCatStack.style.removeProperty("--stack-video-runway");
         for (let i = 0; i < 4; i++) whyCatStack.style.removeProperty(`--m-stack-top-${i}`);
       }
+      whyVideoRunway?.style.removeProperty("height");
+      hcSection?.style.removeProperty("margin-top");
       mobileCards.forEach(c => {
         c.style.willChange = "";
         c.style.transform = "";
@@ -1129,11 +1060,6 @@ export function useHomeScrollEffects(
       });
       for (const els of stepCopyGroups) {
         for (const el of els) el.style.opacity = "";
-      }
-      for (const item of entries) {
-        item.el.style.willChange = "";
-        item.el.style.transform = "";
-        item.el.style.opacity = "";
       }
     };
   }, []);

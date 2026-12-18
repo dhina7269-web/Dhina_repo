@@ -3581,12 +3581,12 @@ html body .why-cat-stack+.welcome-video-section.open-band {
   margin-top: 0;
 }
 
-html body .why-cat-stack>.home-categories-section.home-categories-section {
+html body .steps-pin-frame > .home-categories-section.home-categories-section {
   padding-bottom: var(--g-55);
 }
 
 @media (max-width: 640px) {
-  html body .why-cat-stack>.home-categories-section.home-categories-section {
+  html body .steps-pin-frame > .home-categories-section.home-categories-section {
     padding-bottom: var(--g-34);
   }
 }
@@ -5571,9 +5571,9 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
     /* The hero fades while it is held, so the particles are cut off at its
        bottom edge instead of showing through it. */
     --particle-hide-above: "main > .home-hero";
-    /* ...and at Browse by category's bottom edge, so they never show below
+    /* ...and at Browse by category's top edge, so they never show below
        it over "A clearer way to source". */
-    --particle-hide-below: "main .why-cat-stack > .home-categories-section";
+    --particle-hide-below: "main .home-categories-section";
   }
 }
 
@@ -5975,4 +5975,34 @@ html body main .why-cat-stack>.stack-card-film-m {
   html.js-motion body main .why-cat-stack .why-intro-card .why-lab-bg {
     display: none !important;
   }
+}
+
+/* Option B: Top 148px feather melts Browse by category's #0b3c85 bottom edge
+   smoothly into the transparent Steps canvas so SourceBackdrop's rotating cyan
+   orbs emerge organically with zero hard horizontal cut, while keeping all
+   Steps & Featured text crisp white/cyan across the extended cobalt backdrop. */
+html body main .steps-section.steps-section.steps-section,
+html body main .steps-section.steps-section.steps-section[data-tint],
+html.js-motion body main .steps-pin-frame > .steps-section.steps-section.steps-section {
+  margin-top: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  background: linear-gradient(180deg, #0b3c85 0%, rgba(11, 60, 133, .86) 36px, rgba(11, 60, 133, 0) 150px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html body main .steps-section .steps-line {
+  background: rgba(92, 200, 255, .52);
+}
+
+html body main .steps-section .step .step-circle.step-circle {
+  background: linear-gradient(155deg, rgba(20, 79, 142, .94) 0%, rgba(10, 44, 88, .98) 100%) !important;
+  border-color: rgba(92, 200, 255, .48) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .28),
+    0 0 28px -10px rgba(92, 200, 255, .42),
+    0 20px 42px -16px rgba(3, 16, 34, .70) !important;
 }

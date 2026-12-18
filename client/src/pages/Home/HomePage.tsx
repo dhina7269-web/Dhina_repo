@@ -292,8 +292,9 @@ export function HomePage() {
                   </div>
                 </section>
               )}
-              <HomeCategories />
+              <div className="why-video-runway" aria-hidden="true" />
             </div>
+            <HomeCategories />
             {/* Reduced motion: no deck and no split, so the film is a plain
                 section after Browse by category. */}
             {reduced && (

@@ -169,7 +169,7 @@ uniform float uShiftL;
 uniform float uShiftR;
 uniform float uLogoFade;
 // Welcome split, 0..1 while the film grows: the logo and words drift apart
-// into the background around it, and the particles grow.
+// into fine, small ambient particles around the video.
 uniform float uSplitScatter;
 
 varying vec2 vUv;
@@ -243,9 +243,9 @@ void main() {
   stage1Pos.x += snoise(vec2(seed * 9.3, fallLocal * 2.2)) * 10.0 * fallDrift;
   stage1Pos.z += cos(angle + fallLocal * 3.0) * 10.0 * fallDrift;
 
-  // Stage 2: centered OP logo + "Welcome to OPRL" underneath
-  float morphStagger = seed * 0.24;
-  float localP = clamp((phase2 - morphStagger) / (1.0 - 0.24), 0.0, 1.0);
+  // Stage 2: centered OP logo + "Welcome to OPRL" underneath (Depth Bloom transition)
+  float morphStagger = clamp(abs(aTextPos.x), 0.0, 1.0) * 0.18 + seed * 0.04;
+  float localP = clamp((phase2 - morphStagger) / (1.0 - 0.22), 0.0, 1.0);
   float m = easeInOutCubic(localP);
 
   vec3 centerTargetWorld = isPermAmbient > 0.5
@@ -258,25 +258,13 @@ void main() {
 
   vec3 pos = mix(stage1Pos, centerTargetWorld, m);
 
-  // Mid-transition 3D warp moment & curl swirl during Stage 2 (peaks at localP=0.5, exact 0 at ends)
+  // Mid-transition Depth Bloom during Stage 2 (peaks smoothly at localP=0.5, exact 0 at ends)
   float swirlArc = sin(localP * 3.14159265);
   if (swirlArc > 0.001) {
-    float dirSign = fract(seed * 7.31) > 0.5 ? 1.0 : -1.0;
     vec2 rel = vec2(pos.x, pos.y - uFocusY);
-    float radialDist = length(rel);
-    float warpAngle = swirlArc * (0.28 + 0.42 * seed) * (0.65 + 0.35 * sin(radialDist * 0.015)) * dirSign;
-    float cw = cos(warpAngle);
-    float sw = sin(warpAngle);
-    vec2 warpedXY = vec2(cw * rel.x - sw * rel.y, sw * rel.x + cw * rel.y);
-    float radialExpand = 1.0 + swirlArc * (0.09 + 0.16 * seed);
-    pos.xy = warpedXY * radialExpand + vec2(0.0, uFocusY);
-
-    float n1 = snoise(vec2(seed * 6.7 + pos.y * 0.012, uTime * 0.22 + localP * 2.0));
-    float n2 = snoise(vec2(pos.x * 0.012 + seed * 4.3, seed * 9.1 - localP * 1.8));
-    float swirlAmp = swirlArc * (24.0 + 34.0 * seed);
-    pos.x += cos(angle + n1 * 2.4) * swirlAmp * 0.68;
-    pos.y += sin(angle + n2 * 2.4) * swirlAmp * 0.44;
-    pos.z += swirlArc * ((seed - 0.32) * 140.0 + 32.0 * sin(radialDist * 0.02)) + (n1 * 0.6 + n2 * 0.4) * swirlAmp * 0.95;
+    float radialBloom = 1.0 + swirlArc * (0.12 + 0.10 * seed);
+    pos.xy = rel * radialBloom + vec2(0.0, uFocusY);
+    pos.z += swirlArc * ((seed - 0.34) * 145.0);
   }
 
   // Welcome split: "Welcome" slides left and "to OPRL" right, opening the
@@ -302,35 +290,39 @@ void main() {
     pos = mix(pos, vec3(sx + cos(angle) * radialPush, sy + sin(angle) * radialPush * 0.7, sz), sEase);
   }
 
-  // Active ambient float for free-floating dust; tight crisp hold on OP emblem & Welcome text
+  // Coherent laminar wave currents for floating shards (replaces random per-particle buzzing);
+  // keeps crisp hold on OP emblem & Welcome text while surrounding shards glide smoothly together.
   float activeAmbientFloat = isPermAmbient + isStage1Float * (1.0 - smoothstep(0.0, 0.6, m));
-  float driftScale = 0.06 + (activeAmbientFloat + sEase * (1.0 - isPermAmbient)) * 3.6 + (1.0 - yProg) * 0.65;
-  float dx = snoise(vec2(pindex * 0.071, uTime * 0.16)) * 1.8 * driftScale;
-  float dy = snoise(vec2(pindex * 0.113 + 17.0, uTime * 0.14)) * 1.8 * driftScale;
-  float dz = snoise(vec2(pindex * 0.053 + 41.0, uTime * 0.12)) * 2.4 * driftScale;
+  float driftScale = 0.04 + (activeAmbientFloat + sEase * (1.0 - isPermAmbient)) * 1.35 + (1.0 - yProg) * 0.25;
+  vec2 flowCoord = pos.xy * 0.0085;
+  float flowTime = uTime * 0.048;
+  float dx = snoise(vec2(flowCoord.x + flowTime, flowCoord.y - flowTime * 0.65)) * 2.1 * driftScale;
+  float dy = (snoise(vec2(flowCoord.y * 0.9 - flowTime * 0.55, flowCoord.x + seed * 0.35 + 11.0)) * 1.4
+           + sin(flowCoord.x * 2.4 + flowTime * 2.2) * 0.35) * driftScale;
+  float dz = snoise(vec2(flowCoord.x * 0.7 + flowTime * 0.4, seed * 0.6 + 41.0)) * 1.6 * driftScale;
   pos += vec3(dx, dy, dz);
 
-  // Cursor interaction via projected UV lookup into VengeanceUI TouchTexture
+  // Cursor interaction via projected UV lookup into VengeanceUI TouchTexture (smooth fluid ripple)
   vec4 clipProbe = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   vec2 screenUv = clamp(clipProbe.xy / max(abs(clipProbe.w), 0.0001) * 0.5 + 0.5, 0.0, 1.0);
   float touchForce = texture2D(uTouch, screenUv).r;
   if (touchForce > 0.002) {
-    float rndAngle = angle + seed * 6.28318;
-    float push = touchForce * (18.0 + 18.0 * seed);
-    pos.x += cos(rndAngle) * push;
-    pos.y += sin(rndAngle) * push;
-    pos.z += touchForce * 24.0 * (0.4 + seed);
+    float fluidAng = flowCoord.x * 2.2 + flowCoord.y * 1.8 + seed * 0.65;
+    float push = touchForce * (15.0 + 11.0 * seed);
+    pos.x += cos(fluidAng) * push;
+    pos.y += sin(fluidAng) * push;
+    pos.z += touchForce * 18.0 * (0.5 + seed * 0.5);
   }
 
-  // Subtle shimmer / twinkle + glossy crystal glitter glint
-  float twinkle = 0.5 + 0.5 * sin(uTime * (1.8 + seed * 2.1) + pindex * 0.37);
-  float glitterWave = sin(uTime * (2.8 + seed * 3.4) + pindex * 1.913) * cos(uTime * (1.4 + fract(seed * 7.13) * 2.3) + pindex * 0.731);
+  // Calm crystal shimmer & slow tumble (no rapid wing-flutter flicker)
+  float twinkle = 0.5 + 0.5 * sin(uTime * (0.75 + seed * 0.85) + pindex * 0.13);
+  float glitterWave = sin(uTime * (1.1 + seed * 1.3) + pindex * 0.613) * cos(uTime * (0.65 + fract(seed * 7.13) * 0.9) + pindex * 0.271);
   float glint = pow(clamp(glitterWave, 0.0, 1.0), 6.0) * uShimmer;
-  glint = clamp(glint + touchForce * 0.75 + swirlArc * 0.22, 0.0, 1.35);
+  glint = clamp(glint + touchForce * 0.65 + swirlArc * 0.20, 0.0, 1.25);
   vGlint = glint;
-  // Each shard tumbles slowly, accelerating gently through the Stage-2 warp arc.
+  // Each crystal shard glides gently, rotating slightly as it blooms through Stage 2.
   float dirSpin = fract(seed * 7.31) > 0.5 ? 1.0 : -1.0;
-  vRot = angle + uTime * (0.35 + seed * 0.9) * dirSpin + swirlArc * 3.8 * dirSpin;
+  vRot = angle + uTime * (0.08 + seed * 0.14) * dirSpin + swirlArc * 0.65 * dirSpin;
   vShimmer = mix(0.86, 1.24, twinkle * uShimmer);
 
   // Color & alpha
@@ -343,14 +335,15 @@ void main() {
   float logoAlpha = 1.0 - isLogoPart * uLogoFade * m;
   vAlpha = clamp(fallAlpha * mix(0.92, 0.98, m) * ambientAlpha * scatterAlpha * logoAlpha * (1.0 + glint * 0.22), 0.0, 1.0);
 
-  float baseSize = mix(mix(aMeta.x, aMeta.y, m), 1.32, sEase * (1.0 - isPermAmbient));
+  float videoField = max(uSplitScatter, sEase);
+  float baseSize = mix(mix(aMeta.x, aMeta.y, m), 0.56, sEase * (1.0 - isPermAmbient));
   float psize = baseSize * uSize * (0.90 + 0.22 * twinkle) * (1.0 + touchForce * 0.35 + glint * 0.36);
-  psize *= (1.0 + uSplitScatter * 0.85) * 1.12;
+  psize *= (1.0 + swirlArc * 0.18 * (0.5 + seed)) * mix(1.12, 0.58, videoField);
 
   float rainStretch = 1.0 + fallDrift * (1.0 - smoothstep(0.0, 0.2, m)) * 0.85;
-  float warpStretch = 1.0 + swirlArc * 0.55;
+  float warpStretch = 1.0 + swirlArc * 0.16;
   vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-  mvPosition.x += position.x * psize * (1.0 + swirlArc * 0.18);
+  mvPosition.x += position.x * psize * (1.0 + swirlArc * 0.10);
   mvPosition.y += position.y * psize * max(rainStretch, warpStretch);
   mvPosition.z += position.z * psize;
   gl_Position = projectionMatrix * mvPosition;
@@ -1216,7 +1209,7 @@ export function InteractiveParticles({
       const sampleGrid = (cell: number) => {
         const rng = createRng(20120419);
         const out: MobileBar[] = [];
-        for (let yy = extendTop; yy < H; ) {
+        for (let yy = extendTop; yy < H;) {
           const inText = yy >= textTop;
           const step = inText ? textCell : cell;
           for (let xx = 0; xx < W; xx += step) {
@@ -1409,7 +1402,7 @@ export function InteractiveParticles({
           buildMobileBars();
           drawMobileFrame();
         })
-        .catch(() => {});
+        .catch(() => { });
     }
 
     const ro = new ResizeObserver(() => {
@@ -1762,7 +1755,7 @@ export function InteractiveParticles({
           applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
           updateStageMetrics();
         })
-        .catch(() => {});
+        .catch(() => { });
     }
 
     let worldPerPxNow = 1;
@@ -1957,7 +1950,7 @@ export function InteractiveParticles({
       vs.visibility = width > 1 ? "visible" : "hidden";
       vs.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${k.toFixed(5)})`;
       vs.clipPath =
-`inset(${insetY.toFixed(2)}px ${insetX.toFixed(2)}px round ${radius.toFixed(2)}px)`;
+        `inset(${insetY.toFixed(2)}px ${insetX.toFixed(2)}px round ${radius.toFixed(2)}px)`;
       vs.opacity = String(Math.min(1, openE * 3).toFixed(3));
 
       // Keep each word just outside the window's edge.
@@ -1981,7 +1974,7 @@ export function InteractiveParticles({
         if (offScreen) {
           if (!splitVideo.paused) splitVideo.pause();
         } else if (splitVideo.paused) {
-          void splitVideo.play().catch(() => {});
+          void splitVideo.play().catch(() => { });
         }
       } else {
         if (!splitVideo.paused) splitVideo.pause();

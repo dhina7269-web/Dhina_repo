@@ -1128,19 +1128,16 @@ html body .why-section {
     opacity: 0;
   }
 
-  /* Browse by category slides over the stacked Why OPRL + Video cards as a solid sheet */
-  html.js-motion body .why-cat-stack>.home-categories-section.home-categories-section {
+  /* Browse by category follows the video normally (no sticky overlap sheet). */
+  html.js-motion body .why-cat-stack + .home-categories-section.home-categories-section,
+  html.js-motion body .home-categories-section.home-categories-section {
     position: relative;
     z-index: 3;
     isolation: isolate;
-    background: linear-gradient(175deg, rgba(244, 249, 255, .94) 0%, rgba(226, 240, 253, .92) 100%) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
-    backdrop-filter: blur(24px) saturate(160%) !important;
-    border-top: 1px solid rgba(255, 255, 255, .98) !important;
+    border-top: 0 !important;
     border-radius: 0 !important;
-    /* straight edges, full width */
-    margin-top: 26svh;
-    box-shadow: 0 -20px 46px -14px rgba(9, 28, 52, 0.20) !important;
+    margin-top: 0;
+    box-shadow: none !important;
     overflow-x: clip;
   }
 
@@ -1192,10 +1189,10 @@ html body .why-section {
       transition: none !important;
     }
 
-    html.js-motion body .why-cat-stack>.home-categories-section.home-categories-section {
+    html.js-motion body .why-cat-stack + .home-categories-section.home-categories-section {
       z-index: 5;
-      margin-top: 28px;
-      box-shadow: 0 -14px 34px -10px rgba(9, 28, 52, 0.18) !important;
+      margin-top: 24px;
+      box-shadow: none !important;
     }
   }
 

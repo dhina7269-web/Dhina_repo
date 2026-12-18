@@ -12,8 +12,8 @@
   visibility: hidden;
   pointer-events: none;
   background:
-    radial-gradient(120% 80% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
-    linear-gradient(180deg, #f4f9fd 0%, #e6f2f8 48%, #d5e9f2 100%);
+    radial-gradient(56% 48% at 16% 84%, rgba(92, 200, 255, .14), transparent 72%),
+    linear-gradient(180deg, #0b3c85 0%, #0b3c85 52%, #134a88 78%, #1f5378 100%);
 }
 
 .source-backdrop-circles {
@@ -125,17 +125,17 @@
    The dark step circles keep their white text. */
 html body main .steps-section .eyebrow[data-sb-text],
 html body main .featured-open > .section-head .eyebrow[data-sb-text] {
-  --sb-out: #1a6aa0;
-  --sb-in: rgb(200, 240, 255);
+  --sb-out: #b8e1ff;
+  --sb-in: rgb(214, 245, 255);
 }
 html body main .steps-section h2 .word[data-sb-text],
 html body main .featured-open > .section-head h2 .word[data-sb-text] {
-  --sb-out: #0a2a47;
-  --sb-in: #fff;
+  --sb-out: #ffffff;
+  --sb-in: #ffffff;
 }
 html body main .steps-section .step > span[data-sb-text] {
-  --sb-out: #0d3a63;
-  --sb-in: rgba(255, 255, 255, .92);
+  --sb-out: rgba(210, 236, 255, .90);
+  --sb-in: rgba(255, 255, 255, .96);
 }
 html body main [data-sb-text] {
   color: var(--sb-out) !important;
@@ -150,45 +150,44 @@ html body main [data-sb-text] {
   -webkit-text-fill-color: transparent !important;
   text-shadow: none !important;
 }
-/* The eyebrow's dot is its own element: it switches as a whole (it keeps
-   its original light blue inside a circle). */
+/* The eyebrow's dot stays bright sky-cyan across the cobalt backdrop. */
 html body main .steps-section .eyebrow > span:not([data-sb-in]),
 html body main .featured-open > .section-head .eyebrow > span:not([data-sb-in]) {
-  background: #2c8fbf !important;
+  background: #7dd3fc !important;
 }
 html body main .featured-open > .section-head .pill-link {
-  color: #0d4779 !important;
-  background: rgba(255, 255, 255, .9) !important;
-  border-color: rgba(13, 71, 121, .22) !important;
-  box-shadow: 0 8px 18px -12px rgba(13, 71, 121, .45);
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, .16) !important;
+  border-color: rgba(255, 255, 255, .38) !important;
+  box-shadow: 0 8px 18px -12px rgba(4, 20, 44, .55);
 }
 html body main .featured-open > .section-head .pill-link svg {
-  color: #0d4779 !important;
+  color: #ffffff !important;
 }
 @media (hover: hover) {
   html body main .featured-open > .section-head .pill-link:hover {
-    color: #fff !important;
-    background: #0d4779 !important;
-    border-color: #0d4779 !important;
+    color: #0d4779 !important;
+    background: #ffffff !important;
+    border-color: #ffffff !important;
   }
   html body main .featured-open > .section-head .pill-link:hover svg {
-    color: #fff !important;
+    color: #0d4779 !important;
   }
 }
 
-/* Carousel on the light background. */
+/* Carousel on the deep cobalt backdrop. */
 html body main .featured-open .fc-card {
-  border-color: rgba(13, 71, 121, .1);
-  box-shadow: 0 20px 40px -24px rgba(13, 55, 95, .45);
+  border-color: rgba(255, 255, 255, .28);
+  box-shadow: 0 20px 40px -24px rgba(4, 18, 42, .65);
 }
 html body main .featured-open .fc-card[data-pos="0"] {
-  box-shadow: 0 32px 60px -28px rgba(13, 55, 95, .55);
+  box-shadow: 0 32px 60px -28px rgba(4, 18, 42, .78);
 }
 html body main .featured-open .fc-arrow {
-  border-color: rgba(13, 71, 121, .14);
+  border-color: rgba(255, 255, 255, .30);
 }
 html body main .featured-open .fc-dot:not([data-sb-in]) {
-  border-color: rgba(13, 71, 121, .45);
+  border-color: rgba(255, 255, 255, .52);
 }
 html body main .featured-open .fc-dot.is-active {
   border-color: var(--quote, #d96b27);
