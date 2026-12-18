@@ -343,7 +343,7 @@ body:has(.header.is-hidden) .catalog-layout {
   right: -8px;
   bottom: 0;
   left: -8px;
-  background: linear-gradient(180deg, rgba(210, 223, 236, .75) 0%, rgba(210, 223, 236, .45) 75%, rgba(210, 223, 236, 0) 100%);
+  background: linear-gradient(180deg, rgba(15, 76, 129, .88) 0%, rgba(15, 76, 129, .58) 75%, rgba(15, 76, 129, 0) 100%);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
@@ -1097,12 +1097,78 @@ html body main .catalog-layout .filters.filters:nth-child(n) {
    blended into its edge. The pinned strips use the same colour (--cat-bg)
    and fade out softly at their lower edge. Cards turn a little more solid
    here so the bubbles never sit behind their text. */
+main:has(.catalog-layout) > .page-intro .eyebrow {
+  color: #9ad4ff;
+  text-shadow: 0 1px 10px rgba(4, 18, 36, 0.55);
+}
+
+main:has(.catalog-layout) > .page-intro .eyebrow span {
+  background: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+}
+
+main:has(.catalog-layout) > .page-intro :is(h1, h1 .word) {
+  color: #ffffff;
+  text-shadow: 0 2px 18px rgba(4, 18, 36, 0.58), 0 1px 4px rgba(4, 18, 36, 0.5);
+}
+
+main:has(.catalog-layout) > .page-intro > p {
+  color: #dff0ff;
+  text-shadow: 0 1px 12px rgba(4, 18, 36, 0.55);
+}
+
+main:has(.catalog-layout) > .page-intro .page-banner.is-filled {
+  background: #082d52;
+}
+
+main:has(.catalog-layout) > .page-intro .page-banner.is-filled::before {
+  background: rgba(7, 34, 64, 0.28);
+}
+
+main:has(.catalog-layout) > .page-intro + .catalog-layout::before {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+main:has(.catalog-layout) .featured-cats-head h2 {
+  color: #ffffff;
+}
+
+main:has(.catalog-layout) .featured-cats-sub {
+  color: #cfe5fa;
+}
+
+main:has(.catalog-layout) .results-count {
+  color: #e6f2fd;
+}
+
+main:has(.catalog-layout) .results-count span {
+  color: #7dc8f5;
+}
+
+main:has(.catalog-layout) .filter-clear-all {
+  color: #9ee3ff;
+}
+
+main:has(.catalog-layout) .filter-clear-all:hover {
+  color: #ffffff;
+}
+
+main:has(.catalog-layout) .page-dots {
+  color: #d0e6fb;
+}
+
+main:has(.catalog-layout) .all-categories h2,
+main:has(.catalog-layout) .all-categories .section-head :is(h2, p) {
+  color: #ffffff;
+}
+
 main:has(.catalog-layout) {
   isolation: isolate; /* the picture layer sits above the page background */
-  --cat-bg: #b6cdcf;
+  --cat-bg: #0f4c81;
   --cat-img-w: calc(100vh * 736 / 922);
   --cat-paint:
-    linear-gradient(90deg, var(--cat-bg) 0, var(--cat-bg) calc(100vw - var(--cat-img-w)), rgba(182, 205, 207, 0) calc(100vw - var(--cat-img-w) * .62)),
+    linear-gradient(135deg, rgba(11, 52, 92, .72) 0%, rgba(15, 76, 129, .58) 55%, rgba(8, 36, 66, .74) 100%),
+    linear-gradient(90deg, var(--cat-bg) 0, var(--cat-bg) calc(100vw - var(--cat-img-w)), rgba(15, 76, 129, 0) calc(100vw - var(--cat-img-w) * .62)),
     url("/images/products-capsule-bg.jpg") right top / auto 100vh no-repeat,
     var(--cat-bg);
 }
@@ -1119,7 +1185,7 @@ main:has(.catalog-layout)::before {
   box-shadow: 0 18px 22px -6px var(--cat-bg);
 }
 html body main:has(.catalog-layout) .catalog-layout .product-card {
-  background: rgba(255, 255, 255, .86) !important; /* over the global .62 glass */
+  background: rgba(255, 255, 255, .94) !important; /* crisp white over blue backdrop */
 }
 @media (max-width: 640px) {
   .catalog-search::before { box-shadow: 0 18px 22px -6px var(--cat-bg); }
