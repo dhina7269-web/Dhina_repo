@@ -20,9 +20,9 @@ import { meta } from "@/lib/meta";
 import { CountUpValue } from "@/lib/motion/CountUpValue";
 import { MOTION } from "@/lib/motion/tokens";
 import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
-import { usePlayInView } from "@/lib/motion/usePlayInView";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { facts } from "@/lib/site";
+import { BrandStorySection } from "@/pages/Home/sections/BrandStorySection";
 import { FeaturedGallery } from "@/pages/Home/sections/FeaturedGallery";
 import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
 import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
@@ -51,12 +51,9 @@ export function HomePage() {
   const [stepsIn, setStepsIn] = useState(reduced);
   const stepsRef = useRef<HTMLElement>(null);
   const stepsGridRef = useRef<HTMLDivElement>(null);
-  const filmRef = useRef<HTMLVideoElement>(null);
-  usePlayInView(filmRef, { disabled: reduced });
   const [lineStyle, setLineStyle] = useState<CSSProperties>({});
   const whyParticleProgressRef = useRef(0);
-  const welcomeSplitRef = useRef(0);
-  useHomeScrollEffects(whyParticleProgressRef, welcomeSplitRef);
+  useHomeScrollEffects(whyParticleProgressRef);
 
   useEffect(() => {
     if (reduced) {
@@ -176,148 +173,102 @@ export function HomePage() {
             );
           })}
         </section>
+        {/* Welcome to OPRL / Why OPRL deck (sticky card + runway) */}
+        <div className="why-cat-stack">
+          <section className="section why-section stack-card stack-card-why">
+            <div className="wrap">
+              <div className="why-panel" data-tint="sky">
+                <div className="stack-card-dim" aria-hidden="true" />
+                <DotField variant="panel" ambient />
+                <InteractiveParticles
+                  mode="lab-morph"
+                  progressRef={whyParticleProgressRef}
+                  particleCount={17500}
+                  reducedMotion={reduced}
+                  background="transparent"
+                  size={0.88}
+                  touchRadius={0.14}
+                  className="why-particle-stage overflow-visible"
+                />
+                <span className="sr-only">
+                  Volumetric sky-blue and white particles falling on scroll into the OP emblem, then transitioning into the OP logo and Welcome to OPRL.
+                </span>
+                <div className="why-top">
+                  <div className="why-intro-card">
+                    <div className="m-stack-dim" aria-hidden="true" />
+                    <div className="panel-head">
+                      <div className="why-lab-bg" aria-hidden="true">
+                        <img src="/images/why-lab-bg.webp" alt="" decoding="async" />
+                      </div>
+                      <div className="eyebrow">
+                        <span />
+                        WHY OPRL
+                      </div>
+                      <h2 className="scroll-words">
+                        <Words text="Built around your" />
+                        <br />
+                        <Words text="laboratory needs." start={3} />
+                      </h2>
+                      <p>
+                        Oprl Biosciences supplies research and laboratory products to
+                        institutional buyers. The catalogue brings together teaching
+                        kits, assay kits, reagents and lab equipment.
+                      </p>
+                      <Link className="text-link" href="/about">
+                        About the company <ArrowRight size={16} />
+                      </Link>
+                    </div>
+                  </div>
+                  <div className="why-showcase-wrap">
+                    <div className="m-stack-dim" aria-hidden="true" />
+                    <div className="why-trust-pill">
+                      <ShieldCheck size={14} aria-hidden="true" />
+                      <span>IndiaMART TrustSeal Verified · Est. 2012</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="why-list-card">
+                  <div className="m-stack-dim" aria-hidden="true" />
+                  <div className="why-list">
+                    <div>
+                      <span aria-hidden="true">
+                        <Layers size={19} strokeWidth={2} />
+                      </span>
+                      <b>Product range</b>
+                      <p>
+                        46 categories, from molecular biology to electrophoresis
+                        equipment.
+                      </p>
+                    </div>
+                    <div>
+                      <span aria-hidden="true">
+                        <Award size={19} strokeWidth={2} />
+                      </span>
+                      <b>Made in India</b>
+                      <p>
+                        Country of origin is shown in product data where supplied.
+                      </p>
+                    </div>
+                    <div>
+                      <span aria-hidden="true">
+                        <FileText size={19} strokeWidth={2} />
+                      </span>
+                      <b>Quote-led supply</b>
+                      <p>
+                        Share the product and requirements to request a quotation.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <div className="why-video-runway" aria-hidden="true" />
+        </div>
+        <HomeCategories />
+        <BrandStorySection />
         <div className="steps-pin-stage">
           <div className="steps-pin-frame">
-            {/* Cards stack: Card 1 (Why OPRL, ending on "Welcome to OPRL") pins,
-                then Browse by category slides over it. The film follows. */}
-            <div className="why-cat-stack">
-              <section className="section why-section stack-card stack-card-why">
-                <div className="wrap">
-                  <div className="why-panel" data-tint="sky">
-                    <div className="stack-card-dim" aria-hidden="true" />
-                    <DotField variant="panel" ambient />
-                    <InteractiveParticles
-                      mode="lab-morph"
-                      progressRef={whyParticleProgressRef}
-                      particleCount={17500}
-                      reducedMotion={reduced}
-                      background="transparent"
-                      size={0.88}
-                      touchRadius={0.14}
-                      className="why-particle-stage overflow-visible"
-                      splitProgressRef={welcomeSplitRef}
-                      splitVideoSrc="/videos/home-after-why.mp4"
-                      splitVideoLabel="Oprl Biosciences film"
-                    />
-                    <span className="sr-only">
-                      Volumetric sky-blue and white particles falling on scroll into the OP emblem, then transitioning into the OP logo and Welcome to OPRL.
-                    </span>
-                    <div className="why-top">
-                      <div className="why-intro-card">
-                        <div className="m-stack-dim" aria-hidden="true" />
-                        <div className="panel-head">
-                          <div className="why-lab-bg" aria-hidden="true">
-                            <img src="/images/why-lab-bg.webp" alt="" decoding="async" />
-                          </div>
-                          <div className="eyebrow">
-                            <span />
-                            WHY OPRL
-                          </div>
-                          <h2 className="scroll-words">
-                            <Words text="Built around your" />
-                            <br />
-                            <Words text="laboratory needs." start={3} />
-                          </h2>
-                          <p>
-                            Oprl Biosciences supplies research and laboratory products to
-                            institutional buyers. The catalogue brings together teaching
-                            kits, assay kits, reagents and lab equipment.
-                          </p>
-                          <Link className="text-link" href="/about">
-                            About the company <ArrowRight size={16} />
-                          </Link>
-                        </div>
-                      </div>
-                      <div className="why-showcase-wrap">
-                        <div className="m-stack-dim" aria-hidden="true" />
-                        <div className="why-trust-pill">
-                          <ShieldCheck size={14} aria-hidden="true" />
-                          <span>IndiaMART TrustSeal Verified · Est. 2012</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="why-list-card">
-                      <div className="m-stack-dim" aria-hidden="true" />
-                      <div className="why-list">
-                        <div>
-                          <span aria-hidden="true">
-                            <Layers size={19} strokeWidth={2} />
-                          </span>
-                          <b>Product range</b>
-                          <p>
-                            46 categories, from molecular biology to electrophoresis
-                            equipment.
-                          </p>
-                        </div>
-                        <div>
-                          <span aria-hidden="true">
-                            <Award size={19} strokeWidth={2} />
-                          </span>
-                          <b>Made in India</b>
-                          <p>
-                            Country of origin is shown in product data where supplied.
-                          </p>
-                        </div>
-                        <div>
-                          <span aria-hidden="true">
-                            <FileText size={19} strokeWidth={2} />
-                          </span>
-                          <b>Quote-led supply</b>
-                          <p>
-                            Share the product and requirements to request a quotation.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </section>
-              {/* Phones: the film is the last card of the Why OPRL deck. Wider
-                  screens open it inside "Welcome to OPRL" (the Welcome split),
-                  so this card is hidden there (see HomePage.css). */}
-              {!reduced && (
-                <section className="stack-card-film-m" aria-label="Oprl Biosciences film">
-                  <div className="video-stack-panel">
-                    <div className="m-stack-dim" aria-hidden="true" />
-                    <video
-                      className="after-why-video-media"
-                      src="/videos/home-after-why.mp4"
-                      ref={filmRef}
-                      muted
-                      loop
-                      playsInline
-                      preload="none"
-                      aria-label="Oprl Biosciences film"
-                    />
-                  </div>
-                </section>
-              )}
-              <div className="why-video-runway" aria-hidden="true" />
-            </div>
-            <HomeCategories />
-            {/* Reduced motion: no deck and no split, so the film is a plain
-                section after Browse by category. */}
-            {reduced && (
-              <section
-                className="after-why-video home-film-section is-film-fallback"
-                aria-label="Oprl Biosciences film"
-              >
-                <div className="wrap">
-                  <div className="video-stack-panel">
-                    <video
-                      className="after-why-video-media"
-                      src="/videos/home-after-why.mp4"
-                      ref={filmRef}
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
-                      aria-label="Oprl Biosciences film"
-                    />
-                  </div>
-                </div>
-              </section>
-            )}
             <section
               ref={stepsRef}
               className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
@@ -363,26 +314,26 @@ export function HomePage() {
                 </div>
               </div>
             </section>
+            <section className="section wrap open-section featured-open">
+              <div className="section-head">
+                <div>
+                  <div className="eyebrow">
+                    <span />
+                    SELECTED PRODUCTS
+                  </div>
+                  <h2 className="scroll-words">
+                    <Words text="Featured products" />
+                  </h2>
+                </div>
+                <Link className="text-link pill-link" href="/products">
+                  Browse all products <ArrowRight size={16} />
+                </Link>
+              </div>
+              <FeaturedGallery />
+            </section>
           </div>
           <div className="steps-pin-runway" aria-hidden="true" />
         </div>
-        <section className="section wrap open-section featured-open">
-          <div className="section-head">
-            <div>
-              <div className="eyebrow">
-                <span />
-                SELECTED PRODUCTS
-              </div>
-              <h2 className="scroll-words">
-                <Words text="Featured products" />
-              </h2>
-            </div>
-            <Link className="text-link pill-link" href="/products">
-              Browse all products <ArrowRight size={16} />
-            </Link>
-          </div>
-          <FeaturedGallery />
-        </section>
         <section className="watch-band">
           <div className="wrap">
             <div className="section-head">

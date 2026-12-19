@@ -1191,7 +1191,7 @@ html body .why-section {
 
     html.js-motion body .why-cat-stack + .home-categories-section.home-categories-section {
       z-index: 5;
-      margin-top: 24px;
+      margin-top: 0;
       box-shadow: none !important;
     }
   }
@@ -1219,7 +1219,7 @@ html body .why-section {
 
   html.js-motion body .steps-pin-stage>.steps-pin-frame {
     position: sticky;
-    top: var(--steps-frame-top, -1500px);
+    top: var(--steps-frame-top, 0px);
     z-index: 2;
   }
 

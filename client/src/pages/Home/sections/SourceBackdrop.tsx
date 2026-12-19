@@ -84,7 +84,9 @@ export function SourceBackdrop() {
     let bandMid = 0;
     const update = () => {
       frame = 0;
-      const top = document.querySelector(".home-categories-section");
+      const top =
+        document.querySelector(".brand-story-section") ??
+        document.querySelector(".home-categories-section");
       const bottom = document.querySelector(".watch-band");
       const steps = document.querySelector(".steps-section");
       if (!top || !bottom || !steps) {
@@ -93,7 +95,9 @@ export function SourceBackdrop() {
         return;
       }
       const vh = window.innerHeight;
-      const from = Math.max(0, Math.round(top.getBoundingClientRect().bottom));
+      const stepsStage = document.querySelector(".steps-pin-stage");
+      const topAnchor = stepsStage ? stepsStage.getBoundingClientRect().top : top.getBoundingClientRect().bottom;
+      const from = Math.max(0, Math.round(topAnchor));
       const to = Math.min(vh, Math.round(bottom.getBoundingClientRect().top));
       bandMid = (from + to) / 2;
       const stepsTop = Math.round(steps.getBoundingClientRect().top);

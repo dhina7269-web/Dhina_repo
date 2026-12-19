@@ -1,6 +1,10 @@
 import { useEffect, type MutableRefObject } from "react";
 import Lenis from "lenis";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
+
+gsap.registerPlugin(ScrollTrigger);
 
 type StepOffset = {
   dx: number;
@@ -97,6 +101,7 @@ export function useHomeScrollEffects(
     let card2StickyTop = 110;
     let card2FlowTop = 0;
     let card2H = 480;
+    let videoRunwayPx = 0;
     let expandPinStartY = 0;
     let expandPreHold = 160;
     let expandAnimSpan = 400;
@@ -235,14 +240,15 @@ export function useHomeScrollEffects(
 
         mCardH = Math.max(240, mobileCards[0].offsetHeight || 300);
         const stepPx = 16;
-        const baseTop = Math.round(clamp((viewH - mCardH - 3 * stepPx) * 0.34, 82, 126));
+        const stepCount = Math.max(1, mobileCards.length - 1);
+        const baseTop = Math.round(clamp((viewH - mCardH - stepCount * stepPx) * 0.34, 82, 126));
         mStickyTops = mobileCards.map((_, i) => baseTop + i * stepPx);
         mStickyTops.forEach((topPx, i) => {
           whyCatStack.style.setProperty(`--m-stack-top-${i}`, `${topPx}px`);
         });
 
         const baseTopY =
-          stepsStage && stepsFrame
+          stepsStage && stepsFrame && stepsFrame.contains(whyCatStack)
             ? stepsStage.getBoundingClientRect().top +
               y +
               (whyCatStack.getBoundingClientRect().top - stepsFrame.getBoundingClientRect().top)
@@ -332,6 +338,7 @@ export function useHomeScrollEffects(
         }
         const videoRunway =
           expandPreHold + expandAnimSpan + Math.max(expandPostHold, gapBelowCard1 + 48) + splitRunway;
+        videoRunwayPx = videoRunway;
         whyCatStack.style.setProperty("--stack-video-runway", `${videoRunway}px`);
         if (!stackVideoCard) {
           // Run the video pin inside .why-cat-stack via .why-video-runway so
@@ -358,7 +365,7 @@ export function useHomeScrollEffects(
         }
 
         const baseTop =
-          stepsStage && stepsFrame
+          stepsStage && stepsFrame && stepsFrame.contains(whyCatStack)
             ? stepsStage.getBoundingClientRect().top +
               y +
               (whyCatStack.getBoundingClientRect().top - stepsFrame.getBoundingClientRect().top)
@@ -384,7 +391,7 @@ export function useHomeScrollEffects(
         if (hcSection) {
           const cr = hcSection.getBoundingClientRect();
           hcTop =
-            stepsStage && stepsFrame
+            stepsStage && stepsFrame && stepsFrame.contains(hcSection)
               ? stepsStage.getBoundingClientRect().top + y + (cr.top - stepsFrame.getBoundingClientRect().top)
               : cr.top + y;
           if (!stackVideoCard) card2FlowTop = hcTop;
@@ -393,7 +400,7 @@ export function useHomeScrollEffects(
       } else if (hcSection) {
         const cr = hcSection.getBoundingClientRect();
         hcTop =
-          stepsStage && stepsFrame
+          stepsStage && stepsFrame && stepsFrame.contains(hcSection)
             ? stepsStage.getBoundingClientRect().top + y + (cr.top - stepsFrame.getBoundingClientRect().top)
             : cr.top + y;
         hcH = cr.height;
@@ -413,17 +420,16 @@ export function useHomeScrollEffects(
           stepsTop = stepsStageTopY + stepsOffsetInFrame;
           stepsGridTop = stepsTop + (gr.top - sr.top);
 
-          // Pin the combined Browse-bottom + Steps frame once Steps sits in the lower
-          // half below the Browse by category bottom bar, leaving no empty void.
-          const desiredBottomPad = isPhone ? 12 : 20;
-          const bottomAnchoredTop = viewH - frameH - desiredBottomPad;
-          const minSafeFrameTop = (isPhone ? 68 : 84) - stepsOffsetInFrame;
-          stepsStickyTop = Math.round(Math.max(minSafeFrameTop, bottomAnchoredTop));
-          stepsFrame.style.setProperty("--steps-frame-top", `${stepsStickyTop}px`);
+          // .steps-pin-frame now combines "A clearer way to source" and
+          // "Featured products" in one frame. Pin flush to top (0) so the
+          // brand-blue feather meets the viewport edge and the Steps circles
+          // stay visible at the top with Featured products filling below.
+          stepsStickyTop = 0;
+          stepsFrame.style.setProperty("--steps-frame-top", "0px");
 
-          // Runway keeps that exact frame pinned while all 4 circles finish (by pinP = 0.78)
-          // before releasing smoothly into Featured products.
-          stepsRunwayPx = isPhone ? 760 : 980;
+          // Runway keeps the combined frame pinned while all 4 circles finish (by pinP = 0.78)
+          // before releasing smoothly into the Watch band.
+          stepsRunwayPx = isPhone ? 680 : 860;
           const runwayStr = `${stepsRunwayPx}px`;
           if (stepsStage.style.getPropertyValue("--steps-pin-runway") !== runwayStr) {
             stepsStage.style.setProperty("--steps-pin-runway", runwayStr);
@@ -568,7 +574,13 @@ export function useHomeScrollEffects(
       const e2 = coverP * coverP * (3 - 2 * coverP);
 
       if (whyPanel) {
-        if (filmFull || (e1 <= 0.001 && e2 <= 0.001)) {
+        if (!stackVideoCard && !hasWelcomeSplit) {
+          // Browse by category follows directly with a solid background: keep
+          // the Welcome to OPRL panel crisp instead of dimming before it arrives.
+          whyPanel.style.willChange = "";
+          whyPanel.style.transform = "";
+          whyPanel.style.opacity = "";
+        } else if (filmFull || (e1 <= 0.001 && e2 <= 0.001)) {
           whyPanel.style.willChange = "";
           whyPanel.style.transform = "";
           whyPanel.style.opacity = "";
@@ -813,9 +825,13 @@ export function useHomeScrollEffects(
         // is gone a little before the video reaches its full size.
         const splitZoomP = r3(clamp((splitP - 0.563) / 0.37, 0, 1));
 
-        // Keep hero banner subtly visible in background as it is in WHY OPRL until the final video appears
+        // Keep hero banner softly held behind the pinned Welcome panel and release
+        // in lockstep when Welcome unpins into Browse by category.
         const videoAppearY = card2FlowTop - Math.round(viewH * 0.38);
-        const heroHoldMax = Math.max(expandPreHold + expandAnimSpan + 260, Math.round(videoAppearY - expandPinStartY));
+        const heroHoldMax =
+          !stackVideoCard && !hasWelcomeSplit && videoRunwayPx > 0
+            ? videoRunwayPx
+            : Math.max(expandPreHold + expandAnimSpan + 260, Math.round(videoAppearY - expandPinStartY));
         const nearHold = y >= expandPinStartY - 120 && y <= expandPinStartY + heroHoldMax + 120;
         applyHeroHold(clamp(y - expandPinStartY, 0, heroHoldMax), heroHoldMax, nearHold, morphP, splitZoomP);
 
@@ -914,6 +930,13 @@ export function useHomeScrollEffects(
       updateFrame();
       lenis?.resize();
     };
+    let inStRefresh = false;
+    const onStRefresh = () => {
+      if (inStRefresh) return;
+      inStRefresh = true;
+      remeasure();
+      inStRefresh = false;
+    };
     const onWindowResize = () => {
       if (isBarOnlyResize()) return;
       remeasure();
@@ -934,6 +957,8 @@ export function useHomeScrollEffects(
         cancelAnimationFrame(raf);
         raf = 0;
       }
+      // Keep GSAP ScrollTrigger pins and scrubbed timelines locked with Lenis.
+      ScrollTrigger.update();
       // Read actual window.scrollY (browser-quantized scroll offset) so
       // applyHeroHold's translate3d cancels the scroll pixel-for-pixel with zero subpixel drift.
       updateFrame(window.scrollY);
@@ -945,10 +970,17 @@ export function useHomeScrollEffects(
     };
     lenisRaf = requestAnimationFrame(tickLenis);
 
+    ScrollTrigger.addEventListener("refresh", onStRefresh);
     const ro = "ResizeObserver" in window ? new ResizeObserver(remeasure) : null;
     ro?.observe(main);
-    const settleTimer = window.setTimeout(remeasure, 500);
-    document.fonts?.ready?.then(remeasure).catch(() => { });
+    const settleTimer = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+      remeasure();
+    }, 500);
+    document.fonts?.ready?.then(() => {
+      ScrollTrigger.refresh();
+      remeasure();
+    }).catch(() => { });
 
     // Attach after Shell's useHeaderTint so header bounding reads happen before our writes
     const attachTimer = window.setTimeout(() => {
@@ -963,6 +995,7 @@ export function useHomeScrollEffects(
       lenis.destroy();
       window.clearTimeout(settleTimer);
       window.clearTimeout(attachTimer);
+      ScrollTrigger.removeEventListener("refresh", onStRefresh);
       ro?.disconnect();
       if (listenersAttached) {
         window.removeEventListener("scroll", onNativeScroll);

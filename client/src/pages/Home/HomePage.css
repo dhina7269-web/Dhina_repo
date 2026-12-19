@@ -3581,12 +3581,12 @@ html body .why-cat-stack+.welcome-video-section.open-band {
   margin-top: 0;
 }
 
-html body .steps-pin-frame > .home-categories-section.home-categories-section {
+html body .steps-pin-frame>.home-categories-section.home-categories-section {
   padding-bottom: var(--g-55);
 }
 
 @media (max-width: 640px) {
-  html body .steps-pin-frame > .home-categories-section.home-categories-section {
+  html body .steps-pin-frame>.home-categories-section.home-categories-section {
     padding-bottom: var(--g-34);
   }
 }
@@ -5807,6 +5807,7 @@ html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-im
     padding: 12px 10px 12px 2px !important;
   }
 }
+
 /* Home film: follows Browse by category as its own section on a plain
    light-blue background. */
 html body main .after-why-video.home-film-section {
@@ -5921,7 +5922,9 @@ html body main .why-cat-stack>.stack-card-film-m {
 
 /* Phones: the video badge up to a readable size. */
 @media (max-width: 640px) {
-  html body main .video-badge { font-size: 11px; }
+  html body main .video-badge {
+    font-size: 11px;
+  }
 }
 
 
@@ -5936,7 +5939,7 @@ html body main .why-cat-stack>.stack-card-film-m {
     box-shadow: 0 22px 48px -20px rgba(3, 18, 36, .55);
   }
 
-  html body main .why-section .why-panel .why-top .panel-head > :not(.why-lab-bg) {
+  html body main .why-section .why-panel .why-top .panel-head> :not(.why-lab-bg) {
     position: relative;
     z-index: 1;
   }
@@ -5949,7 +5952,7 @@ html body main .why-cat-stack>.stack-card-film-m {
     pointer-events: none;
   }
 
-  .why-lab-bg > img {
+  .why-lab-bg>img {
     position: absolute;
     left: 0;
     top: -14%;
@@ -5977,18 +5980,22 @@ html body main .why-cat-stack>.stack-card-film-m {
   }
 }
 
-/* Option B: Top 148px feather melts Browse by category's #0b3c85 bottom edge
-   smoothly into the transparent Steps canvas so SourceBackdrop's rotating cyan
-   orbs emerge organically with zero hard horizontal cut, while keeping all
-   Steps & Featured text crisp white/cyan across the extended cobalt backdrop. */
+/* Keep .why-cat-stack below the held hero & fact cards after moving it outside .steps-pin-frame. */
+html.js-motion body main>.why-cat-stack {
+  position: relative;
+  z-index: 2;
+}
+
+/* Feather the top edge of Steps smoothly from the brand-blue pinned section (--blue)
+   into the transparent Steps canvas so SourceBackdrop's rotating orbs emerge softly. */
 html body main .steps-section.steps-section.steps-section,
 html body main .steps-section.steps-section.steps-section[data-tint],
-html.js-motion body main .steps-pin-frame > .steps-section.steps-section.steps-section {
+html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-section {
   margin-top: 0 !important;
   width: 100% !important;
   max-width: none !important;
   margin-inline: 0 !important;
-  background: linear-gradient(180deg, #0b3c85 0%, rgba(11, 60, 133, .86) 36px, rgba(11, 60, 133, 0) 150px) !important;
+  background: linear-gradient(180deg, var(--blue, #0d4779) 0%, rgba(13, 71, 121, .86) 36px, rgba(13, 71, 121, 0) 150px) !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -6005,4 +6012,48 @@ html body main .steps-section .step .step-circle.step-circle {
     inset 0 1px 0 rgba(255, 255, 255, .28),
     0 0 28px -10px rgba(92, 200, 255, .42),
     0 20px 42px -16px rgba(3, 16, 34, .70) !important;
+}
+
+/* Combine "A clearer way to source" and "Featured products" into one tight,
+   balanced pinned frame with zero empty blue gap beneath the four circles. */
+html.js-motion body main .steps-pin-stage {
+  margin: 0 !important;
+}
+
+html.js-motion body main .steps-pin-frame > .steps-section.steps-section.steps-section {
+  padding-top: clamp(20px, 2.8vh, 32px) !important;
+  padding-bottom: clamp(26px, 3.6vh, 40px) !important;
+}
+
+html.js-motion body main .steps-pin-frame > .steps-section .panel-head {
+  margin-bottom: clamp(16px, 2.2vh, 24px) !important;
+}
+
+html.js-motion body main .steps-pin-frame > .steps-section h2 {
+  margin-bottom: 0 !important;
+}
+
+html.js-motion body main .steps-pin-frame > .featured-open.featured-open {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: clamp(16px, 2.4vh, 26px) !important;
+  padding-bottom: clamp(20px, 3vh, 34px) !important;
+}
+
+html.js-motion body main .steps-pin-frame > .featured-open .section-head {
+  margin-bottom: clamp(12px, 1.8vh, 18px) !important;
+}
+
+/* Clear the persistent mobile header when Steps pins flush to top (0). */
+@media (max-width: 767px) {
+  html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-section {
+    padding-top: 92px !important;
+  }
+}
+
+/* Keep the fixed desktop header clear when reduced motion disables header auto-hide. */
+@media (prefers-reduced-motion: reduce) {
+  html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-section {
+    padding-top: 96px !important;
+  }
 }
