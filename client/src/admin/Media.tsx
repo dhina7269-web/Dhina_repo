@@ -1,21 +1,75 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useUi } from "./ui";
 
 const fmtSize = (n: number) =>
-  n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+  n >= 1024 * 1024
+    ? `${(n / 1024 / 1024).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 /** Pictures uploaded from the admin panel; imported catalogue photos are never deleted here. */
 const UPLOADED = /^\d{13}-[a-f0-9]{24}\.webp$/;
-type Row = { name: string; usedBy: number; onSite: boolean };
-const isUnused = (f: Row) => f.usedBy === 0 && !f.onSite;
-const status = (f: Row) => (f.usedBy > 0 ? `used by ${f.usedBy}` : f.onSite ? "on the live site or a rollback copy" : "unused");
 
-/** Uploaded pictures on disk: which products/content use them, delete unused. */
+type ProductRef = { name: string; category: string };
+type Row = {
+  name: string;
+  size: number;
+  usedBy: number;
+  onSite: boolean;
+  products: ProductRef[];
+  sections: string[];
+  unused: boolean;
+};
+type View = "sections" | "products" | "unused" | "all";
+type Group = { key: string; title: string; note?: string; rows: Row[] };
+
+/** Website order first; anything else follows alphabetically. */
+const SECTION_ORDER = [
+  "Home",
+  "About",
+  "Products",
+  "Product pages",
+  "Contact",
+  "Photos",
+  "Careers",
+  "Reviews",
+  "Legal",
+  "Request status",
+  "Site map",
+  "Page not found",
+  "Header & footer",
+  "Site-wide",
+  "Admin panel",
+];
+const sectionRank = (s: string) => {
+  const i = SECTION_ORDER.indexOf(s);
+  return i < 0 ? SECTION_ORDER.length : i;
+};
+/** Big groups start closed so the page stays quick to scan. */
+const OPEN_LIMIT = 48;
+
+function usage(f: Row): string {
+  if (f.unused) return "unused";
+  const parts: string[] = [];
+  if (f.sections.length) parts.push(f.sections.join(", "));
+  if (f.products.length)
+    parts.push(
+      f.products.length === 1 ? "1 product" : `${f.products.length} products`
+    );
+  if (!parts.length)
+    parts.push(
+      f.usedBy > 0
+        ? `used by ${f.usedBy}`
+        : "on the live site or a rollback copy"
+    );
+  return parts.join(" · ");
+}
+
+/** Every image on the server, grouped by website section or product, with the unused ones easy to find. */
 export function Media() {
   const { toast, confirm } = useUi();
   const utils = trpc.useUtils();
-  const [unusedOnly, setUnusedOnly] = useState(false);
+  const [view, setView] = useState<View>("sections");
   const [q, setQ] = useState("");
   const list = trpc.media.list.useQuery(undefined, { staleTime: 30_000 });
   const remove = trpc.media.remove.useMutation({
@@ -26,22 +80,126 @@ export function Media() {
     onError: e => toast(e.message, "error"),
   });
 
-  const rows = (list.data ?? []).filter(f => {
-    if (unusedOnly && !isUnused(f)) return false;
-    if (q && !f.name.toLowerCase().includes(q.toLowerCase())) return false;
-    return true;
-  });
-  const unused = (list.data ?? []).filter(isUnused).length;
+  const all = (list.data ?? []) as Row[];
+  const counts = useMemo(
+    () => ({
+      sections: all.filter(f => f.sections.length > 0).length,
+      products: all.filter(f => f.products.length > 0).length,
+      unused: all.filter(f => f.unused).length,
+    }),
+    [all]
+  );
+
+  const needle = q.trim().toLowerCase();
+  const matches = (f: Row, groupTitle = "") =>
+    !needle ||
+    f.name.toLowerCase().includes(needle) ||
+    groupTitle.toLowerCase().includes(needle) ||
+    f.products.some(p => p.name.toLowerCase().includes(needle)) ||
+    f.sections.some(s => s.toLowerCase().includes(needle));
+
+  const groups = useMemo<Group[]>(() => {
+    if (view === "sections") {
+      const by = new Map<string, Row[]>();
+      for (const f of all)
+        for (const s of f.sections)
+          (by.get(s) ?? by.set(s, []).get(s)!).push(f);
+      return [...by.entries()]
+        .sort(
+          ([a], [b]) => sectionRank(a) - sectionRank(b) || a.localeCompare(b)
+        )
+        .map(([s, rows]) => ({
+          key: s,
+          title: s,
+          rows: rows.filter(f => matches(f, s)),
+        }));
+    }
+    if (view === "products") {
+      const by = new Map<string, { ref: ProductRef; rows: Row[] }>();
+      for (const f of all)
+        for (const p of f.products)
+          (
+            by.get(p.name) ?? by.set(p.name, { ref: p, rows: [] }).get(p.name)!
+          ).rows.push(f);
+      return [...by.values()]
+        .sort(
+          (a, b) =>
+            a.ref.category.localeCompare(b.ref.category) ||
+            a.ref.name.localeCompare(b.ref.name)
+        )
+        .map(({ ref, rows }) => ({
+          key: ref.name,
+          title: ref.name,
+          note: ref.category,
+          rows: rows.filter(f => matches(f, `${ref.name} ${ref.category}`)),
+        }));
+    }
+    const rows = all.filter(
+      f => (view === "unused" ? f.unused : true) && matches(f)
+    );
+    return [{ key: view, title: "", rows }];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all, view, needle]);
+  const shown = groups.filter(g => g.rows.length > 0);
+  const total = shown.reduce((n, g) => n + g.rows.length, 0);
 
   async function onDelete(name: string) {
     const ok = await confirm({
       title: `Delete ${name}?`,
-      body: "No product, content, live page or rollback copy uses this image. This cannot be undone.",
+      body: "No product, page, live site or rollback copy uses this image. This cannot be undone.",
       confirmLabel: "Delete image",
       danger: true,
     });
     if (ok) remove.mutate({ name });
   }
+
+  const grid = (rows: Row[]) => (
+    <div className="adm-media-grid">
+      {rows.map(f => (
+        <div
+          key={f.name}
+          className={`adm-media-cell${f.unused ? " is-unused" : ""}`}
+        >
+          <img
+            src={`/images/${f.name}`}
+            alt=""
+            loading="lazy"
+            onError={e =>
+              ((e.target as HTMLImageElement).style.display = "none")
+            }
+          />
+          <div className="adm-media-meta">
+            <span className="adm-media-name" title={f.name}>
+              {f.name}
+            </span>
+            <span
+              className="adm-muted adm-small"
+              title={f.products.map(p => p.name).join("\n") || undefined}
+            >
+              {fmtSize(f.size)} · {usage(f)}
+            </span>
+          </div>
+          {f.unused && UPLOADED.test(f.name) && (
+            <button
+              className="adm-btn adm-btn-sm adm-btn-ghost"
+              type="button"
+              disabled={remove.isPending}
+              onClick={() => void onDelete(f.name)}
+            >
+              Delete
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+
+  const tabs: [View, string, number][] = [
+    ["sections", "By section", counts.sections],
+    ["products", "By product", counts.products],
+    ["unused", "Unused", counts.unused],
+    ["all", "All", all.length],
+  ];
 
   return (
     <>
@@ -49,46 +207,96 @@ export function Media() {
         <div>
           <h1>Media library</h1>
           <p className="adm-muted">
-            {list.data ? `${list.data.length} image${list.data.length === 1 ? "" : "s"} on the server · ${unused} unused` : "Loading…"}
+            {list.data
+              ? `${all.length} image${all.length === 1 ? "" : "s"} on the server · ${counts.sections} on website sections · ${counts.products} product photos · ${counts.unused} unused`
+              : "Loading…"}
           </p>
         </div>
       </div>
 
+      <div className="adm-tabs" role="tablist">
+        {tabs.map(([v, label, n]) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={view === v}
+            className={view === v ? "on" : ""}
+            onClick={() => setView(v)}
+          >
+            {label} <span>{n}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="adm-filters">
-        <input
-          className="adm-input adm-search"
-          type="search"
-          placeholder="Search file name"
-          value={q}
-          onChange={e => setQ(e.target.value)}
-        />
-        <label className="adm-check">
-          <input type="checkbox" checked={unusedOnly} onChange={e => setUnusedOnly(e.target.checked)} />
-          Unused only
-        </label>
+        <div className="adm-search">
+          <input
+            className="adm-input"
+            type="search"
+            placeholder={
+              view === "products"
+                ? "Search product or file name"
+                : view === "sections"
+                  ? "Search section or file name"
+                  : "Search file name"
+            }
+            value={q}
+            onChange={e => setQ(e.target.value)}
+          />
+        </div>
       </div>
 
       {list.isError && <p className="adm-error">{list.error.message}</p>}
-      {list.data && rows.length === 0 && <div className="adm-card adm-empty"><h2>No images match</h2></div>}
+      {list.data && total === 0 && (
+        <div className="adm-card adm-empty">
+          <h2>
+            {view === "unused" && !needle
+              ? "No unused images"
+              : "No images match"}
+          </h2>
+          {view === "unused" && !needle && (
+            <p className="adm-muted">
+              Every image is used by a product, a website section or the live
+              site.
+            </p>
+          )}
+        </div>
+      )}
 
-      <div className="adm-media-grid">
-        {rows.map(f => (
-          <div key={f.name} className={`adm-media-cell${isUnused(f) ? " is-unused" : ""}`}>
-            <img src={`/images/${f.name}`} alt="" loading="lazy" onError={e => ((e.target as HTMLImageElement).style.display = "none")} />
-            <div className="adm-media-meta">
-              <span className="adm-media-name" title={f.name}>{f.name}</span>
-              <span className="adm-muted adm-small">
-                {fmtSize(f.size)} · {status(f)}
-              </span>
-            </div>
-            {isUnused(f) && UPLOADED.test(f.name) && (
-              <button className="adm-btn adm-btn-sm adm-btn-ghost" type="button" disabled={remove.isPending} onClick={() => void onDelete(f.name)}>
-                Delete
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
+      {view === "sections" || view === "products" ? (
+        <div className="adm-media-groups">
+          {view === "products" && shown.length > 0 && (
+            <p className="adm-muted adm-small">
+              {shown.length} product{shown.length === 1 ? "" : "s"} · click a
+              product to show its images
+            </p>
+          )}
+          {shown.map(g => (
+            <details
+              key={`${view}:${g.key}:${needle}`}
+              className="adm-media-group"
+              open={
+                needle !== "" ||
+                (view === "sections" && g.rows.length <= OPEN_LIMIT)
+              }
+            >
+              <summary>
+                <span className="adm-media-group-label">
+                  <span className="adm-media-group-title">{g.title}</span>
+                  {g.note && (
+                    <span className="adm-muted adm-small">{g.note}</span>
+                  )}
+                </span>
+                <span className="adm-media-group-count">{g.rows.length}</span>
+              </summary>
+              {grid(g.rows)}
+            </details>
+          ))}
+        </div>
+      ) : (
+        shown[0] && grid(shown[0].rows)
+      )}
     </>
   );
 }
