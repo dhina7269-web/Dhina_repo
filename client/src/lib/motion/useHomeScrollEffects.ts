@@ -318,13 +318,13 @@ export function useHomeScrollEffects(
           // About 40% less scrolling than before (open+hold+zoom was 1.75
           // screens, now 1.03).
           // settle: "Welcome to OPRL" rests fully formed before the gap opens.
-          const settle = Math.round(viewH * 0.5);
+          const settle = Math.round(viewH * 0.35);
           const open = Math.round(viewH * 0.4);
           const hold = Math.round(viewH * 0.18);
           const zoom = Math.round(viewH * 0.45);
-          // watch: the film rests at its full size (same pause as settle) before
+          // watch: the film rests at its full size (shorter than settle) before
           // Browse by category rises over it.
-          const watch = Math.round(viewH * 0.5);
+          const watch = Math.round(viewH * 0.3);
           splitSpan = open + hold + zoom;
           splitRunway = settle + splitSpan + watch;
           // Set below, once the pin start is known.
