@@ -1,0 +1,127 @@
+/* Restyled Browse by category section: full-screen white 3D square-tile
+   background with an editorial serif display heading. Keeps existing cards
+   and links intact. */
+html body main .home-categories-section.home-categories-section {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0 !important;
+  padding: clamp(56px, 8vh, 96px) 0 !important;
+  background-color: #f4f6f9 !important;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, .36) 0%,
+      rgba(255, 255, 255, .18) 50%,
+      rgba(255, 255, 255, .38) 100%
+    ),
+    url("/images/category-tiles-bg.webp") !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  border-top: 1px solid rgba(13, 71, 121, .08) !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow-x: clip;
+}
+
+html body main .home-categories-section > .wrap {
+  width: min(1360px, calc(100% - 64px));
+}
+
+html body main .home-categories-section .section-head {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  margin-bottom: clamp(24px, 3.5vh, 40px);
+}
+
+html body main .home-categories-section .eyebrow {
+  color: var(--blue, #0d4779) !important;
+}
+
+html body main .home-categories-section .eyebrow span {
+  background: var(--quote, #d96b27) !important;
+}
+
+/* Premium display heading (Fraunces loaded via Google Fonts with swap). */
+html body main .home-categories-section.home-categories-section :is(h2, h2 .word) {
+  font-family: "Fraunces", Georgia, "Times New Roman", serif !important;
+  font-optical-sizing: auto;
+  font-size: clamp(2.75rem, 6vw, 6rem) !important;
+  font-weight: 600 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--heading, #0a2a47) !important;
+  margin-top: 10px !important;
+}
+
+html body main .home-categories-section.home-categories-section h2 .word {
+  margin-top: 0 !important;
+}
+
+/* Crisp contrast for links and buttons over the subtle white square tiles. */
+html body main .home-categories-section.home-categories-section :is(.pill-link, .button-outline) {
+  color: var(--blue, #0d4779) !important;
+  background: rgba(255, 255, 255, .90) !important;
+  border-color: rgba(13, 71, 121, .22) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (hover: hover) {
+  html body main .home-categories-section.home-categories-section :is(.pill-link, .button-outline):hover {
+    color: #fff !important;
+    background: var(--blue, #0d4779) !important;
+    border-color: var(--blue, #0d4779) !important;
+  }
+}
+
+html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n) {
+  border: 1px solid rgba(13, 71, 121, .14) !important;
+  box-shadow: 0 18px 34px -20px rgba(10, 42, 71, .28) !important;
+}
+
+@media (hover: hover) {
+  html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n):hover {
+    border-color: rgba(13, 71, 121, .34) !important;
+    box-shadow: 0 24px 44px -18px rgba(10, 42, 71, .36) !important;
+  }
+}
+
+html body main .home-categories-section .home-cat-actions {
+  margin-top: clamp(22px, 3vh, 34px);
+}
+
+@media (max-width: 1080px) {
+  html body main .home-categories-section > .wrap {
+    width: min(100% - 48px, 940px);
+  }
+}
+
+@media (max-width: 767px) {
+  html body main .home-categories-section.home-categories-section {
+    padding: 96px 0 56px !important;
+  }
+
+  html body main .home-categories-section > .wrap {
+    width: calc(100% - 32px);
+  }
+
+  html body main .home-categories-section .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  html body main .home-categories-section.home-categories-section {
+    margin-top: 0 !important;
+  }
+}
