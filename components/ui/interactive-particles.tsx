@@ -199,14 +199,9 @@ void main() {
   float phase2 = clamp(uProgress - 1.0, 0.0, 1.0);
   float phase3 = clamp(uProgress - 2.0, 0.0, 1.0);
 
-  // Stage 1: ALL particles start hidden above the WHY OPRL top edge (below Hero)
-  // spread evenly across the full width, rain straight down equally, then gather to form the OP logo + section space.
-  float rainOrder = fract(seed * 3.17 + pindex * 0.00013);
-  float rainDelay = rainOrder * 0.36;
-  float fallLocal = clamp((phase1 - rainDelay) / 0.64, 0.0, 1.0);
-  float yProg = easeOutCubic(fallLocal);
-  float assembleX = easeInOutCubic(smoothstep(0.32, 1.0, fallLocal));
-
+  // Stage 1: no entrance effect. The OP logo and the ambient dust are already
+  // in place when the section scrolls in; the particle effect is kept for the
+  // logo -> "Welcome to OPRL" transition (Stage 2) only.
   // Split particles by role (0.0 = OP emblem, 0.5 = Stage-1 full-section floaters -> Welcome text, 1.0 = permanent ambient dust)
   float isStage1Float = step(0.25, ambientW) * step(ambientW, 0.75);
   float isPermAmbient = step(0.75, ambientW);
@@ -222,26 +217,7 @@ void main() {
         aLabPos.y * uTextScaleY + uLabOffset.y,
         aLabPos.z * min(uTextScaleX, uTextScaleY) * 0.16
       );
-
-  // Uniform full-width distribution for the initial fall so no column bunches on one side
-  float equalRandX = fract(sin(pindex * 12.9898 + seed * 78.233) * 43758.5453) * 2.0 - 1.0;
-  float equalX = equalRandX * uFullHalfSize.x * 0.96;
-  float rainCeilingY = uFocusY + uVisHeight * (0.56 + rainOrder * 0.48);
-
-  vec3 fallStartWorld = vec3(
-    equalX,
-    max(rightOpWorld.y + uVisHeight * 0.45, rainCeilingY),
-    (fract(seed * 9.7 + pindex * 0.00023) - 0.5) * 90.0
-  );
-
-  vec3 stage1Pos = vec3(
-    mix(fallStartWorld.x, rightOpWorld.x, assembleX),
-    mix(fallStartWorld.y, rightOpWorld.y, yProg),
-    mix(fallStartWorld.z, rightOpWorld.z, easeInOutCubic(fallLocal))
-  );
-  float fallDrift = sin(fallLocal * 3.14159265);
-  stage1Pos.x += snoise(vec2(seed * 9.3, fallLocal * 2.2)) * 10.0 * fallDrift;
-  stage1Pos.z += cos(angle + fallLocal * 3.0) * 10.0 * fallDrift;
+  vec3 stage1Pos = rightOpWorld;
 
   // Stage 2: centered OP logo + "Welcome to OPRL" underneath (Depth Bloom transition)
   float morphStagger = clamp(abs(aTextPos.x), 0.0, 1.0) * 0.18 + seed * 0.04;
@@ -293,7 +269,7 @@ void main() {
   // Coherent laminar wave currents for floating shards (replaces random per-particle buzzing);
   // keeps crisp hold on OP emblem & Welcome text while surrounding shards glide smoothly together.
   float activeAmbientFloat = isPermAmbient + isStage1Float * (1.0 - smoothstep(0.0, 0.6, m));
-  float driftScale = 0.04 + (activeAmbientFloat + sEase * (1.0 - isPermAmbient)) * 1.35 + (1.0 - yProg) * 0.25;
+  float driftScale = 0.04 + (activeAmbientFloat + sEase * (1.0 - isPermAmbient)) * 1.35;
   vec2 flowCoord = pos.xy * 0.0085;
   float flowTime = uTime * 0.048;
   float dx = snoise(vec2(flowCoord.x + flowTime, flowCoord.y - flowTime * 0.65)) * 2.1 * driftScale;
@@ -329,7 +305,7 @@ void main() {
   vColor = mix(aLabColor, aTextColor, m);
   vColor = clamp(vColor * (0.96 + 0.18 * twinkle * uShimmer) + vec3(0.18, 0.24, 0.30) * glint * 0.45, 0.0, 1.0);
 
-  float fallAlpha = smoothstep(0.0, 0.14, fallLocal) * mix(1.0, 0.85, stage1Ambient);
+  float fallAlpha = mix(1.0, 0.85, stage1Ambient);
   float ambientAlpha = mix(1.0, mix(0.42, 1.0, m), isStage1Float) * mix(1.0, 0.74, isPermAmbient);
   float scatterAlpha = mix(1.0, 0.56, sEase * (1.0 - isPermAmbient));
   float logoAlpha = 1.0 - isLogoPart * uLogoFade * m;
@@ -340,11 +316,10 @@ void main() {
   float psize = baseSize * uSize * (0.90 + 0.22 * twinkle) * (1.0 + touchForce * 0.35 + glint * 0.36);
   psize *= (1.0 + swirlArc * 0.18 * (0.5 + seed)) * mix(1.12, 0.58, videoField);
 
-  float rainStretch = 1.0 + fallDrift * (1.0 - smoothstep(0.0, 0.2, m)) * 0.85;
   float warpStretch = 1.0 + swirlArc * 0.16;
   vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
   mvPosition.x += position.x * psize * (1.0 + swirlArc * 0.10);
-  mvPosition.y += position.y * psize * max(rainStretch, warpStretch);
+  mvPosition.y += position.y * psize * warpStretch;
   mvPosition.z += position.z * psize;
   gl_Position = projectionMatrix * mvPosition;
 }
