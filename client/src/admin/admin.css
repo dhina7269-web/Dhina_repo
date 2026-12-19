@@ -319,6 +319,8 @@
 .adm-filters .adm-search { flex: 1 1 280px; }
 .adm-filters > .adm-select { flex: 0 1 auto; max-width: 260px; }
 @media (max-width: 640px) { .adm-filters > .adm-select { max-width: none; } }
+/* Stacked filters (phones): the search keeps its own height and the full width. */
+@media (max-width: 640px) { .adm-filters { align-items: stretch; } .adm-filters .adm-search { flex: 0 0 auto; width: 100%; } }
 
 /* Enquiry detail: duplicates list and email reply thread. */
 .adm-dup-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
