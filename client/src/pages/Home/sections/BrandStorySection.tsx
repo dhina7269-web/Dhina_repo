@@ -53,7 +53,35 @@ export function BrandStorySection() {
     const film = filmRef.current;
     if (!section || typeof window === "undefined") return;
 
-    const refresh = () => ScrollTrigger.refresh();
+    // A ScrollTrigger refresh re-measures every trigger and re-pins (moving
+    // the pin spacer in the DOM, which restyles the whole page): costly, and
+    // it used to run on every image load here, often mid-scroll. The images
+    // have width/height and sit in fixed slots, so most loads change nothing.
+    // Refresh only when the layout around the section really changed, at
+    // most once per burst of loads.
+    const layoutSig = () => {
+      const anchor = section.parentElement?.classList.contains("pin-spacer") ? section.parentElement : section;
+      return [
+        Math.round(anchor.getBoundingClientRect().top + window.scrollY),
+        anchor.offsetHeight,
+        section.offsetHeight,
+        document.documentElement.scrollHeight,
+        window.innerWidth,
+        window.innerHeight,
+      ].join("|");
+    };
+    let lastSig = "";
+    let refreshTimer = 0;
+    const refresh = () => {
+      if (refreshTimer) return;
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = 0;
+        const sig = layoutSig();
+        if (sig === lastSig) return;
+        lastSig = sig;
+        ScrollTrigger.refresh();
+      }, 120);
+    };
     const imgs = Array.from(section.querySelectorAll<HTMLImageElement>("img"));
     imgs.forEach(img => {
       if (!img.complete) img.addEventListener("load", refresh, { once: true });
@@ -93,26 +121,36 @@ export function BrandStorySection() {
 
     // Slow living background (desktop + tablet only).
     mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+      const orbTweens: gsap.core.Tween[] = [];
       if (bgOrbARef.current) {
-        gsap.to(bgOrbARef.current, {
+        orbTweens.push(gsap.to(bgOrbARef.current, {
           xPercent: 6,
           yPercent: 5,
           duration: 20,
           ease: "sine.inOut",
           yoyo: true,
           repeat: -1,
-        });
+        }));
       }
       if (bgOrbBRef.current) {
-        gsap.to(bgOrbBRef.current, {
+        orbTweens.push(gsap.to(bgOrbBRef.current, {
           xPercent: -5,
           yPercent: -6,
           duration: 24,
           ease: "sine.inOut",
           yoyo: true,
           repeat: -1,
-        });
+        }));
       }
+      // The orbs drift forever; only while the section can be seen (they
+      // wrote styles every frame for the whole visit before).
+      if (!orbTweens.length || !("IntersectionObserver" in window)) return;
+      const io = new IntersectionObserver(
+        ([entry]) => orbTweens.forEach(t => (entry.isIntersecting ? t.resume() : t.pause())),
+        { rootMargin: "200px 0px" }
+      );
+      io.observe(section);
+      return () => io.disconnect();
     });
 
     // Desktop & tablet (>= 768px): parallax + Photo 1 -> Photo 2 -> centred film
@@ -282,9 +320,15 @@ export function BrandStorySection() {
           { opacity: 0, y: -18, scale: 0.96, duration: 0.65, ease: "power2.in" },
           1.45
         );
-        pinTl.to(
+        // Explicit start (the state gsap.set gave p2 above): read back from
+        // the computed style, Chrome shortens it to "inset(100% 0% 0% round
+        // 22px)", the values no longer pair up with the target's, and gsap
+        // converts units by inserting a probe element into the page, which
+        // restyles the whole document.
+        pinTl.fromTo(
           p2,
-          { clipPath: "inset(0% 0% 0% 0% round 22px)", opacity: 1, duration: 1.15 },
+          { clipPath: "inset(100% 0% 0% 0% round 22px)", opacity: 0 },
+          { clipPath: "inset(0% 0% 0% 0% round 22px)", opacity: 1, duration: 1.15, immediateRender: false },
           1.9
         );
         if (p2Inner) pinTl.to(p2Inner, { scale: 1, duration: 1.35 }, 1.9);
@@ -450,7 +494,11 @@ export function BrandStorySection() {
       }
     });
 
+    // Layout as the triggers were just measured; refresh() compares to this.
+    lastSig = layoutSig();
+
     return () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer);
       imgs.forEach(img => img.removeEventListener("load", refresh));
       document.removeEventListener("visibilitychange", onVisibility);
       mm.revert();

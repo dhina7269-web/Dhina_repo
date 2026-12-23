@@ -2,9 +2,20 @@
 
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
+import type * as ThreeTypes from "three";
 import gsap from "gsap";
 import { cn } from "@/lib/utils";
+
+// three.js (~750 KB minified) is loaded on demand: only the desktop WebGL
+// modes use it, so phones, reduced motion and every other page never fetch
+// it, and the home page paints before it is parsed. `THREE` is assigned
+// before any WebGL code runs (each effect awaits loadThree() first).
+let THREE: typeof ThreeTypes;
+let threePromise: Promise<typeof ThreeTypes> | null = null;
+function loadThree() {
+  threePromise ??= import("three").then((mod) => (THREE = mod));
+  return threePromise;
+}
 
 /**
  * Interactive Particles
@@ -394,7 +405,7 @@ class TouchTexture {
   trail: { x: number; y: number; age: number; force: number }[] = [];
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
-  texture: THREE.Texture;
+  texture: ThreeTypes.Texture;
 
   constructor(radius: number) {
     this.radius = radius;
@@ -421,7 +432,18 @@ class TouchTexture {
     this.trail.push({ x, y, age: 0, force: Math.max(force, 0.18) });
   }
 
+  /** True once the canvas has been cleared with no trail left to draw. */
+  private idle = false;
+
   update() {
+    // Nothing to draw and already cleared: skip the redraw and, above all,
+    // the texture re-upload to the GPU (most frames, when the cursor is away).
+    if (this.trail.length === 0) {
+      if (this.idle) return;
+      this.idle = true;
+    } else {
+      this.idle = false;
+    }
     this.ctx.fillStyle = "black";
     this.ctx.fillRect(0, 0, this.size, this.size);
 
@@ -464,6 +486,10 @@ function createRng(seed = 201204) {
     return s / 4294967296;
   };
 }
+
+// Corner offsets of the mobile shards (same angles as before: 2.0944, 4.1888 rad).
+const COS_120 = Math.cos(2.0944), SIN_120 = Math.sin(2.0944);
+const COS_240 = Math.cos(4.1888), SIN_240 = Math.sin(4.1888);
 
 function clamp(v: number, min: number, max: number) {
   return v < min ? min : v > max ? max : v;
@@ -554,19 +580,28 @@ function sampleCroppedOpPixels(
   centerY: number,
   logoImg: HTMLImageElement | null,
 ): number[] {
+  // Same inputs give the same points (callers only read them); the datasets
+  // ask for the same crops more than once while building.
+  const key = `${canvasW}|${canvasH}|${drawWidth}|${centerX}|${centerY}|${logoImg ? logoImg.src : ""}`;
+  const cached = opPixelCache.get(key);
+  if (cached) return cached;
   const c = document.createElement("canvas");
   c.width = canvasW;
   c.height = canvasH;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
   ctx.clearRect(0, 0, canvasW, canvasH);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
 
+  // Only the drawn mark can hold pixels: read and scan just its box (plus a
+  // margin for smoothing) instead of the whole canvas. Same points, same order.
+  let halfH = drawWidth * 0.25;
   if (logoImg) {
     // Source PNG is 120x72; rows 2..40 contain strictly the intertwined OP mark
     const srcW = logoImg.naturalWidth || 120;
     const srcH = Math.round((logoImg.naturalHeight || 72) * (38 / 72));
     const drawH = drawWidth * (srcH / srcW);
+    halfH = Math.max(halfH, drawH * 0.5);
     ctx.drawImage(
       logoImg,
       0,
@@ -590,11 +625,20 @@ function sampleCroppedOpPixels(
     ctx.stroke();
   }
 
-  const data = ctx.getImageData(0, 0, canvasW, canvasH).data;
+  const x0 = Math.max(2, Math.floor(centerX - drawWidth * 0.5) - 4);
+  const x1 = Math.min(canvasW - 2, Math.ceil(centerX + drawWidth * 0.5) + 4);
+  const y0 = Math.max(2, Math.floor(centerY - halfH) - 4);
+  const y1 = Math.min(canvasH - 2, Math.ceil(centerY + halfH) + 4);
   const pts: number[] = [];
-  for (let y = 2; y < canvasH - 2; y++) {
-    for (let x = 2; x < canvasW - 2; x++) {
-      const idx = (y * canvasW + x) * 4;
+  if (x1 <= x0 || y1 <= y0) {
+    opPixelCache.set(key, pts);
+    return pts;
+  }
+  const boxW = x1 - x0;
+  const data = ctx.getImageData(x0, y0, boxW, y1 - y0).data;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const idx = ((y - y0) * boxW + (x - x0)) * 4;
       const a = data[idx + 3];
       if (a < 30) continue;
       const lum = 0.2126 * data[idx] + 0.7152 * data[idx + 1] + 0.0722 * data[idx + 2];
@@ -605,8 +649,10 @@ function sampleCroppedOpPixels(
       }
     }
   }
+  opPixelCache.set(key, pts);
   return pts;
 }
+const opPixelCache = new Map<string, number[]>();
 
 /**
  * 1st-version OPRL particle palette: ice-white (#ecf7ff), sky-blue (#7dc8f5),
@@ -1268,9 +1314,12 @@ export function InteractiveParticles({
         // Tumbling tetrahedron shard with a brief warp spin while in flight
         const rot = p.phase + tSec * (p.spd * 0.18) * (p.phase > Math.PI ? 1 : -1) + warpSin * 2.6;
         const r0 = p.r;
-        const ax = x + Math.cos(rot) * r0, ay = y + Math.sin(rot) * r0;
-        const bx = x + Math.cos(rot + 2.0944) * r0, by = y + Math.sin(rot + 2.0944) * r0;
-        const cx2 = x + Math.cos(rot + 4.1888) * r0, cy2 = y + Math.sin(rot + 4.1888) * r0;
+        // The other two corners are the first one turned by 120deg and
+        // 240deg: rotate (cos, sin) instead of four more trig calls.
+        const cr = Math.cos(rot) * r0, sr = Math.sin(rot) * r0;
+        const ax = x + cr, ay = y + sr;
+        const bx = x + cr * COS_120 - sr * SIN_120, by = y + sr * COS_120 + cr * SIN_120;
+        const cx2 = x + cr * COS_240 - sr * SIN_240, cy2 = y + sr * COS_240 + cr * SIN_240;
         shadows.moveTo(ax + 1.8, ay + 2.2);
         shadows.lineTo(bx + 1.8, by + 2.2);
         shadows.lineTo(cx2 + 1.8, cy2 + 2.2);
@@ -1576,6 +1625,46 @@ export function InteractiveParticles({
       return;
     }
 
+    // Give the canvas its final CSS size now (renderer.setSize() sets the same
+    // later): it used to change size when the renderer was created, which
+    // showed up as a layout shift.
+    canvas.style.width = `${view.width}px`;
+    canvas.style.height = `${view.height}px`;
+
+    // Load three.js, the logo and the lettering font together, then build the
+    // particle datasets once (they used to be built three times: with a
+    // placeholder, again when the logo arrived, again when the font did).
+    // The stage sits below the fold, so the short wait is never seen.
+    let preloadedLogo: HTMLImageElement | null = null;
+    let fontReady = false;
+    const logoReady = new Promise<void>((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        preloadedLogo = img;
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = "/images/oprl-logo.png";
+    });
+    const fontLoad = document.fonts?.load
+      ? document.fonts.load(WELCOME_FONT(144)).then(() => { fontReady = true; }, () => { })
+      : Promise.resolve();
+    const assetsOrTimeout = Promise.race([
+      Promise.all([logoReady, fontLoad]),
+      new Promise((resolve) => window.setTimeout(resolve, 2500)),
+    ]);
+    let teardown: (() => void) | null = null;
+    void Promise.all([loadThree(), assetsOrTimeout]).then(() => {
+      if (!disposed) teardown = startWebGL(container, canvas);
+    });
+    return () => {
+      disposed = true;
+      teardown?.();
+    };
+
+    // Hoisted (runs after the await above); parameters keep the narrowed types.
+    function startWebGL(container: HTMLDivElement, canvas: HTMLCanvasElement): () => void {
     const scene = new THREE.Scene();
     const BASE_FOV = 42;
     const camera = new THREE.PerspectiveCamera(BASE_FOV, view.width / view.height, 1, 3000);
@@ -1587,8 +1676,17 @@ export function InteractiveParticles({
     // half rate (see renderFrame).
     const lowPower = focusWidth() < 640;
     const maxPixelRatio = lowPower ? 1.5 : 2;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, alpha: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
+    // No MSAA: every shard is antialiased in the fragment shader (smoothstep
+    // on its SDF) and each quad's edge is fully transparent, so MSAA only
+    // multiplied the fill cost of a near full-screen transparent canvas.
+    // The drawing buffer is also held to a pixel budget: on large or
+    // high-DPI screens a 2x buffer of the bled canvas reached 10+ million
+    // pixels redrawn every frame; the soft, sub-4px shards look the same.
+    const PIXEL_BUDGET = 4_500_000;
+    const pixelRatioFor = (v: { width: number; height: number }) =>
+      Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.max(1, Math.sqrt(PIXEL_BUDGET / Math.max(1, v.width * v.height))));
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(pixelRatioFor(view));
     renderer.setSize(view.width, view.height);
     renderer.setClearColor(0x000000, 0);
 
@@ -1596,7 +1694,7 @@ export function InteractiveParticles({
     // full count from 1280px wide, down to half at 640px.
     const activeCount = Math.round(particleCount * clamp(focusWidth() / 1280, 0.5, 1));
     let stackedMode = isNarrow();
-    let loadedLogoImg: HTMLImageElement | null = null;
+    let loadedLogoImg: HTMLImageElement | null = preloadedLogo;
     let labData = buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg);
     let textData = buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg);
 
@@ -1647,7 +1745,7 @@ export function InteractiveParticles({
 
     const touch = new TouchTexture(touchRadius);
 
-    const uniforms: Record<string, THREE.IUniform> = {
+    const uniforms: Record<string, ThreeTypes.IUniform> = {
       uTime: { value: 0 },
       uProgress: { value: progressRef ? progressRef.current : 0 },
       uSize: { value: size },
@@ -1709,28 +1807,23 @@ export function InteractiveParticles({
       metaAttr.needsUpdate = true;
     };
 
-    const logoLoader = new Image();
-    logoLoader.crossOrigin = "anonymous";
-    logoLoader.onload = () => {
-      if (disposed) return;
-      loadedLogoImg = logoLoader;
-      applyRightOpDataset(buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg));
-      applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
-      updateStageMetrics();
-    };
-    logoLoader.src = "/images/oprl-logo.png";
-
-    // The lettering uses Inter 600; rebuild once it has loaded, in case the
-    // first build drew with a fallback font.
-    if (document.fonts?.load) {
-      void document.fonts
-        .load(WELCOME_FONT(144))
-        .then(() => {
-          if (disposed) return;
-          applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
-          updateStageMetrics();
-        })
-        .catch(() => { });
+    // Only if the logo or the font was still loading when the wait timed out:
+    // rebuild once it arrives (the first build used a placeholder / fallback).
+    if (!loadedLogoImg) {
+      void logoReady.then(() => {
+        if (disposed || !preloadedLogo) return;
+        loadedLogoImg = preloadedLogo;
+        applyRightOpDataset(buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg));
+        applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
+        updateStageMetrics();
+      });
+    }
+    if (!fontReady) {
+      void fontLoad.then(() => {
+        if (disposed || !fontReady) return;
+        applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
+        updateStageMetrics();
+      });
     }
 
     let worldPerPxNow = 1;
@@ -1748,7 +1841,7 @@ export function InteractiveParticles({
         2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV) * 0.5) * fillRatio),
       );
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
+      renderer.setPixelRatio(pixelRatioFor(view));
       renderer.setSize(view.width, view.height);
 
       const fullVisH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5) * camera.position.z;
@@ -1764,14 +1857,14 @@ export function InteractiveParticles({
       uniforms.uVisHeight.value = visH;
       // Permanent floating dust uses the whole canvas; the floaters that form
       // the text and the scatter use the stage plus its CSS extension only.
-      (uniforms.uFullHalfSize.value as THREE.Vector2).set(fullVisW * 0.50, fullVisH * 0.52);
+      (uniforms.uFullHalfSize.value as ThreeTypes.Vector2).set(fullVisW * 0.50, fullVisH * 0.52);
       const worldPerPx = fullVisH / view.height;
       worldPerPxNow = worldPerPx;
       pinnedStageTop = pinnedStageBox()?.top ?? null;
       const floatPxH = view.height - extendBottom - (extendTop - baseExtendTop);
       const floatCenterPx = extendTop - baseExtendTop + floatPxH / 2;
-      (uniforms.uFloatHalfSize.value as THREE.Vector2).set(fullVisW * 0.50, floatPxH * worldPerPx * 0.52);
-      (uniforms.uFloatCenter.value as THREE.Vector2).set(0, -(floatCenterPx - view.height / 2) * worldPerPx);
+      (uniforms.uFloatHalfSize.value as ThreeTypes.Vector2).set(fullVisW * 0.50, floatPxH * worldPerPx * 0.52);
+      (uniforms.uFloatCenter.value as ThreeTypes.Vector2).set(0, -(floatCenterPx - view.height / 2) * worldPerPx);
 
       const wantStacked = isNarrow();
       if (wantStacked !== stackedMode) {
@@ -1782,10 +1875,10 @@ export function InteractiveParticles({
 
       if (focusWidth() < 900) {
         uniforms.uLabScale.value = Math.min(visW * 0.40, visH * 0.44);
-        (uniforms.uLabOffset.value as THREE.Vector2).set(0, focusY);
+        (uniforms.uLabOffset.value as ThreeTypes.Vector2).set(0, focusY);
       } else {
         uniforms.uLabScale.value = Math.min(visW * 0.23, visH * 0.42);
-        (uniforms.uLabOffset.value as THREE.Vector2).set(visW * 0.21, visH * 0.14 + focusY);
+        (uniforms.uLabOffset.value as ThreeTypes.Vector2).set(visW * 0.21, visH * 0.14 + focusY);
       }
 
       const halfY = Math.min(visH * 0.44, (visW * 0.44) / textData.canvasAspect);
@@ -1803,18 +1896,31 @@ export function InteractiveParticles({
     resizeObserver.observe(container);
     window.addEventListener("resize", updateStageMetrics);
 
-    // Track pointer globally so links & cards beneath stay clickable while particles react
+    // Track pointer globally so links & cards beneath stay clickable while particles react.
+    // Moves are only recorded here and applied once per drawn frame (see
+    // applyPointer): reading the canvas box on every event (up to 1000/s with
+    // some mice) forced extra layouts mid-scroll.
+    let pointerX = 0;
+    let pointerY = 0;
+    let pointerPending = false;
     const onPointerMove = (e: PointerEvent) => {
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      pointerPending = true;
+    };
+    const applyPointer = () => {
+      if (!pointerPending) return;
+      pointerPending = false;
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       if (
-        e.clientX >= rect.left &&
-        e.clientX <= rect.right &&
-        e.clientY >= rect.top &&
-        e.clientY <= rect.bottom
+        pointerX >= rect.left &&
+        pointerX <= rect.right &&
+        pointerY >= rect.top &&
+        pointerY <= rect.bottom
       ) {
-        const uvx = (e.clientX - rect.left) / rect.width;
-        const uvy = 1 - (e.clientY - rect.top) / rect.height;
+        const uvx = (pointerX - rect.left) / rect.width;
+        const uvy = 1 - (pointerY - rect.top) / rect.height;
         touch.addTouch(uvx, uvy);
       }
     };
@@ -1984,6 +2090,7 @@ export function InteractiveParticles({
       uniforms.uProgress.value = smoothProgress;
       applySplit(delta);
 
+      applyPointer();
       touch.update();
       updateHideAboveClip();
       renderer.render(scene, camera);
@@ -2020,6 +2127,7 @@ export function InteractiveParticles({
       touch.texture.dispose();
       renderer.dispose();
     };
+    }
   }, [isMorphMode, isMobileView, particleCount, reducedMotion, size, touchRadius, progressRef, splitProgressRef, splitVideoSrc]);
 
   // ── Mode B: Original VengeanceUI Image Particle Field ─────────────────────
@@ -2036,6 +2144,16 @@ export function InteractiveParticles({
     });
     let view = getSize();
 
+    let teardown: (() => void) | null = null;
+    void loadThree().then(() => {
+      if (!disposed) teardown = startImageField(container, canvas, effectiveSrc);
+    });
+    return () => {
+      disposed = true;
+      teardown?.();
+    };
+
+    function startImageField(container: HTMLDivElement, canvas: HTMLCanvasElement, effectiveSrc: string): () => void {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, view.width / view.height, 1, 10000);
     camera.position.z = 300;
@@ -2055,10 +2173,10 @@ export function InteractiveParticles({
     const mouseNDC = new THREE.Vector2();
     let rect = canvas.getBoundingClientRect();
 
-    let object3D: THREE.Mesh | null = null;
-    let hitArea: THREE.Mesh | null = null;
+    let object3D: ThreeTypes.Mesh | null = null;
+    let hitArea: ThreeTypes.Mesh | null = null;
     let touch: TouchTexture | null = null;
-    let uniforms: Record<string, THREE.IUniform> | null = null;
+    let uniforms: Record<string, ThreeTypes.IUniform> | null = null;
     let imgWidth = 0;
     let imgHeight = 0;
 
@@ -2234,15 +2352,16 @@ export function InteractiveParticles({
       if (uniforms) gsap.killTweensOf([uniforms.uSize, uniforms.uRandom, uniforms.uDepth]);
       if (object3D) {
         object3D.geometry.dispose();
-        (object3D.material as THREE.Material).dispose();
+        (object3D.material as ThreeTypes.Material).dispose();
       }
       if (hitArea) {
         hitArea.geometry.dispose();
-        (hitArea.material as THREE.Material).dispose();
+        (hitArea.material as ThreeTypes.Material).dispose();
       }
       if (touch) touch.texture.dispose();
       renderer.dispose();
     };
+    }
   }, [isMorphMode, effectiveSrc, color, size, randomness, depth, touchRadius, threshold, maxDimension]);
 
   return (

@@ -724,9 +724,12 @@ export function useHomeScrollEffects(
       }
     };
 
+    // Scroll position the last frame was worked out for (see onNativeScroll).
+    let lastFrameY = NaN;
     const updateFrame = (scrollOverride?: number) => {
       raf = 0;
       const y = typeof scrollOverride === "number" ? scrollOverride : window.scrollY;
+      lastFrameY = y;
       const viewBottom = y + viewH;
 
       // Global page scroll progress hairline
@@ -918,6 +921,10 @@ export function useHomeScrollEffects(
     let lenis: Lenis | null = null;
     const onNativeScroll = () => {
       if (inLenisTick) return;
+      // Lenis moves the page inside its own frame and runs updateFrame there;
+      // the browser's scroll event for that same position arrives afterwards
+      // and would redo the whole frame for nothing.
+      if (window.scrollY === lastFrameY) return;
       // Run immediately on native scroll so counter-transforms never lag a full frame behind.
       if (raf) {
         cancelAnimationFrame(raf);
@@ -929,6 +936,27 @@ export function useHomeScrollEffects(
       collect();
       updateFrame();
       lenis?.resize();
+    };
+    // <main> resizes as each image loads and as collect() sets the runway
+    // heights; re-measuring (dozens of forced layouts) for every callback,
+    // or when nothing changed, was wasted work. At most once per frame, and
+    // only when main's size really changed.
+    let mainW = -1;
+    let mainH = -1;
+    let roFrame = 0;
+    const onMainResize = (entries: ResizeObserverEntry[]) => {
+      const box = entries[entries.length - 1]?.contentRect;
+      if (box && Math.abs(box.width - mainW) < 1 && Math.abs(box.height - mainH) < 1) return;
+      if (box) {
+        mainW = box.width;
+        mainH = box.height;
+      }
+      if (!roFrame) {
+        roFrame = requestAnimationFrame(() => {
+          roFrame = 0;
+          remeasure();
+        });
+      }
     };
     let inStRefresh = false;
     const onStRefresh = () => {
@@ -971,7 +999,7 @@ export function useHomeScrollEffects(
     lenisRaf = requestAnimationFrame(tickLenis);
 
     ScrollTrigger.addEventListener("refresh", onStRefresh);
-    const ro = "ResizeObserver" in window ? new ResizeObserver(remeasure) : null;
+    const ro = "ResizeObserver" in window ? new ResizeObserver(onMainResize) : null;
     ro?.observe(main);
     const settleTimer = window.setTimeout(() => {
       ScrollTrigger.refresh();
@@ -991,6 +1019,7 @@ export function useHomeScrollEffects(
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      if (roFrame) cancelAnimationFrame(roFrame);
       if (lenisRaf) cancelAnimationFrame(lenisRaf);
       lenis.destroy();
       window.clearTimeout(settleTimer);

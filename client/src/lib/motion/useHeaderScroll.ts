@@ -21,10 +21,15 @@ export function useHeaderScroll(
   useEffect(() => {
     if (typeof window === "undefined") return;
     lastYRef.current = window.scrollY;
+    // Media queries are created once (not on every scroll event), and the
+    // state is worked out at most once per frame.
+    const phoneMq = window.matchMedia("(max-width: 640px)");
+    let frame = 0;
 
     const update = () => {
+      frame = 0;
       const y = window.scrollY;
-      const isPhone = window.matchMedia("(max-width: 640px)").matches;
+      const isPhone = phoneMq.matches;
       const reduced = prefersReducedMotion();
       const delta = y - lastYRef.current;
 
@@ -51,12 +56,16 @@ export function useHeaderScroll(
       });
     };
 
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update, { passive: true });
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, [suspended]);
 

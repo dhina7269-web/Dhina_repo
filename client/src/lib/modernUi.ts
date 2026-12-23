@@ -62,11 +62,19 @@ export function useHeaderTint(pageKey: string) {
     const zones = Array.from(document.querySelectorAll<HTMLElement>("[data-tint]"));
     if (!zones.length) { header.style.removeProperty("--header-tint"); return; }
     let frame = 0, current = "";
+    // Each zone's --tint comes from the stylesheet and does not change while
+    // scrolling: read it once per zone instead of a getComputedStyle per frame.
+    const tints = new Map<HTMLElement, string>();
+    const tintOf = (z: HTMLElement) => {
+      let t = tints.get(z);
+      if (t === undefined) { t = getComputedStyle(z).getPropertyValue("--tint").trim(); tints.set(z, t); }
+      return t;
+    };
     const update = () => {
       frame = 0;
       const probe = header.getBoundingClientRect().bottom + 6;
       const hit = zones.find(z => { const r = z.getBoundingClientRect(); return r.top <= probe && r.bottom >= probe; });
-      const tint = hit ? getComputedStyle(hit).getPropertyValue("--tint").trim() : "";
+      const tint = hit ? tintOf(hit) : "";
       if (tint === current) return;
       current = tint;
       if (tint) header.style.setProperty("--header-tint", tint); else header.style.removeProperty("--header-tint");

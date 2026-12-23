@@ -2,6 +2,18 @@ import { useEffect, useState, type RefObject } from "react";
 import { MOTION } from "./tokens";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
+// Update the existing text node in place: assigning textContent replaces the
+// node every frame, a DOM insertion that can restyle the whole page (the site
+// has page-level :has() rules).
+function setText(el: HTMLElement, text: string) {
+  const node = el.firstChild;
+  if (node && node.nodeType === Node.TEXT_NODE && !node.nextSibling) {
+    if (node.nodeValue !== text) node.nodeValue = text;
+  } else {
+    el.textContent = text;
+  }
+}
+
 /**
  * Exact solver for CSS cubic-bezier(.22, 1, .36, 1) (--ease-out).
  */
@@ -81,13 +93,13 @@ export function useCountUp(
         const current = target * eased;
         const v = decimals > 0 ? Number(current.toFixed(decimals)) : Math.round(current);
         const live = liveRef?.current;
-        if (live) live.textContent = format(decimals > 0 ? v.toFixed(decimals) : String(v));
+        if (live) setText(live, format(decimals > 0 ? v.toFixed(decimals) : String(v)));
         else setValue(v);
         if (progress < 1) {
           raf = requestAnimationFrame(tick);
         } else {
           const live = liveRef?.current;
-          if (live) live.textContent = format(decimals > 0 ? target.toFixed(decimals) : String(Math.round(target)));
+          if (live) setText(live, format(decimals > 0 ? target.toFixed(decimals) : String(Math.round(target))));
           setValue(target);
           setDone(true);
           onComplete?.();

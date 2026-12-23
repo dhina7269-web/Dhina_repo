@@ -61,39 +61,82 @@ export function DotField({ variant, ambient = false }: { variant: DotVariant; am
       w = box.width; h = box.height;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      paintRestingLayer();
       draw();
     };
 
-    const draw = () => {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const { gap, size, grow, push, radius, base, accent, offset, fade } = cfg;
+    // One dot: resting at (x0, y0) when t = 0, grown, pushed and recoloured
+    // towards the accent as t goes to 1.
+    const paintDot = (c: CanvasRenderingContext2D, x0: number, y0: number, t: number, dx: number, dy: number, d: number) => {
+      const { size, grow, push, base, accent, fade } = cfg;
+      const x = x0 + (t ? (dx / d) * push * t : 0), y = y0 + (t ? (dy / d) * push * t : 0), r = size + grow * t;
+      let alpha = mix(base[3], accent[3], t);
+      if (fade === "edges") {
+        const ex = Math.min(x0, w - x0) / (w * 0.18), ey = Math.min(y0, h - y0) / (h * 0.25);
+        alpha *= Math.max(0.15, Math.min(1, ex, ey));
+      }
+      c.fillStyle = `rgba(${Math.round(mix(base[0], accent[0], t))},${Math.round(mix(base[1], accent[1], t))},${Math.round(mix(base[2], accent[2], t))},${alpha.toFixed(3)})`;
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    };
+
+    // The resting grid never changes between resizes: draw it once to an
+    // offscreen canvas and copy it each frame. Only the dots within reach of
+    // the pointer (or the ambient glow) are then cleared and redrawn, instead
+    // of building a colour string and filling every one of thousands of dots
+    // 30-60 times a second.
+    let resting: HTMLCanvasElement | null = null;
+    const paintRestingLayer = () => {
+      resting ??= document.createElement("canvas");
+      resting.width = canvas.width; resting.height = canvas.height;
+      const rc = resting.width && resting.height ? resting.getContext("2d") : null;
+      // A hidden host has no size; drawImage() throws on a 0x0 canvas.
+      if (!rc) { resting = null; return; }
+      rc.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rc.clearRect(0, 0, w, h);
+      const { gap, offset } = cfg;
       const cols = Math.ceil(w / gap) + 1, rows = Math.ceil(h / gap) + 1;
-      const r2 = radius * radius;
       for (let row = 0; row < rows; row++) {
         const y0 = row * gap + gap / 2;
         const shift = offset && row % 2 ? gap / 2 : 0;
         for (let col = 0; col < cols; col++) {
-          const x0 = col * gap + gap / 2 + shift - (offset ? gap / 4 : 0);
-          let x = x0, y = y0, r = size, t = 0;
-          if (strength > 0.001) {
-            const dx = x0 - pos.x, dy = y0 - pos.y, d2 = dx * dx + dy * dy;
-            if (d2 < r2) {
-              const d = Math.sqrt(d2) || 1;
-              t = (1 - d / radius); t = t * t * (3 - 2 * t) * strength; // smoothstep
-              x += (dx / d) * push * t; y += (dy / d) * push * t;
-              r += grow * t;
-            }
-          }
-          let alpha = mix(base[3], accent[3], t);
-          if (fade === "edges") {
-            const ex = Math.min(x0, w - x0) / (w * 0.18), ey = Math.min(y0, h - y0) / (h * 0.25);
-            alpha *= Math.max(0.15, Math.min(1, ex, ey));
-          }
-          ctx.fillStyle = `rgba(${Math.round(mix(base[0], accent[0], t))},${Math.round(mix(base[1], accent[1], t))},${Math.round(mix(base[2], accent[2], t))},${alpha.toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+          paintDot(rc, col * gap + gap / 2 + shift - (offset ? gap / 4 : 0), y0, 0, 0, 0, 1);
         }
       }
+    };
+
+    const near: number[] = [];
+    const draw = () => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (resting) ctx.drawImage(resting, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (strength <= 0.001) return;
+      const { gap, size, radius, offset } = cfg;
+      const cols = Math.ceil(w / gap) + 1, rows = Math.ceil(h / gap) + 1;
+      const r2 = radius * radius;
+      // Only rows and columns that can fall inside the pointer's reach.
+      const rowFrom = Math.max(0, Math.floor((pos.y - radius) / gap) - 1);
+      const rowTo = Math.min(rows - 1, Math.ceil((pos.y + radius) / gap) + 1);
+      const colFrom = Math.max(0, Math.floor((pos.x - radius) / gap) - 2);
+      const colTo = Math.min(cols - 1, Math.ceil((pos.x + radius) / gap) + 2);
+      near.length = 0;
+      for (let row = rowFrom; row <= rowTo; row++) {
+        const y0 = row * gap + gap / 2;
+        const shift = offset && row % 2 ? gap / 2 : 0;
+        for (let col = colFrom; col <= colTo; col++) {
+          const x0 = col * gap + gap / 2 + shift - (offset ? gap / 4 : 0);
+          const dx = x0 - pos.x, dy = y0 - pos.y, d2 = dx * dx + dy * dy;
+          if (d2 >= r2) continue;
+          const d = Math.sqrt(d2) || 1;
+          let t = (1 - d / radius); t = t * t * (3 - 2 * t) * strength; // smoothstep
+          near.push(x0, y0, t, dx, dy, d);
+        }
+      }
+      // Lift these dots off the copied grid first (all of them, so no clear
+      // cuts into a dot already redrawn), then draw them moved.
+      const pad = size + 2;
+      if (resting) for (let i = 0; i < near.length; i += 6) ctx.clearRect(near[i] - pad, near[i + 1] - pad, pad * 2, pad * 2);
+      for (let i = 0; i < near.length; i += 6) paintDot(ctx, near[i], near[i + 1], near[i + 2], near[i + 3], near[i + 4], near[i + 5]);
     };
 
     const wander = () => ({
