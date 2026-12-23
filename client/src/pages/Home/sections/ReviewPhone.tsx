@@ -57,8 +57,11 @@ function useClock() {
     const t = window.setInterval(() => setNow(new Date()), 20000);
     return () => window.clearInterval(t);
   }, []);
+  // 12-hour like a phone lock screen: "3:47" with a small "PM" after it.
+  const parts = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).split(/\s+/);
   return {
-    time: now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+    time: parts[0],
+    period: (parts[1] ?? "").toUpperCase(),
     day: now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
   };
 }
@@ -82,7 +85,7 @@ export function ReviewPhone() {
   const phone = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0);
-  const { time, day } = useClock();
+  const { time, period, day } = useClock();
 
   // The heading and the results rise once, when the text comes into view.
   useEffect(() => {
@@ -247,7 +250,7 @@ export function ReviewPhone() {
           <div className="rp-phone" ref={phone}>
             <div className="rp-screen" aria-hidden="true">
               <i className="rp-notch" />
-              <b>{time}</b>
+              <b>{time}{period && <small>{period}</small>}</b>
               <span>{day}</span>
             </div>
             <ul className="rp-notes" aria-label="Customer reviews">

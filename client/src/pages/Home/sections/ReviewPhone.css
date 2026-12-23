@@ -119,9 +119,10 @@ html body main .review-phone .button-outline {
 .rp-phone {
   --tilt: -6.2deg;
   position: absolute;
-  left: calc((326.5 - 110) * var(--u));
+  /* 227 wide (centred where 220 was) so the right edge meets the fingertips of the photo */
+  left: calc((326.5 - 113.5) * var(--u));
   top: calc((298 - 214.5) * var(--u));
-  width: calc(220 * var(--u));
+  width: calc(227 * var(--u));
   height: calc(429 * var(--u));
   border-radius: calc(37 * var(--u));
   background: #05080d;
@@ -155,6 +156,7 @@ html body main .review-phone .button-outline {
   background: #05080d;
 }
 .rp-screen b { font-size: calc(40 * var(--u)); font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rp-screen b small { margin-left: .12em; font-size: .32em; font-weight: 600; letter-spacing: .02em; opacity: .85; vertical-align: baseline; }
 .rp-screen span { margin-top: calc(5 * var(--u)); font-size: calc(10.5 * var(--u)); line-height: 1.3; opacity: .86; }
 
 /* Emojis for the newest message, on both sides of the phone. --ex/--ey is
