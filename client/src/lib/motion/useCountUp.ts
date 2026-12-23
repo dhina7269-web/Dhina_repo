@@ -2,18 +2,6 @@ import { useEffect, useState, type RefObject } from "react";
 import { MOTION } from "./tokens";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
-// Update the existing text node in place: assigning textContent replaces the
-// node every frame, a DOM insertion that can restyle the whole page (the site
-// has page-level :has() rules).
-function setText(el: HTMLElement, text: string) {
-  const node = el.firstChild;
-  if (node && node.nodeType === Node.TEXT_NODE && !node.nextSibling) {
-    if (node.nodeValue !== text) node.nodeValue = text;
-  } else {
-    el.textContent = text;
-  }
-}
-
 /**
  * Exact solver for CSS cubic-bezier(.22, 1, .36, 1) (--ease-out).
  */
@@ -36,6 +24,19 @@ function cubicEaseOut(t: number): number {
   }
   u = Math.min(1, Math.max(0, u));
   return ((ay * u + by) * u + cy) * u;
+}
+
+/**
+ * Changes the existing text in place. Setting textContent swaps the text node,
+ * and with the site's :has() rules every swap restyles the whole page.
+ */
+function setText(el: HTMLElement, text: string) {
+  const node = el.firstChild;
+  if (node instanceof Text && !node.nextSibling) {
+    if (node.data !== text) node.data = text;
+  } else {
+    el.textContent = text;
+  }
 }
 
 export type CountUpOptions = {

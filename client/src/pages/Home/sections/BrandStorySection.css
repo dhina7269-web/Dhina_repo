@@ -1,5 +1,7 @@
-/* Full-screen brand blue pinned section (BrandStorySection.tsx).
-   Uses existing CSS variable --blue (#0d4779) to beat global main > section resets. */
+/* "Science, well supplied" (BrandStorySection.tsx): bubbles video in the
+   background, heading, then three circles (photo, film, photo) with
+   captions. The selectors on the section beat the global main > section
+   resets. */
 html body main > section.brand-story-section.brand-story-section,
 html body main .pin-spacer > section.brand-story-section.brand-story-section {
   position: relative;
@@ -11,192 +13,79 @@ html body main .pin-spacer > section.brand-story-section.brand-story-section {
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(ellipse 120% 90% at 50% 0%, #1a5a9e 0%, #0e4a80 45%, #0a3563 100%) !important;
+  background: #0a3563 !important;
   border: 0 !important;
   box-shadow: none !important;
   overflow: hidden;
-  color: #ffffff;
+  color: #fff;
 }
 
-/* Same content width as the rest of the site (.wrap in global.css) */
 .brand-story-section {
-  --bs-wrap: min(1360px, calc(100% - 64px));
+  --bs-wrap: min(1240px, calc(100% - 64px));
+  /* Circle size: fits three across and leaves room for heading and captions. */
+  --bs-d: clamp(150px, min(18vw, 30svh), 270px);
 }
 
-@media (max-width: 1080px) {
-  .brand-story-section {
-    --bs-wrap: min(calc(100% - 48px), 940px);
-  }
+/* ===== Background video ===== */
+.bs-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.bs-bg-video,
+.bs-bg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.04);
+}
+.bs-bg-canvas,
+.bs-bg.is-painted .bs-bg-video { visibility: hidden; }
+.bs-bg.is-painted .bs-bg-canvas { visibility: inherit; }
+.bs-bg-tint {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 33, 66, .82) 0%, rgba(10, 53, 99, .58) 45%, rgba(6, 27, 56, .86) 100%);
+}
+.bs-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 85% 80% at 50% 50%, transparent 55%, rgba(3, 15, 40, .45) 100%);
 }
 
-@media (max-width: 640px) {
-  .brand-story-section {
-    --bs-wrap: calc(100% - 24px);
-  }
-}
-
-.bs-content-wrap {
+/* ===== Foreground ===== */
+.bs-stage {
   position: relative;
   z-index: 2;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(20px, 3vh, 36px);
-  padding: clamp(28px, 4vh, 48px) 0;
-  will-change: transform, opacity;
-}
-
-/* Centered display heading matching Browse by category (Fraunces) */
-html body main .brand-story-section .bs-section-heading.bs-section-heading {
-  width: var(--bs-wrap);
-  margin: 0 auto !important;
-  text-align: center;
-  font-family: "Fraunces", Georgia, "Times New Roman", serif !important;
-  font-optical-sizing: auto;
-  font-size: clamp(2.5rem, 5.5vw, 5.5rem) !important;
-  font-weight: 600 !important;
-  line-height: 1.05 !important;
-  letter-spacing: -0.02em !important;
-  color: #ffffff !important;
-  text-wrap: balance;
-  will-change: transform;
-}
-
-.bs-sh-mask {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: bottom;
-  padding: 0.04em 0.14em 0.08em 0;
-}
-
-.bs-sh-mask:last-child {
-  padding-right: 0;
-}
-
-.bs-sh-word {
-  display: inline-block;
-  will-change: transform, opacity;
-}
-
-/* Balanced symmetric 3-column layout: photo slot | 1px vertical divider | copy */
-.bs-inner {
-  position: relative;
   width: var(--bs-wrap);
   margin-inline: auto;
-  display: grid;
-  grid-template-columns: auto 1px minmax(0, 1fr);
-  align-items: center;
-  column-gap: clamp(40px, 6vw, 112px);
-}
-
-/* LEFT column: single shared 4:5 slot (y parallax opposite to text) */
-.bs-media-col {
-  position: relative;
-  justify-self: start;
-  width: min(520px, calc((100svh - 340px) * 0.8));
-  aspect-ratio: 4 / 5;
-  will-change: transform;
-}
-
-.bs-slot-shell {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  will-change: transform, opacity;
-}
-
-.bs-photo-card {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 22px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, .18);
-  box-shadow: 0 24px 54px -22px rgba(2, 12, 26, .52);
-  background: #0a365d;
-  will-change: clip-path, opacity, transform;
-}
-
-.bs-photo-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none !important;
-  max-height: none !important;
-  object-fit: cover;
-  transform-origin: center center;
-  will-change: transform;
-}
-
-.bs-photo-img-1 {
-  object-position: 30% 60%;
-}
-
-.bs-photo-img-2 {
-  object-position: 50% 45%;
-}
-
-/* Very subtle brand-blue tint so white lab photos blend into the blue section */
-.bs-photo-tint {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, rgba(13, 71, 121, 0.25));
-  will-change: opacity;
-}
-
-/* CENTER thin vertical dividing line drawn progressively top -> bottom */
-.bs-divider {
-  position: relative;
-  width: 1px;
-  height: min(440px, 52svh);
-  align-self: center;
-  justify-self: center;
-  overflow: hidden;
-}
-
-.bs-divider-line {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, .08) 0%,
-    rgba(255, 255, 255, .44) 16%,
-    rgba(255, 255, 255, .44) 84%,
-    rgba(255, 255, 255, .08) 100%
-  );
-  transform-origin: top center;
-  transform: scaleY(1);
-  will-change: transform;
-}
-
-/* RIGHT column: placeholder copy block aligned opposite the photo slot */
-.bs-copy-col {
-  justify-self: start;
+  padding: clamp(28px, 5vh, 56px) 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 15px;
-  width: 100%;
-  max-width: 640px;
+  align-items: center;
+  gap: clamp(24px, 4.5vh, 48px);
 }
 
-.bs-line {
+.bs-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
   will-change: transform, opacity;
 }
 
 .bs-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, .12);
-  border: 1px solid rgba(255, 255, 255, .22);
+  border: 1px solid rgba(255, 255, 255, .24);
   color: rgba(255, 255, 255, .92);
   font-size: 12px;
   font-weight: 700;
@@ -204,361 +93,149 @@ html body main .brand-story-section .bs-section-heading.bs-section-heading {
   text-transform: uppercase;
 }
 
-.bs-heading {
+html body main .brand-story-section .bs-section-heading.bs-section-heading {
   margin: 0 !important;
-  color: #ffffff !important;
-  font-size: clamp(1.85rem, 3vw, 2.75rem) !important;
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -.025em;
+  font-family: "Fraunces", Georgia, "Times New Roman", serif !important;
+  font-optical-sizing: auto;
+  font-size: clamp(2.4rem, 5vw, 4.75rem) !important;
+  font-weight: 600 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.02em !important;
+  color: #fff !important;
+  text-wrap: balance;
 }
-
-.bs-body {
-  margin: 0;
-  color: rgba(255, 255, 255, .86);
-  font-size: clamp(15px, 1.08vw, 17px);
-  line-height: 1.62;
-  text-wrap: pretty;
-}
-
-/* Home film: settles as a centred 16:9 card (never full screen) */
-.bs-film-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-
-.bs-film-card {
-  position: relative;
-  width: min(var(--bs-wrap), calc(80svh * 16 / 9));
-  aspect-ratio: 16 / 9;
+.bs-sh-mask {
+  display: inline-block;
   overflow: hidden;
-  border-radius: 24px;
-  background: #061a33;
-  transform-origin: center center;
-  opacity: 0;
-  will-change: transform, clip-path, opacity;
+  vertical-align: bottom;
+  padding: 0.04em 0.14em 0.08em 0;
+}
+.bs-sh-mask:last-child { padding-right: 0; }
+.bs-sh-word { display: inline-block; will-change: transform, opacity; }
+
+.bs-lead {
+  max-width: 52ch;
+  margin: 0;
+  color: rgba(255, 255, 255, .84);
+  font-size: clamp(15px, 1.1vw, 17px);
+  line-height: 1.6;
+  text-wrap: balance;
 }
 
-.bs-film-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
-  pointer-events: none;
+/* Three circles in a row, captions underneath */
+.bs-orbs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  column-gap: clamp(20px, 4vw, 64px);
 }
-
-.bs-film {
+.bs-orb {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(14px, 2.4vh, 22px);
+  will-change: transform, opacity;
+}
+.bs-orb-disc {
+  position: relative;
+  z-index: 1;
+  width: var(--bs-d);
+  aspect-ratio: 1;
+  border-radius: 999px; /* px, not %: GSAP animates it in px */
+  overflow: hidden;
+  background: #0a365d;
+  border: 1px solid rgba(255, 255, 255, .35);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, .06), 0 26px 56px -22px rgba(2, 12, 26, .65);
+  will-change: transform;
+}
+/* The film circle sits on top while it zooms, and starts a little larger. */
+.bs-orb-film { position: relative; z-index: 3; }
+/* Fixed-size slot: the film grows past it, centred, without moving the caption. */
+.bs-film-slot {
+  width: calc(var(--bs-d) * 1.15);
+  aspect-ratio: 1;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+}
+.bs-orb-film .bs-orb-disc {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  max-width: none !important; /* phones cap children at 100%; the film outgrows its slot */
+  will-change: transform, width, height;
+  border-color: rgba(255, 255, 255, .55);
+}
+.bs-orb-disc :is(img, video) {
   display: block;
   width: 100%;
   height: 100%;
-  max-width: none !important;
-  max-height: none !important;
   object-fit: cover;
 }
-
-/* Layered premium background */
-.bs-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
+.bs-orb-cap { max-width: 30ch; will-change: transform, opacity; }
+.bs-orb-cap h3 {
+  margin: 0 0 6px !important;
+  color: #fff !important;
+  font-size: clamp(16px, 1.25vw, 19px) !important;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+.bs-orb-cap p {
+  margin: 0;
+  color: rgba(255, 255, 255, .78);
+  font-size: clamp(13px, .95vw, 14.5px);
+  line-height: 1.55;
 }
 
-.bs-bg-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  will-change: transform;
-}
-
-.bs-bg-orb-a {
-  top: -18%;
-  left: -12%;
-  width: 52vw;
-  height: 52vw;
-  background: rgba(80, 170, 255, .30);
-}
-
-.bs-bg-orb-b {
-  right: -14%;
-  bottom: -22%;
-  width: 56vw;
-  height: 56vw;
-  background: rgba(40, 90, 200, .38);
-}
-
-.bs-bg-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px);
-  background-size: 64px 64px;
-  background-position: center center;
-  -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 30%, transparent 100%);
-  mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 30%, transparent 100%);
-}
-
-.bs-bg-art {
-  position: absolute;
-  top: -5%;
-  right: -6%;
-  width: 58%;
-  height: 120%;
-  color: #ffffff;
-  opacity: .07;
-  -webkit-mask-image: radial-gradient(ellipse 60% 55% at 60% 50%, #000 20%, transparent 80%);
-  mask-image: radial-gradient(ellipse 60% 55% at 60% 50%, #000 20%, transparent 80%);
-  will-change: transform;
-}
-
-.bs-bg-art svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.bs-bg-grain {
-  position: absolute;
-  inset: 0;
-  opacity: .05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.bs-bg-vignette {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 85% 80% at 50% 50%, transparent 58%, rgba(3, 15, 40, .38) 100%);
-}
-
-/* Desktop/tablet pinned height */
+/* Desktop/tablet: the section is one screen tall while pinned */
 @media (min-width: 768px) {
   html body main > section.brand-story-section.brand-story-section,
   html body main .pin-spacer > section.brand-story-section.brand-story-section {
     height: 100svh;
   }
 }
-
-/* Tablet refinement (768px - 1023px) */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .bs-inner {
-    column-gap: clamp(28px, 4vw, 48px);
-  }
-
-  .bs-media-col {
-    width: min(340px, calc((100svh - 340px) * 0.8));
-  }
-
-  .bs-divider {
-    height: min(390px, 46svh);
-  }
-
-  .bs-film-card {
-    width: min(var(--bs-wrap), calc(70svh * 16 / 9));
-  }
+  .brand-story-section { --bs-wrap: calc(100% - 48px); --bs-d: clamp(140px, min(22vw, 26svh), 200px); }
 }
 
-/* Phone (< 768px): NO pin. Stack heading -> text -> photo 1 (4:5) -> photo 2 (4:3). */
+/* Phone: no pin; circles stack with their captions */
 @media (max-width: 767px) {
-  html body main > section.brand-story-section.brand-story-section {
-    height: auto;
-    min-height: 0;
-    padding: 96px 0 40px !important;
-    display: block;
-    overflow-x: clip;
-  }
-
-  .bs-content-wrap {
-    padding: 0;
-    gap: 20px;
-  }
-
-  html body main .brand-story-section .bs-section-heading.bs-section-heading {
-    width: var(--bs-wrap);
-    text-align: left;
-  }
-
-  .bs-inner {
-    width: 100%;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 20px;
-  }
-
-  .bs-divider {
-    display: none;
-  }
-
-  .bs-film-stage {
-    position: relative;
-    inset: auto;
-    z-index: 2;
-    display: block;
-    width: var(--bs-wrap);
-    margin: 20px auto 0;
-  }
-
-  .bs-film-card {
-    width: 100%;
-    border-radius: 18px;
-    opacity: 1;
-  }
-
-  .bs-bg-orb {
-    filter: blur(60px);
-  }
-
-  .bs-bg-art {
-    width: 100%;
-    right: -30%;
-    opacity: .05;
-  }
-
-  .bs-copy-col {
-    order: 1;
-    max-width: none;
-    width: var(--bs-wrap);
-    margin-inline: auto;
-    padding: 0;
-    gap: 14px;
-  }
-
-  .bs-media-col,
-  .bs-slot-shell {
-    display: contents;
-  }
-
-  .bs-photo-1 {
-    position: relative;
-    inset: auto;
-    order: 2;
-    width: var(--bs-wrap);
-    height: auto;
-    margin: 0 auto;
-    aspect-ratio: 4 / 5;
-    border-radius: 20px;
-  }
-
-  .bs-photo-2 {
-    position: relative;
-    inset: auto;
-    order: 3;
-    width: var(--bs-wrap);
-    height: auto;
-    margin: 0 auto;
-    aspect-ratio: 4 / 3;
-    border-radius: 20px;
-  }
+  .brand-story-section { --bs-wrap: calc(100% - 32px); --bs-d: min(62vw, 260px); }
+  .bs-stage { padding: 72px 0; gap: 36px; }
+  .bs-orbs { grid-template-columns: 1fr; row-gap: 40px; }
+  .bs-film-slot { width: min(72vw, 300px); }
 }
 
-/* Reduced motion: static layout, zero pinning, zero parallax, nothing hidden */
+/* Reduced motion: nothing moves or hides; the film has controls instead */
 @media (prefers-reduced-motion: reduce) {
-  html body main > section.brand-story-section.brand-story-section {
-    height: auto !important;
-    min-height: 0 !important;
-    padding: 108px 0 72px !important;
-    display: flex;
-    flex-direction: column;
-    gap: 36px;
-  }
-
-  .bs-content-wrap {
-    padding: 0;
-    gap: 32px;
-  }
-
-  .bs-media-col {
-    justify-self: stretch;
-    width: 100%;
-    aspect-ratio: auto;
-  }
-
-  .bs-slot-shell {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    gap: 18px;
-  }
-
-  .bs-divider {
-    height: 100%;
-    min-height: 260px;
-  }
-
-  .bs-divider-line {
-    transform: scaleY(1) !important;
-  }
-
-  .bs-photo-card {
-    position: relative;
-    inset: auto;
-    height: auto;
-    aspect-ratio: 4 / 5;
-  }
-
-  .bs-content-wrap,
-  .bs-section-heading,
-  .bs-sh-word,
-  .bs-media-col,
-  .bs-slot-shell,
-  .bs-photo-card,
-  .bs-photo-img,
-  .bs-divider,
-  .bs-divider-line,
-  .bs-line,
-  .bs-film-card,
-  .bs-bg-orb,
-  .bs-bg-art {
+  html body main > section.brand-story-section.brand-story-section { height: auto !important; }
+  .bs-head, .bs-sh-word, .bs-orb, .bs-orb-disc, .bs-orb-cap {
     opacity: 1 !important;
     transform: none !important;
-    clip-path: none !important;
     will-change: auto !important;
   }
-
-  .bs-film-stage {
-    position: relative;
-    inset: auto;
-    display: block;
-    width: var(--bs-wrap);
-    margin-inline: auto;
-    pointer-events: auto;
-  }
-
-  .bs-film-card {
-    width: 100%;
-  }
-
-  @media (max-width: 767px) {
-    .bs-media-col,
-    .bs-slot-shell {
-      display: contents;
-    }
-    .bs-divider {
-      display: none;
-    }
-    .bs-film-stage {
-      width: var(--bs-wrap);
-    }
-    .bs-photo-1 {
-      width: var(--bs-wrap);
-      margin: 0 auto;
-      aspect-ratio: 4 / 5;
-      border-radius: 20px;
-    }
-    .bs-photo-2 {
-      width: var(--bs-wrap);
-      margin: 0 auto;
-      aspect-ratio: 4 / 3;
-      border-radius: 20px;
-    }
-  }
 }
+
+/* ===== Text parallax =====
+   --bs-in  0 -> 1 as the text arrives, --bs-out 0 -> 1 as it leaves (set in
+   BrandStorySection.tsx; unset with reduced motion, so nothing moves).
+   Arriving, lower lines start further down; leaving, upper lines go fastest.
+   Either way the gaps only ever widen, so lines never overlap.
+   Uses `translate` on elements GSAP does not move itself. */
+@property --bs-in { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --bs-out { syntax: "<number>"; inherits: false; initial-value: 0; }
+.brand-story-section { --p-eyebrow: 0; --p-title: 14; --p-lead: 28; --p-orbs: 0; --p-cap-h: 8; --p-cap-p: 22; }
+@media (min-width: 768px) {
+  .brand-story-section { --p-eyebrow: 20; --p-title: 70; --p-lead: 120; --p-orbs: 150; --p-cap-h: 24; --p-cap-p: 60; }
+}
+.bs-eyebrow { translate: 0 calc(((1 - var(--bs-in, 1)) * var(--p-eyebrow) - var(--bs-out, 0) * 110) * 1px); }
+html body main .brand-story-section .bs-section-heading.bs-section-heading {
+  translate: 0 calc(((1 - var(--bs-in, 1)) * var(--p-title) - var(--bs-out, 0) * 60) * 1px);
+}
+.bs-lead { translate: 0 calc(((1 - var(--bs-in, 1)) * var(--p-lead) - var(--bs-out, 0) * 15) * 1px); }
+.bs-orbs { translate: 0 calc((1 - var(--bs-in, 1)) * var(--p-orbs) * 1px); }
+.bs-orb-cap h3 { translate: 0 calc(((1 - var(--bs-in, 1)) * var(--p-cap-h) + var(--bs-out, 0) * 12) * 1px); }
+.bs-orb-cap p { translate: 0 calc(((1 - var(--bs-in, 1)) * var(--p-cap-p) + var(--bs-out, 0) * 40) * 1px); }

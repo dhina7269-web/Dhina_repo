@@ -6057,3 +6057,95 @@ html.js-motion body main .steps-pin-frame > .featured-open .section-head {
     padding-top: 96px !important;
   }
 }
+/* Logo and line on the four source circles while they are merged into one.
+   Hidden by default; useHomeScrollEffects shows it and fades it out as the
+   circles split, so without that motion the steps just show their text. */
+.steps-core {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.steps-core img { width: 44%; height: auto; margin-bottom: 10px; }
+.steps-core b { color: #fff; font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+.steps-core small { margin-top: 3px; color: #a9dcff; font-size: 12px; line-height: 1.3; }
+@media (max-width: 640px) {
+  .steps-core img { margin-bottom: 7px; }
+  .steps-core b { font-size: 12.5px; }
+  .steps-core small { font-size: 11px; }
+}
+
+/* DNA picture (transparent) behind Why OPRL and "Welcome to OPRL". It stays
+   still, soft enough to read over, with its middle loop around the OP logo:
+   --dna-x/-y are the logo's centre (from the page's middle / as a share of the
+   panel's height), .535 / .9 of the width the loop's centre in the picture.
+   The box starts below the hero's info cards and fades in from there, so the
+   DNA never shows through the hero; it runs --dna-below past the panel. */
+.why-dna { display: none; }
+@media (min-width: 641px) {
+  html body main .why-section .why-panel > .why-dna {
+    --dna-w: clamp(560px, 54vw, 940px);
+    --dna-x: min(285px, 18.6vw);
+    --dna-y: .37;
+    --dna-above: 20px;
+    --dna-below: 640px;
+    display: block;
+    position: absolute;
+    top: calc(var(--dna-above) * -1);
+    bottom: calc(var(--dna-below) * -1);
+    left: 50%;
+    z-index: 0;
+    width: 100vw;
+    margin-left: -50vw;
+    overflow: clip;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 150px);
+    mask-image: linear-gradient(180deg, transparent 0, #000 150px);
+  }
+  .why-dna > img {
+    position: absolute;
+    left: calc(50% + var(--dna-x) - var(--dna-w) * .535);
+    top: calc(var(--dna-above) + (100% - var(--dna-above) - var(--dna-below)) * var(--dna-y) - var(--dna-w) * .9);
+    width: var(--dna-w);
+    max-width: none;
+    height: auto;
+    opacity: .4;
+  }
+}
+/* Stacked layout: the logo is centred under the text card. */
+@media (min-width: 641px) and (max-width: 900px) {
+  html body main .why-section .why-panel > .why-dna { --dna-x: 0px; --dna-y: .53; }
+}
+/* Phones: the section is a white card, so the DNA sits in its right side,
+   faint enough to read over. */
+@media (max-width: 640px) {
+  html.js-motion body main .why-cat-stack .why-intro-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background: url("/images/why-dna-small.webp") right -62px center / auto 135% no-repeat;
+    opacity: .34;
+    /* Fainter where the paragraph runs over it. */
+    -webkit-mask-image: linear-gradient(180deg, #000 34%, rgba(0, 0, 0, .4) 48%, rgba(0, 0, 0, .4) 74%, #000 88%);
+    mask-image: linear-gradient(180deg, #000 34%, rgba(0, 0, 0, .4) 48%, rgba(0, 0, 0, .4) 74%, #000 88%);
+    pointer-events: none;
+  }
+  html.js-motion body main .why-cat-stack .why-intro-card > .panel-head { position: relative; z-index: 1; }
+  /* Welcome card: the same DNA behind the particle logo. */
+  html.js-motion body main .why-cat-stack .why-particle-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: url("/images/why-dna-small.webp") center 46% / 118% auto no-repeat;
+    opacity: .5;
+    pointer-events: none;
+  }
+}
