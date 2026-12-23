@@ -177,6 +177,10 @@ function hexToVec3(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
+/** Shortest time between two drawings: a little under 1/30 s, so 60 Hz
+ * screens draw on every second refresh. */
+const FRAME_MS = 30;
+
 export type SoffitHandle = {
   /** Run the animation only while the gradient can be seen. */
   setActive: (on: boolean) => void;
@@ -191,7 +195,7 @@ export type SoffitHandle = {
  * is not available (the caller keeps its plain fallback). With `still`, one
  * frame is drawn (and redrawn on resize) and nothing animates.
  */
-export function startSoffit(canvas: HTMLCanvasElement, still: boolean, maxSide = 720): SoffitHandle | null {
+export function startSoffit(canvas: HTMLCanvasElement, still: boolean, maxSide = 400): SoffitHandle | null {
   const gl = canvas.getContext("webgl2", {
     alpha: false,
     antialias: false,
@@ -290,11 +294,14 @@ export function startSoffit(canvas: HTMLCanvasElement, still: boolean, maxSide =
     raf = 0;
     if (!active || document.hidden) return;
     raf = requestAnimationFrame(frame);
+    // The light drifts slowly: about 30 drawings a second look the same as
+    // one per screen refresh and leave the graphics chip free for scrolling.
+    if (prevT && now - prevT < FRAME_MS) return;
     const raw = prevT ? now - prevT : 16.7;
     prevT = now;
     // Clamped clock: a dropped frame or background tab costs a pause, never a jump.
-    const ms = raw > 50 ? 50 : raw < 4.167 ? 4.167 : raw;
-    const s = ms > 36.7 ? 2.2 : ms * 0.06;
+    const ms = raw > 66 ? 66 : raw < 4.167 ? 4.167 : raw;
+    const s = ms * 0.06;
     clock += ms * 0.001;
     const kLead = 0.105 * s;
     const kBody = 0.043 * s;

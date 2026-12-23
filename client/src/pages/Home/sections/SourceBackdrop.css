@@ -3,26 +3,58 @@
    them. --cw is the content scale: the
    circles are placed and sized from it so they keep the same place around
    the content at every width. */
-.source-backdrop {
-  --cw: min(100vw, 1440px);
-  position: fixed;
+.source-sky {
+  position: absolute;
   inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  visibility: hidden;
+  z-index: 0;
   pointer-events: none;
+}
+/* One screen tall and sticky, so it stays put without any script. */
+.source-sky > div {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
   background:
     radial-gradient(56% 48% at 16% 84%, rgba(92, 200, 255, .14), transparent 72%),
     linear-gradient(180deg, #0b3c85 0%, #0b3c85 52%, #134a88 78%, #1f5378 100%);
 }
 
+/* The page's faint grid (body::after), which this background covers. */
+.source-sky > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(186, 230, 253, .065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, .065) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(120% 80% at 50% 0%, #000 0%, rgba(0, 0, 0, .45) 45%, transparent 80%);
+  mask-image: radial-gradient(120% 80% at 50% 0%, #000 0%, rgba(0, 0, 0, .45) 45%, transparent 80%);
+}
+@media (max-width: 640px) {
+  .source-sky > div::after { background-size: 32px 32px; }
+}
+
+/* Cuts the circles and the background off at the section's own edges.
+   clip, not hidden: hidden would stop the sticky frame from pinning. */
+html body main .steps-pin-stage.steps-pin-stage {
+  overflow: clip;
+  /* The gap above the video band, inside so the blue fills it. */
+  padding-bottom: var(--g-section);
+}
+html body main .steps-pin-stage.steps-pin-stage + .watch-band { margin-top: 0; }
+
+/* In the pinned frame, so it scrolls and pins together with the text. */
 .source-backdrop-circles {
+  --cw: min(100vw, 1440px);
   position: absolute;
   top: 0;
   left: 50%;
+  z-index: -1;
   width: 0;
   height: 0;
-  will-change: transform;
+  pointer-events: none;
 }
 
 .sb-circle {
@@ -59,8 +91,8 @@
   transform: rotate(calc(var(--gl-aim, 0deg) - var(--sc-rot, 0deg)));
 }
 .sb-circle-b .sb-gl { transform: rotate(calc(var(--gl-aim, 0deg) + var(--sc-rot, 0deg))); }
-.source-backdrop.has-gl .sb-gl { visibility: inherit; }
-.source-backdrop.has-gl .sb-circle { background: none; }
+.source-backdrop-circles.has-gl .sb-gl { visibility: inherit; }
+.source-backdrop-circles.has-gl .sb-circle { background: none; }
 
 /* A soft teal sweep along the rim: makes the turning visible. */
 .sb-circle::after {

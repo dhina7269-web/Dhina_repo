@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
+import { checkFinished, resetFinished } from "./pageFinish";
 
 type ParallaxItem = {
   el: HTMLElement;
@@ -9,6 +10,9 @@ type ParallaxItem = {
   phoneAmp: number;
   lastDy: number;
 };
+
+/** Furthest parallax progress each element has reached (see below). */
+type Reached = Map<HTMLElement, number>;
 
 const clamp = (v: number, min: number, max: number) =>
   v < min ? min : v > max ? max : v;
@@ -37,6 +41,8 @@ const PARALLAX_SPECS: Array<{ selector: string; amp: number; phoneAmp: number }>
  * - Hero intro copy lifts across stepped depth layers over the banner photo.
  * - Section headings, story copy, laboratory pill gallery, and CTA headlines
  *   glide at stepped GPU `translate3d` speeds relative to surrounding surfaces.
+ * - Live until the very bottom of the page has been reached; from then on each
+ *   element keeps its final place and the hero copy its normal look.
  */
 export function useAboutParallax() {
   useEffect(() => {
@@ -60,6 +66,8 @@ export function useAboutParallax() {
     let heroH = 520;
     let lastHeroP = -1;
     let items: ParallaxItem[] = [];
+    let heroDone = false;
+    const reached: Reached = new Map();
 
     const collect = () => {
       const y = window.scrollY;
@@ -91,11 +99,13 @@ export function useAboutParallax() {
     const updateFrame = () => {
       raf = 0;
       const y = window.scrollY;
+      const finished = checkFinished();
       const viewCenter = y + viewH * 0.5;
       const viewBottom = y + viewH;
 
       // 1. Hero banner text parallax
-      const heroP = r3(clamp(y / heroH, 0, 1));
+      if (finished && y > heroH) heroDone = true;
+      const heroP = heroDone ? 0 : r3(clamp(y / heroH, 0, 1));
       if (Math.abs(heroP - lastHeroP) > 0.002) {
         lastHeroP = heroP;
         const active = heroP > 0 && heroP < 1;
@@ -126,12 +136,14 @@ export function useAboutParallax() {
           }
           continue;
         }
-        if (item.top + item.height < y - viewH * 0.25 || item.top > viewBottom + viewH * 0.25) {
-          continue;
-        }
+        if (item.top > viewBottom + viewH * 0.25) continue;
         const elCenter = item.top + item.height * 0.5;
         const span = Math.max(1, (viewH + item.height) * 0.5);
-        const centered = clamp((viewCenter - elCenter) / span, -1, 1);
+        const centered = Math.max(
+          finished ? reached.get(item.el) ?? -1 : -1,
+          clamp((viewCenter - elCenter) / span, -1, 1)
+        );
+        reached.set(item.el, centered);
         const dy = r1(centered * amp);
         if (Math.abs(dy - item.lastDy) < 0.2) continue;
         item.lastDy = dy;
@@ -158,6 +170,7 @@ export function useAboutParallax() {
     document.fonts?.ready?.then(remeasure).catch(() => {});
 
     return () => {
+      resetFinished();
       if (raf) cancelAnimationFrame(raf);
       ro?.disconnect();
       window.removeEventListener("scroll", schedule);

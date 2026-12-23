@@ -1069,6 +1069,7 @@ export function InteractiveParticles({
     let disposed = false;
     let rafId = 0;
     let isInViewport = true;
+    let ease = 0.36;
     let smoothS = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 0, 0, 1);
 
     interface MobileBar {
@@ -1229,7 +1230,7 @@ export function InteractiveParticles({
       if (!ctx) return;
 
       const targetS = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 1, 0, 1);
-      smoothS += (targetS - smoothS) * (reducedMotion ? 1 : 0.36);
+      smoothS += (targetS - smoothS) * (reducedMotion ? 1 : ease);
       if (Math.abs(targetS - smoothS) < 0.004) smoothS = targetS;
 
       ctx.clearRect(0, 0, W, H);
@@ -1262,6 +1263,7 @@ export function InteractiveParticles({
         const e = 1 - Math.pow(1 - l, 3);
         const warpSin = Math.sin(l * Math.PI);
         const y = p.y0 + (p.ty - p.y0) * e;
+        if (y < -8) continue; // still waiting above the canvas
         const x = p.tx + Math.cos(p.phase) * p.r * 2.2 * warpSin;
         const step = Math.round((0.3 + 0.7 * l) * ALPHA_STEPS);
 
@@ -1333,14 +1335,20 @@ export function InteractiveParticles({
     };
 
     // Once the letters have formed only the slow tumble and glints move, so
-    // draw every other frame then (less work while the page scrolls).
-    let oddFrame = false;
-    const tick = () => {
+    // about 20 drawings a second are enough then (less work while the page
+    // scrolls). In flight it is capped near 40, whatever the screen's refresh
+    // rate: 90-120 Hz phones would otherwise draw two or three times as much.
+    let lastDraw = 0;
+    const tick = (now: number) => {
       rafId = 0;
       if (disposed || !isInViewport || document.hidden) return;
       const target = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 1, 0, 1);
-      oddFrame = !oddFrame;
-      if (!(oddFrame && target === smoothS)) drawMobileFrame();
+      if (now - lastDraw >= (target === smoothS ? 48 : 23)) {
+        // Same easing speed at any drawing rate (0.36 per 1/60 s).
+        ease = 1 - Math.pow(0.64, Math.min(100, now - lastDraw) / 16.7);
+        lastDraw = now;
+        drawMobileFrame();
+      }
       rafId = requestAnimationFrame(tick);
     };
 

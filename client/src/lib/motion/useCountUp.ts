@@ -26,6 +26,19 @@ function cubicEaseOut(t: number): number {
   return ((ay * u + by) * u + cy) * u;
 }
 
+/**
+ * Changes the existing text in place. Setting textContent swaps the text node,
+ * and with the site's :has() rules every swap restyles the whole page.
+ */
+function setText(el: HTMLElement, text: string) {
+  const node = el.firstChild;
+  if (node instanceof Text && !node.nextSibling) {
+    if (node.data !== text) node.data = text;
+  } else {
+    el.textContent = text;
+  }
+}
+
 export type CountUpOptions = {
   target: number;
   duration?: number;
@@ -81,13 +94,13 @@ export function useCountUp(
         const current = target * eased;
         const v = decimals > 0 ? Number(current.toFixed(decimals)) : Math.round(current);
         const live = liveRef?.current;
-        if (live) live.textContent = format(decimals > 0 ? v.toFixed(decimals) : String(v));
+        if (live) setText(live, format(decimals > 0 ? v.toFixed(decimals) : String(v)));
         else setValue(v);
         if (progress < 1) {
           raf = requestAnimationFrame(tick);
         } else {
           const live = liveRef?.current;
-          if (live) live.textContent = format(decimals > 0 ? target.toFixed(decimals) : String(Math.round(target)));
+          if (live) setText(live, format(decimals > 0 ? target.toFixed(decimals) : String(Math.round(target))));
           setValue(target);
           setDone(true);
           onComplete?.();

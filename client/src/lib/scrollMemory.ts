@@ -4,6 +4,7 @@
 // Positions are saved at the moment of leaving (click or popstate), before the next page
 // renders, so a shorter next page cannot clamp and overwrite the saved value.
 import { useLayoutEffect } from "react";
+import { releasedAbove } from "./motion/pinRelease";
 
 const STORE_KEY = "oprl-scroll-positions";
 const positions: Record<string, number> = (() => {
@@ -22,7 +23,7 @@ function persist() {
 }
 
 function saveRendered() {
-  if (renderedKey) { positions[renderedKey] = window.scrollY; persist(); }
+  if (renderedKey) { positions[renderedKey] = window.scrollY + releasedAbove(window.scrollY); persist(); }
 }
 
 if (typeof window !== "undefined") {

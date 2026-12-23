@@ -17,8 +17,6 @@ import { Words } from "@/components/Words";
 import { InteractiveParticles } from "../../../../components/ui/interactive-particles";
 import { DotField, MoleculeField } from "@/lib/dotField";
 import { meta } from "@/lib/meta";
-import { CountUpValue } from "@/lib/motion/CountUpValue";
-import { MOTION } from "@/lib/motion/tokens";
 import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { facts } from "@/lib/site";
@@ -26,9 +24,9 @@ import { BrandStorySection } from "@/pages/Home/sections/BrandStorySection";
 import { FeaturedGallery } from "@/pages/Home/sections/FeaturedGallery";
 import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
 import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
-import { ReviewSlider } from "@/pages/Home/sections/ReviewSlider";
+import { ReviewPhone } from "@/pages/Home/sections/ReviewPhone";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
-import { SourceBackdrop } from "@/pages/Home/sections/SourceBackdrop";
+import { SourceBackdrop, SourceSky } from "@/pages/Home/sections/SourceBackdrop";
 import "./HomePage.css";
 
 const FACT_ICONS = [Calendar, LayoutGrid, ShieldCheck, Globe] as const;
@@ -47,7 +45,6 @@ export function HomePage() {
   const [slide, setSlide] = useState(0);
   const [sweepOnce, setSweepOnce] = useState(true);
   const didLeaveFirstSlide = useRef(false);
-  const [starsReady, setStarsReady] = useState(reduced);
   const [stepsIn, setStepsIn] = useState(reduced);
   const stepsRef = useRef<HTMLElement>(null);
   const stepsGridRef = useRef<HTMLDivElement>(null);
@@ -57,7 +54,6 @@ export function HomePage() {
 
   useEffect(() => {
     if (reduced) {
-      setStarsReady(true);
       setStepsIn(true);
     }
   }, [reduced]);
@@ -137,7 +133,6 @@ export function HomePage() {
       <HomeIntro />
       <div className="m-scroll-progress" aria-hidden="true" />
       <main>
-        <SourceBackdrop />
         <section className="hero home-hero">
           <HeroCarousel onChange={handleSlideChange} />
           <MoleculeField />
@@ -180,6 +175,9 @@ export function HomePage() {
               <div className="why-panel" data-tint="sky">
                 <div className="stack-card-dim" aria-hidden="true" />
                 <DotField variant="panel" ambient />
+                <div className="why-dna" aria-hidden="true">
+                  <img src="/images/why-dna.webp" alt="" width={1000} height={2000} loading="lazy" decoding="async" />
+                </div>
                 <InteractiveParticles
                   mode="lab-morph"
                   progressRef={whyParticleProgressRef}
@@ -268,7 +266,9 @@ export function HomePage() {
         <HomeCategories />
         <BrandStorySection />
         <div className="steps-pin-stage">
+          <SourceSky />
           <div className="steps-pin-frame">
+            <SourceBackdrop />
             <section
               ref={stepsRef}
               className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
@@ -307,6 +307,15 @@ export function HomePage() {
                       <div className="step-circle">
                         <h3>{s[1]}</h3>
                         <p>{s[2]}</p>
+                        {/* Shown while the four circles are still one (this
+                            one is on top); fades as they split. */}
+                        {s[0] === "01" && (
+                          <div className="steps-core" aria-hidden="true">
+                            <img src="/images/oprl-logo-white.png" alt="" />
+                            <b>From search to quote</b>
+                            <small>in four steps</small>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -390,32 +399,7 @@ export function HomePage() {
             </div>
           </div>
         </section>
-        <section className="section wrap open-section review-callout review-open">
-          <div className="callout-head">
-            <div>
-              <div className="rating-big" aria-label="4.9 out of 5">
-                <CountUpValue
-                  target={4.9}
-                  decimals={1}
-                  duration={MOTION.reviewCountDuration}
-                  ariaLabel="4.9"
-                  onComplete={() => setStarsReady(true)}
-                />
-                <small aria-hidden="true">/5</small>
-              </div>
-              <div className="eyebrow">
-                <span />
-                CUSTOMER FEEDBACK
-              </div>
-              <h2>Rated 4.9 out of 5</h2>
-              <p>Ratings from our IndiaMART listing · 40 users</p>
-            </div>
-            <Link className="button button-outline" href="/reviews">
-              Read the reviews <ArrowRight size={16} />
-            </Link>
-          </div>
-          <ReviewSlider starsReady={starsReady} />
-        </section>
+        <ReviewPhone />
         <section className="cta-band">
           <div className="wrap cta-content home-cta-card">
             <div>

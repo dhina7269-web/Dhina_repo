@@ -1,0 +1,286 @@
+/* Customer reviews as notifications on a hand-held phone (ReviewPhone.tsx).
+   --u is one pixel of the 640px hand photo: the phone and everything on it
+   is sized from it, so it always sits exactly over the photo's phone. */
+.review-phone {
+  --stage: 100vh;
+  --stage: 100lvh;
+  --u: min(1.55px, (var(--stage) - 60px) / 530);
+  --rp-top: 46px;
+  position: relative;
+  /* --rp-gone: what has been scrolled through (see pinRelease.ts) */
+  height: calc(300vh - var(--rp-gone, 0px));
+  margin: 0;
+  padding: 0;
+}
+.rp-stage {
+  position: sticky;
+  top: 0;
+  height: var(--stage);
+  overflow: hidden;
+}
+.rp-inner {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+.rp-head { position: relative; z-index: 2; width: min(47%, 700px); }
+html body main .review-phone h2 {
+  margin: var(--g-13) 0 clamp(18px, 3.4vh, 34px);
+  color: #fff !important;
+  font-size: clamp(48px, min(6.4vw, 13.4vh), 124px);
+  font-weight: 600;
+  line-height: .98;
+  letter-spacing: -.045em;
+}
+/* Each word rises out of its own line. */
+.rp-word { display: inline-block; margin: -.12em .22em -.16em 0; padding: .12em .03em .16em 0; overflow: hidden; vertical-align: top; }
+.rp-word > span { display: inline-block; transform: translateY(125%); transition: transform .9s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 90ms); }
+.rp-head.is-in .rp-word > span { transform: none; }
+.rp-word:last-child > span { color: #8fdcff; }
+
+.rp-score { display: flex; align-items: center; gap: clamp(16px, 1.8vw, 28px); margin-bottom: clamp(18px, 3.2vh, 32px); }
+.rp-rating {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: #fff;
+  font-size: clamp(48px, 8vh, 72px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+.rp-rating small { color: #c8f0ff; font-size: .4em; font-weight: 700; letter-spacing: 0; }
+.rp-score p { margin: 0; padding-left: clamp(16px, 1.8vw, 28px); border-left: 1px solid rgba(200, 240, 255, .32); color: #dcefff; line-height: 1.5; }
+.rp-score p span { display: none; }
+.rp-score p b { display: block; color: #fff; }
+
+/* Response, quality and delivery: icon, number, words. */
+.rp-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 0 0 clamp(20px, 3.4vh, 34px); }
+.rp-facts > div {
+  position: relative;
+  padding: clamp(14px, 2.2vh, 22px) clamp(14px, 1.3vw, 22px);
+  border-radius: 20px;
+  background: #f4f9fd;
+  box-shadow: 0 22px 40px -26px rgba(2, 14, 30, .75);
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity .5s ease-out calc(.25s + var(--i) * .1s), transform .7s cubic-bezier(.2, .8, .2, 1) calc(.25s + var(--i) * .1s);
+}
+.rp-head.is-in .rp-facts > div { opacity: 1; transform: none; }
+.rp-facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.rp-facts dd { margin: 0; color: #0b2545; font-size: clamp(34px, 5.6vh, 52px); font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+.rp-facts dd small { margin-left: 2px; color: #d96b27; font-size: .55em; font-weight: 700; letter-spacing: 0; }
+.rp-facts dt { margin-top: 8px; color: #46586e; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.rp-facts dt b { display: block; color: #0b2545; font-weight: 700; }
+.rp-facts svg { position: absolute; top: clamp(14px, 2.2vh, 22px); right: clamp(12px, 1.2vw, 20px); width: 26px; height: 26px; color: #1d74bd; stroke-width: 1.8; }
+
+html body main .review-phone .eyebrow { color: #c8f0ff; }
+html body main .review-phone .eyebrow span { background: #7dd3fc; }
+html body main .review-phone .button-outline {
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+  border-color: rgba(255, 255, 255, .55);
+}
+@media (hover: hover) {
+  html body main .review-phone .button-outline:hover { color: #0d4779; background: #fff; border-color: #fff; }
+}
+
+/* The hand with its phone. */
+.rp-unit {
+  position: absolute;
+  z-index: 1;
+  /* never so high that the wrist ends above the bottom of the screen */
+  --top: max(var(--rp-top) - 85 * var(--u), var(--stage) - 606 * var(--u));
+  top: var(--top);
+  left: calc(68% - 320 * var(--u));
+  width: calc(640 * var(--u));
+  max-width: none; /* the site caps everything at 100%: too narrow on phones */
+  height: calc(640 * var(--u));
+  transform-origin: 32% 100%;
+  will-change: transform;
+}
+.rp-unit::before {
+  content: "";
+  position: absolute;
+  inset: 2% -4% 8%;
+  background: radial-gradient(closest-side, rgba(125, 211, 252, .34), rgba(125, 211, 252, 0));
+}
+.rp-hand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* the wrist melts away right at the section's bottom edge, so no cut shows
+     when the section leaves */
+  --end: calc(var(--stage) - var(--top));
+  -webkit-mask-image: linear-gradient(#000 calc(var(--end) - 105 * var(--u)), transparent calc(var(--end) - 6px));
+  mask-image: linear-gradient(#000 calc(var(--end) - 105 * var(--u)), transparent calc(var(--end) - 6px));
+}
+.rp-phone {
+  --tilt: -6.2deg;
+  position: absolute;
+  left: calc((326.5 - 110) * var(--u));
+  top: calc((298 - 214.5) * var(--u));
+  width: calc(220 * var(--u));
+  height: calc(429 * var(--u));
+  border-radius: calc(37 * var(--u));
+  background: #05080d;
+  box-shadow:
+    inset 0 0 0 calc(1.2 * var(--u)) #8d98a5,
+    inset 0 0 0 calc(2.6 * var(--u)) #1a2029,
+    0 calc(22 * var(--u)) calc(44 * var(--u)) calc(-14 * var(--u)) rgba(2, 14, 30, .7);
+  transform: rotate(var(--tilt));
+}
+.rp-screen {
+  position: absolute;
+  inset: calc(9 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(33 * var(--u));
+  overflow: hidden;
+  border-radius: calc(29 * var(--u));
+  color: #fff;
+  background:
+    radial-gradient(90% 46% at 82% 100%, rgba(56, 189, 226, .75), transparent 75%),
+    radial-gradient(80% 50% at 0% 62%, rgba(29, 116, 189, .75), transparent 75%),
+    linear-gradient(170deg, #0a2a55 0%, #0d4779 60%, #0a2f5c 100%);
+}
+.rp-notch {
+  position: absolute;
+  top: 0;
+  width: calc(88 * var(--u));
+  height: calc(17 * var(--u));
+  border-radius: 0 0 calc(11 * var(--u)) calc(11 * var(--u));
+  background: #05080d;
+}
+.rp-screen b { font-size: calc(40 * var(--u)); font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rp-screen span { margin-top: calc(5 * var(--u)); font-size: calc(10.5 * var(--u)); line-height: 1.3; opacity: .86; }
+
+/* Emojis for the newest message, on both sides of the phone. --ex/--ey is
+   the centre of each in the photo's own pixels, --es its size. */
+.rp-emojis > div > span {
+  position: absolute;
+  left: calc(var(--ex) * var(--u));
+  top: calc(var(--ey) * var(--u));
+  font: calc(var(--es) * var(--u)) / 1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  opacity: 0;
+  transform: translate(-50%, -50%) translateY(calc(34 * var(--u))) scale(.3);
+  transition: none;
+}
+.rp-emojis > .is-on > span {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(var(--er));
+  transition: opacity .3s ease-out, transform .7s cubic-bezier(.34, 1.56, .5, 1);
+  transition-delay: calc(.12s + var(--k) * 70ms);
+}
+/* The next message came: drift up and fade. */
+.rp-emojis > .is-past > span {
+  opacity: 0;
+  transform: translate(-50%, -50%) translateY(calc(-40 * var(--u))) scale(.8) rotate(var(--er));
+  transition: opacity .4s ease-out, transform .6s ease-out;
+}
+.rp-emojis i { display: block; font-style: normal; filter: drop-shadow(0 6px 10px rgba(2, 14, 30, .35)); }
+.rp-emojis > .is-on i { animation: rp-bob 3.2s ease-in-out calc(var(--k) * -.55s) infinite alternate; }
+@keyframes rp-bob { from { transform: translateY(-5%); } to { transform: translateY(9%); } }
+.rp-emojis span:nth-child(1) { --ex: 158; --ey: 122; --es: 50; --er: -12deg; }
+.rp-emojis span:nth-child(2) { --ex: 484; --ey: 116; --es: 46; --er: 12deg; }
+.rp-emojis span:nth-child(3) { --ex: 122; --ey: 226; --es: 38; --er: 8deg; }
+.rp-emojis span:nth-child(4) { --ex: 532; --ey: 236; --es: 42; --er: -8deg; }
+.rp-emojis span:nth-child(5) { --ex: 122; --ey: 486; --es: 44; --er: -8deg; }
+.rp-emojis span:nth-child(6) { --ex: 520; --ey: 452; --es: 46; --er: 10deg; }
+
+/* Notifications. --age: 0 is the newest, on top. */
+.rp-notes {
+  position: absolute;
+  top: calc(117 * var(--u));
+  left: calc(13 * var(--u));
+  right: calc(13 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-note {
+  --spring: cubic-bezier(.34, 1.45, .5, 1);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: calc(10 - var(--age));
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  height: calc(64 * var(--u));
+  padding: 0 calc(9 * var(--u)) 0 calc(8 * var(--u));
+  border-radius: calc(16 * var(--u));
+  color: #0b2545;
+  background: rgba(250, 253, 255, .95);
+  box-shadow: 0 calc(8 * var(--u)) calc(18 * var(--u)) calc(-8 * var(--u)) rgba(2, 14, 30, .5);
+  transform: translateY(calc((var(--age) * 70 + 6) * var(--u)));
+  transition: transform .6s var(--spring), opacity .28s ease-out;
+}
+/* The newest is larger than the phone, then shrinks into the list. */
+.rp-note.is-new {
+  transform: scale(1.17);
+  box-shadow: 0 calc(16 * var(--u)) calc(30 * var(--u)) calc(-10 * var(--u)) rgba(2, 14, 30, .62);
+}
+.rp-note.is-waiting { opacity: 0; visibility: hidden; transform: translateY(calc(-46 * var(--u))) scale(.55); transition: transform .3s ease-in, opacity .2s ease-in, visibility 0s .3s; }
+.rp-note.is-gone { opacity: 0; transform: translateY(calc(3.6 * 70 * var(--u))) scale(.86); }
+.rp-note > img { flex: none; width: calc(28 * var(--u)); height: calc(28 * var(--u)); padding: calc(3 * var(--u)); object-fit: contain; border-radius: calc(8 * var(--u)); background: #fff; box-shadow: 0 0 0 1px rgba(13, 71, 121, .14); }
+.rp-note > div { flex: 1; min-width: 0; }
+.rp-line { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.rp-stars { display: inline-flex; gap: calc(1 * var(--u)); }
+.rp-stars svg { width: calc(10 * var(--u)); height: calc(10 * var(--u)); fill: #cfd8e3; stroke: none; }
+.rp-stars svg.is-on { fill: #e8701f; }
+.rp-note time { color: #5a6b80; font-size: calc(8.2 * var(--u)); line-height: 1; white-space: nowrap; }
+.rp-note b,
+.rp-note small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-note b { margin-top: calc(3 * var(--u)); font-size: calc(10.7 * var(--u)); font-weight: 700; line-height: 1.3; }
+.rp-note small { color: #46586e; font-size: calc(9.6 * var(--u)); line-height: 1.35; }
+
+/* Tablets held upright and phones: text on top, phone below. */
+@media (max-width: 767px), (max-width: 1100px) and (orientation: portrait) {
+  .review-phone {
+    --rp-top: 452px;
+    --u: min(1.55px, (var(--stage) - var(--rp-top)) / 480);
+    height: calc(290vh - var(--rp-gone, 0px));
+  }
+  .rp-inner { align-items: flex-start; justify-content: center; }
+  .rp-head { width: min(100%, 620px); padding-top: 72px; text-align: center; }
+  .rp-score, .rp-head .eyebrow { justify-content: center; }
+  .rp-score { margin-bottom: 18px; text-align: left; }
+  html body main .review-phone h2 { margin: 8px 0 14px; font-size: 76px; }
+  .rp-word:last-child { margin-right: 0; }
+  .rp-facts { margin: 0; text-align: left; }
+  .rp-facts > div { padding: 14px 16px; }
+  .rp-facts dd { font-size: 38px; }
+  .rp-facts svg { top: 14px; right: 14px; }
+  .rp-head .button { display: none; }
+  .rp-unit { left: calc(50% - 318 * var(--u)); }
+}
+@media (max-width: 767px) {
+  .review-phone { --rp-top: 264px; --u: min(100vw / 340, (var(--stage) - var(--rp-top)) / 420); }
+  .rp-head { padding-top: 88px; }
+  html body main .review-phone h2 { margin: 6px 0 8px; font-size: clamp(40px, 12.6vw, 54px); }
+  .rp-score { gap: 12px; margin: 0; }
+  .rp-rating { font-size: 40px; }
+  .rp-score p { padding-left: 12px; font-size: 13.5px; line-height: 1.4; }
+  .rp-facts { display: none; }
+  /* Little room beside the phone: four small ones, clear of the hand. */
+  .rp-emojis span:nth-child(1) { --ex: 180; --ey: 112; --es: 34; }
+  .rp-emojis span:nth-child(2) { --ex: 452; --ey: 104; --es: 36; }
+  .rp-emojis span:nth-child(3) { --ex: 170; --ey: 168; --es: 28; }
+  .rp-emojis span:nth-child(4) { --ex: 468; --ey: 148; --es: 26; }
+  .rp-emojis span:nth-child(n + 5) { display: none; }
+}
+
+/* No pinning: reduced motion and very short screens. */
+@media (prefers-reduced-motion: reduce), (max-height: 560px) {
+  .review-phone { --stage: 760px; height: auto; }
+  .rp-stage { position: relative; }
+  .rp-note, .rp-word > span, .rp-facts > div, .rp-emojis > div > span { transition: none; }
+  .rp-emojis > .is-on i { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 768px) and (max-width: 1100px) and (orientation: portrait) {
+  .review-phone { --stage: 1000px; }
+}

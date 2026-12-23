@@ -1262,11 +1262,11 @@ html body .why-section {
   }
 
   /* Suppress stacked shadows while merged; keep transition: none so settle never animates blur paints */
-  html.js-motion.has-scroll-steps:not(.has-steps-settled) .steps-section .step:nth-child(n+2) .step-circle.step-circle {
+  html.js-motion.has-scroll-steps .steps-section:not(.has-steps-settled) .step:nth-child(n+2) .step-circle.step-circle {
     box-shadow: none !important;
   }
 
-  html.js-motion.has-scroll-steps:not(.has-steps-settled) .steps-section .step>span {
+  html.js-motion.has-scroll-steps .steps-section:not(.has-steps-settled) .step>span {
     opacity: 0 !important;
   }
 
@@ -1280,19 +1280,19 @@ html body .why-section {
     transition-delay: 0ms !important;
   }
 
-  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:not(.is-step-reached)>span {
+  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step:not(.is-step-reached)>span {
     opacity: 0.3 !important;
   }
 
-  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step:not(.is-step-reached) .step-circle {
+  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step:not(.is-step-reached) .step-circle {
     opacity: 0.56 !important;
   }
 
-  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached>span {
+  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step.is-step-reached>span {
     opacity: 1 !important;
   }
 
-  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached .step-circle {
+  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step.is-step-reached .step-circle {
     opacity: 1 !important;
     animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
   }
@@ -1301,7 +1301,42 @@ html body .why-section {
    above). No springy scale pop: on a small screen, with a finger moving
    the page, the overshoot read as the circles shaking. */
 @media (max-width: 640px) {
-  html.js-motion.has-scroll-steps.has-steps-settled .steps-section .step.is-step-reached .step-circle.step-circle {
+  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step.is-step-reached .step-circle.step-circle {
     animation: none !important;
+  }
+}
+
+/* =====================================================================
+   Text parallax (driven by useHomeScrollEffects)
+   --hero-tp: 0 -> 1 as the hero scrolls away. Lines lift at different
+   speeds, top line fastest, so the copy fans apart instead of moving as
+   one block.
+   --cat-tp: 0 -> 1 as Browse by category arrives. Heading lines start
+   lower by different amounts (title most, kept under the 27px gap above
+   the tiles so it never touches them) and settle together at 1.
+   `translate` (not `transform`) so it stacks with the words' entrance
+   animations instead of replacing them.
+   ===================================================================== */
+html.js-motion .home-hero .hero-center {
+  --tp-scale: 1;
+}
+html.js-motion .home-hero .hero-center > .eyebrow { translate: 0 calc(var(--hero-tp, 0) * -64px * var(--tp-scale)); }
+html.js-motion .home-hero .hero-center > h1       { translate: 0 calc(var(--hero-tp, 0) * -40px * var(--tp-scale)); }
+html.js-motion .home-hero .hero-center > p        { translate: 0 calc(var(--hero-tp, 0) * -20px * var(--tp-scale)); }
+
+html.js-motion .home-categories-section .hc-parallax-head {
+  --tp-scale: 1;
+}
+html.js-motion .home-categories-section .hc-parallax-head .eyebrow   { translate: 0 calc((1 - var(--cat-tp, 1)) * 12px * var(--tp-scale)); }
+html.js-motion .home-categories-section .hc-parallax-head h2         { translate: 0 calc((1 - var(--cat-tp, 1)) * 22px * var(--tp-scale)); }
+html.js-motion .home-categories-section .hc-parallax-head .text-link { translate: 0 calc((1 - var(--cat-tp, 1)) * 16px * var(--tp-scale)); }
+
+@media (max-width: 640px) {
+  html.js-motion .home-hero .hero-center,
+  html.js-motion .home-categories-section .hc-parallax-head { --tp-scale: .5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js-motion :is(.home-hero .hero-center, .home-categories-section .hc-parallax-head) :is(.eyebrow, h1, h2, p, .text-link) {
+    translate: none !important;
   }
 }

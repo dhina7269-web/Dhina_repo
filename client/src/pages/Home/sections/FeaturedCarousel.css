@@ -58,6 +58,7 @@ html body main .featured-open > .section-head .eyebrow {
   transition:
     transform .6s cubic-bezier(.22, .8, .24, 1),
     opacity .45s ease,
+    visibility .45s ease,
     box-shadow .4s ease,
     background-color .4s ease;
   cursor: pointer;
@@ -87,6 +88,9 @@ html body main .featured-open > .section-head .eyebrow {
 .fc-card[data-pos="-2"] { transform: translateX(calc(-50% - var(--s2))) scale(var(--scale2)); }
 .fc-card[data-pos="3"] { z-index: 2; transform: translateX(calc(-50% + var(--s3))) scale(var(--scale2)); }
 .fc-card[data-pos="-3"] { z-index: 2; transform: translateX(calc(-50% - var(--s3))) scale(var(--scale2)); }
+/* Not on screen: skip drawing them and their glass altogether. */
+.fc-card[data-pos="3"],
+.fc-card[data-pos="-3"] { visibility: hidden; }
 
 @media (hover: hover) {
   .fc-card:not(.is-active):hover {
@@ -372,6 +376,7 @@ html body main .featured-open > .section-head .eyebrow {
   .fc-card[data-pos="2"],
   .fc-card[data-pos="-2"] {
     opacity: 0;
+    visibility: hidden;
   }
 }
 /* Phones: one card, the neighbours peek in at the sides. */
@@ -415,38 +420,67 @@ html body main .featured-open > .section-head .eyebrow {
   .fc-dot { transition: none; }
 }
 
-/* Navy cards. The photo panel stays light (the product shots are cut out
-   on white and blend with multiply); text, specs and buttons go light. */
+/* Liquid glass cards: no fill colour of their own. The backdrop shows
+   through, softly blurred and bent at the edges. It drifts between navy and
+   bright cyan, so it is also toned down to keep the white text readable:
+   in Chromium the #fc-lens filter does the bending and dims only the bright
+   parts; other browsers dim evenly with brightness(). Light rims and a sheen give the
+   thickness. The photo panel stays light (the product shots are cut out on
+   white and blend with multiply). */
+.fc-lens-defs { position: absolute; }
 html body main .fc .fc-card,
 html body main .featured-open .fc .fc-card {
-  background: linear-gradient(180deg, #0f2d57 0%, #0a1f3f 100%);
-  border-color: rgba(120, 170, 230, .22);
-  color: #e8f1fb;
-  box-shadow: 0 22px 44px -24px rgba(3, 14, 32, .75);
+  --glass-fx: blur(5px) saturate(150%) brightness(.56);
+  background: linear-gradient(150deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .03) 38%, rgba(255, 255, 255, .02) 66%, rgba(255, 255, 255, .10) 100%);
+  border-color: rgba(255, 255, 255, .34);
+  color: #fff;
+  -webkit-backdrop-filter: var(--glass-fx);
+  backdrop-filter: var(--glass-fx);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, .65),
+    inset 1px 0 1px rgba(255, 255, 255, .22),
+    inset 0 -1px 1px rgba(255, 255, 255, .32),
+    inset 0 0 22px rgba(255, 255, 255, .10),
+    0 22px 44px -26px rgba(3, 14, 32, .6);
+}
+html body main .fc.fc-lens .fc-card {
+  --glass-fx: url(#fc-lens) blur(3px) saturate(110%);
 }
 html body main .fc .fc-card[data-pos="0"],
 html body main .featured-open .fc .fc-card[data-pos="0"] {
-  background: linear-gradient(180deg, #123566 0%, #0b2347 100%);
-  border-color: rgba(140, 190, 245, .3);
-  box-shadow: 0 34px 64px -28px rgba(3, 14, 32, .85);
+  border-color: rgba(255, 255, 255, .5);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, .85),
+    inset 1px 0 1px rgba(255, 255, 255, .3),
+    inset 0 -1px 2px rgba(255, 255, 255, .42),
+    inset 0 0 28px rgba(255, 255, 255, .14),
+    0 34px 64px -30px rgba(3, 14, 32, .7);
 }
 @media (hover: hover) {
-  html body main .fc .fc-card:not(.is-active):hover {
-    background: linear-gradient(180deg, #123566 0%, #0b2347 100%);
+  html body main .fc .fc-card:not(.is-active):hover { border-color: rgba(255, 255, 255, .6); }
+}
+/* Phones have no backdrop blur on Home (it made scrolling lag, see
+   HomePage.css): a clear smoked glass does the dimming instead. */
+@media (max-width: 640px) {
+  html body main .fc .fc-card,
+  html body main .featured-open .fc .fc-card {
+    background:
+      linear-gradient(150deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .02) 40%, rgba(255, 255, 255, .08) 100%),
+      rgba(4, 16, 32, .5);
   }
 }
 html body main .fc .fc-card .fc-name { color: #fff; }
 html body main .fc .fc-card.is-active .fc-name:hover { color: #8cc8ff; }
 html body main .fc .fc-card .fc-brand {
-  border-color: rgba(160, 205, 255, .35);
-  color: #bfe0ff;
+  border-color: rgba(255, 255, 255, .45);
+  color: #fff;
 }
-html body main .fc .fc-card .fc-sku { color: #93abc6; }
+html body main .fc .fc-card .fc-sku { color: rgba(255, 255, 255, .86); }
 html body main .fc .fc-card .fc-spec {
-  background: rgba(255, 255, 255, .06);
-  border-color: rgba(160, 205, 255, .14);
+  background: rgba(255, 255, 255, .07);
+  border-color: rgba(255, 255, 255, .22);
 }
-html body main .fc .fc-card .fc-spec small { color: #93abc6; }
+html body main .fc .fc-card .fc-spec small { color: rgba(255, 255, 255, .86); }
 html body main .fc .fc-card .fc-spec b { color: #fff; }
 html body main .fc .fc-card .fc-price { color: #fff; }
 html body main .fc .fc-card.is-active .fc-details {
