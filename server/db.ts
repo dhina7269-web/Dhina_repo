@@ -4,7 +4,13 @@ import postgres from "postgres";
 import { InsertUser, users } from "../drizzle/schema";
 
 function createDb(uri: string) {
+  // Supabase needs TLS, and its transaction pooler (port 6543) does not
+  // support prepared statements.
+  const isSupabase = /supabase\.(co|com)/.test(uri);
+  const viaPooler = /:6543\//.test(uri) || /pooler\.supabase/.test(uri);
   const client = postgres(uri, {
+    ...(isSupabase ? { ssl: "require" as const } : {}),
+    ...(viaPooler ? { prepare: false } : {}),
     max: 10,
     idle_timeout: 240,
     connect_timeout: 10,
