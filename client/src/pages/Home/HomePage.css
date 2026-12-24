@@ -4449,7 +4449,7 @@ html body .home-facts .fact:nth-child(even)>span {
   min-height: 320px;
 }
 
-html body main .why-section .why-panel>.why-particle-stage {
+html body main .why-section .why-panel>.why-welcome-stage {
   position: absolute;
   inset: -16px 0;
   width: 100%;
@@ -4472,37 +4472,106 @@ html body main .why-section .why-panel.is-why-morphed :is(.why-top, .why-list) {
   pointer-events: none;
 }
 
-.why-particle-canvas {
-  display: block;
+.why-welcome-inner {
+  position: relative;
+  top: var(--welcome-shift, 0px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 3vw, 44px);
+  height: 100%;
+}
+
+/* Fills the screen behind the pinned panel (--stack-why-top: where it is pinned). */
+.why-welcome-bg {
+  position: absolute;
+  top: calc(16px - var(--stack-why-top, 0px));
+  left: 50%;
+  width: 100vw;
+  height: 100vh;
+  margin-left: -50vw;
+  visibility: hidden;
+}
+
+.why-welcome-glow,
+.why-welcome-silk,
+.why-welcome-silk>svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.why-welcome-glow {
+  background: radial-gradient(48% 46% at 50% 50%, rgba(120, 196, 240, .26), rgba(120, 196, 240, 0));
+}
+
+/* Slow drift, so the silk is never quite still. */
+.why-welcome-silk>svg {
+  overflow: visible;
+  animation: welcome-silk 16s ease-in-out infinite alternate paused;
+}
+
+.why-welcome-bg.is-live svg {
+  animation-play-state: running;
+}
+
+.why-welcome-silk+.why-welcome-silk>svg {
+  animation-duration: 21s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes welcome-silk {
+  from {
+    transform: translate3d(-1.6%, -1.4%, 0) rotate(-.6deg);
+  }
+
+  to {
+    transform: translate3d(1.6%, 1.4%, 0) rotate(.6deg);
+  }
+}
+
+.why-welcome-logo {
+  width: clamp(170px, 18vw, 270px);
+  height: auto;
   overflow: visible;
 }
 
-.why-particle-reduced-caption {
-  position: absolute;
-  right: 4%;
-  bottom: 24px;
+.why-welcome-fill {
+  fill: #fff;
+  opacity: 0;
+}
+
+/* The two sides of the ribbons that curl into the logo (welcomeRibbons.ts). */
+.why-welcome-front {
+  fill: #fff;
+}
+
+.why-welcome-back {
+  fill: #7fbde6;
+}
+
+.why-welcome-words {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  pointer-events: none;
-}
-
-.why-particle-reduced-caption span {
-  color: #bfe4ff;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.why-particle-reduced-caption strong {
+  gap: .26em;
   color: #fff;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.04em;
+  font-size: clamp(54px, 7.6vw, 118px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+
+/* Each word rises from behind its own edge. */
+.why-welcome-word {
+  display: block;
+  overflow: hidden;
+}
+
+.why-welcome-word>span {
+  display: block;
+  transform: translate3d(0, 110%, 0);
 }
 
 html body .why-panel .why-list>div:not(.hero-image):nth-child(n) {
@@ -5335,7 +5404,7 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
     display: none !important;
   }
 
-  html.js-motion body main .why-cat-stack :is(.why-intro-card, .why-particle-stage, .why-list-card, .video-stack-panel) {
+  html.js-motion body main .why-cat-stack :is(.why-intro-card, .why-list-card, .video-stack-panel) {
     position: sticky;
     width: calc(100% - 28px);
     max-width: 520px;
@@ -5495,30 +5564,8 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
   border-color: var(--quote, #d96b27);
 }
 
-/* ---------- Phone: Why OPRL particles (framed as Card 2 in Skiper-16 deck) ---------- */
-
-/* Wider screens: the particles use the full page width and reach up behind
-   the fact cards (to the hero's bottom edge); the OP logo and "Welcome to
-   OPRL" stay where they are in the Why OPRL panel. */
-@media (min-width: 641px) {
-  html body main .why-section .why-panel>.why-particle-stage {
-    --particle-extend-top: 140px;
-    --particle-bleed-x: 1;
-    /* While the Why OPRL panel and the video card are pinned, the particles
-       reach the top and bottom of the screen (no empty bands). */
-    --particle-fill-pinned: 1;
-    /* The hero fades while it is held, so the particles are cut off at its
-       bottom edge instead of showing through it. */
-    --particle-hide-above: "main > .home-hero";
-    /* ...and at Browse by category's top edge, so they never show below
-       it over "A clearer way to source". */
-    --particle-hide-below: "main .home-categories-section";
-  }
-}
-
-/* All sizes: the particles live in .steps-pin-frame (z-index 2, later in the
-   page), so the hero and the fact cards go above it. No particles drift over
-   the hero image, and the cards stay on top of both. */
+/* The hero and the fact cards stay above .steps-pin-frame (z-index 2, later
+   in the page). */
 html.js-motion body main>.home-facts {
   position: relative;
   z-index: 4;
@@ -6061,7 +6108,7 @@ html.js-motion body main .steps-pin-frame > .featured-open .section-head {
 
 /* Phones: no "Welcome to OPRL"; the deck starts with Why OPRL. */
 @media (max-width: 640px) {
-  html body main .why-section .why-panel > :is(.why-particle-stage, .why-particle-note) {
+  html body main .why-section .why-panel > .why-welcome-stage {
     display: none !important;
   }
 

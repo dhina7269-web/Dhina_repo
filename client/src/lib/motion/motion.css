@@ -1074,7 +1074,7 @@ html body .why-section {
   }
 
   @media (max-width: 640px) {
-    html.js-motion body main .why-cat-stack :is(.why-intro-card, .why-particle-stage, .why-list-card, .video-stack-panel) {
+    html.js-motion body main .why-cat-stack :is(.why-intro-card, .why-list-card, .video-stack-panel) {
       position: relative !important;
       top: auto !important;
       height: auto !important;

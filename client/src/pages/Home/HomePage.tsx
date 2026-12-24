@@ -14,7 +14,7 @@ import {
 import { Link } from "wouter";
 import { HeroCarousel, heroSlides } from "@/components/HeroCarousel";
 import { Words } from "@/components/Words";
-import { InteractiveParticles } from "../../../../components/ui/interactive-particles";
+import { WelcomeLogo } from "./sections/WelcomeLogo";
 import { DotField, MoleculeField } from "@/lib/dotField";
 import { meta } from "@/lib/meta";
 import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
@@ -50,8 +50,8 @@ export function HomePage() {
   const stepsRef = useRef<HTMLElement>(null);
   const stepsGridRef = useRef<HTMLDivElement>(null);
   const [lineStyle, setLineStyle] = useState<CSSProperties>({});
-  const whyParticleProgressRef = useRef(0);
-  useHomeScrollEffects(whyParticleProgressRef);
+  const whyMorphRef = useRef(0);
+  useHomeScrollEffects(whyMorphRef);
 
   useEffect(() => {
     if (reduced) {
@@ -176,19 +176,7 @@ export function HomePage() {
               <div className="why-panel" data-tint="sky">
                 <div className="stack-card-dim" aria-hidden="true" />
                 <DotField variant="panel" ambient />
-                <InteractiveParticles
-                  mode="lab-morph"
-                  progressRef={whyParticleProgressRef}
-                  particleCount={17500}
-                  reducedMotion={reduced}
-                  background="transparent"
-                  size={0.88}
-                  touchRadius={0.14}
-                  className="why-particle-stage overflow-visible"
-                />
-                <span className="sr-only why-particle-note">
-                  Volumetric sky-blue and white particles falling on scroll into the OP emblem, then transitioning into the OP logo and Welcome to OPRL.
-                </span>
+                <WelcomeLogo progressRef={whyMorphRef} reducedMotion={reduced} />
                 <div className="why-top">
                   <div className="why-intro-card">
                     <div className="m-stack-dim" aria-hidden="true" />

@@ -56,7 +56,7 @@ export function useHomeScrollEffects(
       main.querySelectorAll<HTMLElement>(":scope > .home-hero, :scope > .home-facts")
     );
 
-    // Cards stack: Why OPRL (Card 1 with DNA -> "Welcome to OPRL" particle stage), Video (Card 2), and Browse by category sheet
+    // Cards stack: Why OPRL (Card 1, which turns into "Welcome to OPRL"), Video (Card 2), and Browse by category sheet
     const whyCatStack = main.querySelector<HTMLElement>(".why-cat-stack");
     const stackWhyCard = whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-why") ?? null;
     const whyPanel = stackWhyCard?.querySelector<HTMLElement>(".why-panel") ?? null;
@@ -110,6 +110,8 @@ export function useHomeScrollEffects(
     let expandPinStartY = 0;
     let expandPreHold = 160;
     let expandAnimSpan = 400;
+    // Distance the Why OPRL content scrolls up to leave the screen.
+    let whyLiftSpan = 800;
     // Welcome split: where (scrollY) it starts and how long it runs.
     const hasWelcomeSplit = Boolean(welcomeSplitRef && whyPanel?.querySelector(".why-split-video"));
     let splitStartY = 0;
@@ -245,6 +247,7 @@ export function useHomeScrollEffects(
           whyPanel.style.opacity = "";
         }
         whyFadeTargets.forEach(el => {
+          el.style.transition = "";
           el.style.willChange = "";
           el.style.opacity = "";
           el.style.transform = "";
@@ -320,12 +323,17 @@ export function useHomeScrollEffects(
         whyCatStack.style.setProperty("--stack-why-top", `${card1StickyTop}px`);
         whyCatStack.style.setProperty("--stack-video-top", `${card2StickyTop}px`);
 
-        expandPreHold = isPhone
-          ? Math.round(clamp(viewH * 0.20, 120, 170))
-          : Math.round(clamp(viewH * 0.28, 220, 300));
-        expandAnimSpan = isPhone
-          ? Math.round(clamp(viewH * 0.54, 340, 460))
-          : Math.round(clamp(viewH * 0.90, 740, 940));
+        // Pinned: first the Why OPRL content scrolls up and away (whyLiftSpan),
+        // then "Welcome to OPRL" forms, starting as the last of it leaves.
+        whyLiftSpan = card1StickyTop + card1H;
+        expandPreHold = Math.round(whyLiftSpan * 0.56);
+        expandAnimSpan = Math.round(clamp(viewH * 0.74, 560, 780));
+        // "Welcome to OPRL" sits in the middle of the screen, inside its panel.
+        const welcomeRoom = Math.max(0, card1H / 2 - 170);
+        whyPanel.style.setProperty(
+          "--welcome-shift",
+          `${Math.round(clamp(viewH / 2 - (card1StickyTop + card1H / 2), -welcomeRoom, welcomeRoom))}px`
+        );
         const expandPostHold = isPhone ? 120 : 260;
         const gapBelowCard1 = Math.max(0, viewH - (card1StickyTop + card1H));
         // Welcome split, after "Welcome to OPRL" has formed: the video opens
@@ -479,34 +487,21 @@ export function useHomeScrollEffects(
       lastStepP = -1;
     };
 
-    // Smoothly fade all surrounding Why OPRL content together (eyebrow, heading, copy,
-    // About link, TrustSeal badge, and 3 bottom cards) as particles flow into "Welcome to OPRL".
-    const applyWhyContentFade = (p: number) => {
-      if (!whyPanel || Math.abs(p - lastMorphP) <= 0.002) return;
+    // Why OPRL content (card and the 3 boxes under it) carries on scrolling up
+    // while its blue panel stays pinned; "Welcome to OPRL" (WelcomeLogo.tsx)
+    // then forms on the empty panel. p: 0 = in place, 1 = above the screen.
+    const applyWhyLift = (p: number) => {
+      if (!whyPanel || p === lastMorphP) return;
       lastMorphP = p;
-
-      if (p <= 0.002) {
-        whyPanel.classList.remove("is-why-morphed");
-        whyFadeTargets.forEach(el => {
-          el.style.willChange = "";
-          el.style.opacity = "";
-          el.style.transform = "";
-        });
-        return;
-      }
-
-      whyPanel.classList.toggle("is-why-morphed", p > 0.35);
-
-      const fadeT = clamp(p / 0.56, 0, 1);
-      const fadeEase = 1 - (1 - fadeT) * (1 - fadeT);
-      const op = fadeT >= 0.998 ? 0 : r3(1 - fadeEase);
-      const dy = r1(-14 * fadeEase);
-
+      whyPanel.classList.toggle("is-why-morphed", p > 0.5);
+      const y = Math.round(-p * whyLiftSpan);
       whyFadeTargets.forEach(el => {
-        el.style.willChange = fadeT < 0.998 ? "opacity, transform" : "";
-        el.style.opacity = String(op);
-        el.style.transform =
-          op <= 0.001 ? "translate3d(0, -14px, 0)" : `translate3d(0, ${dy}px, 0)`;
+        // The card's entrance transition (.m-reveal) would make it lag behind
+        // the boxes under it, so it is off from the first move on.
+        if (p > 0) el.style.transition = "none";
+        el.style.willChange = p > 0 && p < 1 ? "transform" : "";
+        el.style.transform = p > 0 ? `translate3d(0, ${y}px, 0)` : "";
+        el.style.opacity = p >= 1 ? "0" : "";
       });
     };
 
@@ -633,7 +628,7 @@ export function useHomeScrollEffects(
       }
     };
 
-    // Mobile Skiper-16 deck: 4 uniform sticky cards (Intro, Particle Stage, 3 Pillars, Film)
+    // Mobile Skiper-16 deck: 3 uniform sticky cards (Intro, Film, 3 Pillars)
     // scale progressively as later cards dock above them.
     const applyMobileDeck = (p: number, coverP: number) => {
       const pChanged = Math.abs(p - lastMobileP) > 0.002;
@@ -828,11 +823,11 @@ export function useHomeScrollEffects(
         }
         applyMobileDeck(deckDone ? 0 : p, deckDone ? 0 : coverP);
         applyHeroHold(0, 0, false, 0);
-        applyWhyContentFade(0);
+        applyWhyLift(0);
         applyWhyLabParallax(0);
         if (welcomeSplitRef) welcomeSplitRef.current = 0;
       } else if (whyCatStack && hcSection) {
-        // Stage 1: scrolling down from Home Hero cascades particles into the right-side OP logo
+        // Stage 1: scrolling down from the hero to the pinned Why OPRL card
         // Position within the pin, counting the part already released.
         const pinY = y >= expandPinStartY ? y + released("why") : y;
         const fallSpan = Math.round(clamp(viewH * 0.62, 360, 560));
@@ -840,27 +835,28 @@ export function useHomeScrollEffects(
         const fallEnd = expandPinStartY + Math.round(expandPreHold * 0.18);
         const fallP = reach("fall", clamp((pinY - fallStart) / Math.max(120, fallEnd - fallStart), 0, 1));
 
-        // Stage 2: continued scroll fades WHY OPRL content and centers OP logo + "Welcome to OPRL"
-        const morphStart = expandPinStartY + expandPreHold * 0.55;
-        const morphSpan = Math.max(1, expandAnimSpan + expandPreHold * 0.45);
+        // Stage 2: the Why OPRL content scrolls up and away with the hero...
+        const liftP = reach("lift", clamp((pinY - expandPinStartY) / Math.max(1, whyLiftSpan), 0, 1));
+        applyWhyLift(liftP);
+        // ...then "Welcome to OPRL" forms.
+        const morphStart = expandPinStartY + expandPreHold;
+        const morphSpan = Math.max(1, expandAnimSpan);
         const liveMorphP = r3(clamp((pinY - morphStart) / morphSpan, 0, 1));
         const morphP = reach("morph", liveMorphP);
         if (whyMorphRef) {
           whyMorphRef.current = r3(fallP + morphP);
         }
-        applyWhyContentFade(morphP);
         const approachT = reach(
           "approach",
           clamp(y / Math.max(240, expandPinStartY > 120 ? expandPinStartY : 520), 0, 1)
         );
-        const exitT = clamp(morphP / 0.56, 0, 1);
-        applyWhyLabParallax(r3((1 - approachT) - exitT * 0.72));
+        applyWhyLabParallax(r3((1 - approachT) - liftP * 0.72));
         const liveSplitP = hasWelcomeSplit
           ? r3(clamp((pinY - splitStartY) / Math.max(1, splitSpan), 0, 1))
           : 0;
         const splitP = reach("split", liveSplitP);
         if (welcomeSplitRef) welcomeSplitRef.current = splitP;
-        // Matches SPLIT_ZOOM_START in interactive-particles.tsx (0.563); the hero
+        // 0.563 = where the split film starts to grow; the hero
         // is gone a little before the video reaches its full size.
         // The hero follows the live position until the film has filled the screen,
         // so it is never left faded at the top of the page.
@@ -869,8 +865,8 @@ export function useHomeScrollEffects(
         // (above the screen by now) and just scroll with the page.
         if (finished && splitZoomP >= 1 && y > expandPinStartY + viewH) heroDone = true;
 
-        // Keep hero banner softly held behind the pinned Welcome panel and release
-        // in lockstep when Welcome unpins into Browse by category.
+        // Without the split film the hero is not held: it scrolls away together
+        // with the Why OPRL content. With it, it stays behind the pinned panel.
         const videoAppearY = card2FlowTop - Math.round(viewH * 0.38);
         const heroHoldMax =
           !stackVideoCard && !hasWelcomeSplit
@@ -879,7 +875,7 @@ export function useHomeScrollEffects(
         const nearHold = y >= expandPinStartY - 120 && y <= expandPinStartY + heroHoldMax + 120;
         // Same without the film, once the held hero has scrolled off the top.
         if (finished && !hasWelcomeSplit && y > expandPinStartY + heroHoldMax + viewH) heroDone = true;
-        if (heroDone && hasWelcomeSplit) applyHeroHold(0, heroHoldMax, false, 0);
+        if (heroDone || !hasWelcomeSplit) applyHeroHold(0, heroHoldMax, false, 0);
         else {
           applyHeroHold(
             clamp(y - expandPinStartY, 0, heroHoldMax),
@@ -896,7 +892,7 @@ export function useHomeScrollEffects(
           clamp((stackStartTop - card2ViewTop) / Math.max(160, stackStartTop - card2StickyTop), 0, 1)
         );
         const stackP = reach("stack", liveStackP);
-        // Scatter particles softly into background dust as the Video card rises and centers
+        // "Welcome to OPRL" leaves as the next card rises
         // (an exit: once covered, "Welcome to OPRL" rests fully formed, so it is
         // there, not blank, when scrolling back up)
         const scatterP = finished && stackP >= 1 ? 0 : r3(clamp(liveStackP / 0.85, 0, 1));
@@ -1212,6 +1208,7 @@ export function useHomeScrollEffects(
         whyPanel.style.opacity = "";
       }
       whyFadeTargets.forEach(el => {
+        el.style.transition = "";
         el.style.willChange = "";
         el.style.opacity = "";
         el.style.transform = "";
