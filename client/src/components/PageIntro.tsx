@@ -28,12 +28,15 @@ export function PageIntro({
   body,
   fx,
   banner,
+  children,
 }: {
   eyebrow: string;
   title: string;
   body: string;
   fx?: HeadingFxKind;
   banner?: PageBanner;
+  /** Extra controls shown after the intro text. */
+  children?: React.ReactNode;
 }) {
   const reducedMotion = usePrefersReducedMotion();
   return (
@@ -97,6 +100,7 @@ export function PageIntro({
         <Words key={title} text={title} />
       </h1>
       {body && <p>{body}</p>}
+      {children}
     </section>
   );
 }
