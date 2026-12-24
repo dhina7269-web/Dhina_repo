@@ -134,8 +134,14 @@ main:has(> .about-lead) > .section { padding-top: 48px; padding-bottom: 48px; }
 .about-values { position: relative; isolation: isolate; padding: 64px 0 56px; }
 .about-values::before {
   content: ""; position: absolute; inset: 0 0 38% 0; z-index: -1;
-  background: var(--blue-soft, #eaf1f8);
+  /* Lab photo; the navy shade sits behind the heading, the sides stay clear. */
+  background:
+    radial-gradient(ellipse 34% 90% at 50% 34%, rgba(5, 26, 52, .86) 0%, rgba(5, 26, 52, .7) 45%, rgba(5, 26, 52, 0) 100%),
+    linear-gradient(rgba(5, 26, 52, .22), rgba(5, 26, 52, .22)),
+    #0a3563 url("/images/about-how-we-work.webp") 50% 42% / cover no-repeat;
 }
+.about-values .about-head h2 { color: #fff; }
+.about-values .about-head .eyebrow { color: #d6e8f8; }
 .about-values-band {
   position: relative; z-index: 1;
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
@@ -237,6 +243,14 @@ html body main > .welcome-panel.about-welcome.about-welcome.about-welcome:nth-ch
   .about-pills img:nth-child(2) { height: 220px; }
 
   .about-values { padding: 40px 0 32px; }
+  .about-values .about-head { margin-bottom: 64px; }
+  .about-values::before {
+    bottom: auto;
+    height: 300px;
+    background:
+      linear-gradient(rgba(5, 26, 52, .66) 0, rgba(5, 26, 52, .5) 96px, rgba(5, 26, 52, .1) 150px),
+      #0a3563 url("/images/about-how-we-work.webp") 66% 0 / auto 330px no-repeat;
+  }
   .about-values-band { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; padding: 22px 12px 24px; margin-bottom: -40px; border-radius: 20px; }
   .about-values-band li { font-size: 12.5px; }
   .about-values-card { grid-template-columns: 1fr; padding: 64px 20px 24px; border-radius: 22px; }
