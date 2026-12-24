@@ -20,6 +20,7 @@ import { meta } from "@/lib/meta";
 import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { facts } from "@/lib/site";
+import { PhoneFilmCard } from "@/pages/Home/sections/PhoneFilmCard";
 import { BrandStorySection } from "@/pages/Home/sections/BrandStorySection";
 import { FeaturedGallery } from "@/pages/Home/sections/FeaturedGallery";
 import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
@@ -175,9 +176,6 @@ export function HomePage() {
               <div className="why-panel" data-tint="sky">
                 <div className="stack-card-dim" aria-hidden="true" />
                 <DotField variant="panel" ambient />
-                <div className="why-dna" aria-hidden="true">
-                  <img src="/images/why-dna.webp" alt="" width={1000} height={2000} loading="lazy" decoding="async" />
-                </div>
                 <InteractiveParticles
                   mode="lab-morph"
                   progressRef={whyParticleProgressRef}
@@ -188,7 +186,7 @@ export function HomePage() {
                   touchRadius={0.14}
                   className="why-particle-stage overflow-visible"
                 />
-                <span className="sr-only">
+                <span className="sr-only why-particle-note">
                   Volumetric sky-blue and white particles falling on scroll into the OP emblem, then transitioning into the OP logo and Welcome to OPRL.
                 </span>
                 <div className="why-top">
@@ -196,7 +194,7 @@ export function HomePage() {
                     <div className="m-stack-dim" aria-hidden="true" />
                     <div className="panel-head">
                       <div className="why-lab-bg" aria-hidden="true">
-                        <img src="/images/why-lab-bg.webp" alt="" decoding="async" />
+                        <img src="/images/why-lab-wide.webp" alt="" decoding="async" />
                       </div>
                       <div className="eyebrow">
                         <span />
@@ -215,13 +213,6 @@ export function HomePage() {
                       <Link className="text-link" href="/about">
                         About the company <ArrowRight size={16} />
                       </Link>
-                    </div>
-                  </div>
-                  <div className="why-showcase-wrap">
-                    <div className="m-stack-dim" aria-hidden="true" />
-                    <div className="why-trust-pill">
-                      <ShieldCheck size={14} aria-hidden="true" />
-                      <span>IndiaMART TrustSeal Verified · Est. 2012</span>
                     </div>
                   </div>
                 </div>
@@ -261,6 +252,7 @@ export function HomePage() {
               </div>
             </div>
           </section>
+          <PhoneFilmCard />
           <div className="why-video-runway" aria-hidden="true" />
         </div>
         <HomeCategories />

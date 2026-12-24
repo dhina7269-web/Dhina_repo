@@ -619,33 +619,47 @@ html.js-motion .button:active {
   transition-duration: 100ms;
 }
 
-/* Thin diagonal shine every 8s on Header "Request quote" & CTA "Request a quote" (desktop/tablet) */
-@media (min-width: 641px) {
+/* A soft light passes over "Request quote" (header, phone menu) and the closing
+   "Request a quote" every 5s. */
+html.js-motion .header .nav>a.button[href*="contact"],
+html.js-motion .header .nav-drawer-cta,
+html.js-motion .cta-band .cta-content a.button-light {
+  position: relative;
+  overflow: hidden;
+}
 
-  html.js-motion .header .nav>a.button[href*="contact"],
-  html.js-motion .cta-band .cta-content a.button-light {
-    position: relative;
-    overflow: hidden;
-  }
+html.js-motion .header .nav>a.button[href*="contact"]::before,
+html.js-motion .header .nav-drawer-cta::before,
+html.js-motion .cta-band .cta-content a.button-light::before {
+  content: "";
+  position: absolute;
+  inset: -25% auto -25% 0;
+  width: 46%;
+  pointer-events: none;
+  background: linear-gradient(105deg,
+      transparent 0%,
+      rgba(255, 255, 255, .62) 50%,
+      transparent 100%);
+  transform: translate3d(-170%, 0, 0) skewX(-20deg);
+  animation: m-btn-shine 5s var(--ease-in-out) infinite;
+}
 
+/* The closing button is white, so its light is blue. */
+html.js-motion .cta-band .cta-content a.button-light::before {
+  background: linear-gradient(105deg, transparent 0%, rgba(47, 127, 193, .34) 50%, transparent 100%);
+}
+
+html.js-motion .header .nav>a.button[href*="contact"]:hover::before,
+html.js-motion .header .nav-drawer-cta:hover::before,
+html.js-motion .cta-band .cta-content a.button-light:hover::before {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
   html.js-motion .header .nav>a.button[href*="contact"]::before,
+  html.js-motion .header .nav-drawer-cta::before,
   html.js-motion .cta-band .cta-content a.button-light::before {
-    content: "";
-    position: absolute;
-    inset: -25% 0;
-    width: 44%;
-    pointer-events: none;
-    background: linear-gradient(105deg,
-        transparent 0%,
-        rgba(255, 255, 255, .32) 50%,
-        transparent 100%);
-    transform: translate3d(-170%, 0, 0) skewX(-20deg);
-    animation: m-btn-shine 8s var(--ease-in-out) infinite;
-  }
-
-  html.js-motion .header .nav>a.button[href*="contact"]:hover::before,
-  html.js-motion .cta-band .cta-content a.button-light:hover::before {
-    animation-play-state: paused;
+    display: none;
   }
 }
 
@@ -655,16 +669,16 @@ html.js-motion .button:active {
     transform: translate3d(-170%, 0, 0) skewX(-20deg);
   }
 
-  2% {
+  3% {
     opacity: 1;
   }
 
-  10% {
+  20% {
     opacity: 1;
     transform: translate3d(330%, 0, 0) skewX(-20deg);
   }
 
-  11.5%,
+  22%,
   100% {
     opacity: 0;
     transform: translate3d(330%, 0, 0) skewX(-20deg);
@@ -1157,29 +1171,21 @@ html body .why-section {
       opacity: 0;
     }
 
-    html.js-motion body main .why-cat-stack .why-particle-stage {
-      top: var(--m-stack-top-0, 116px);
-      z-index: 1;
-      margin-top: 0;
-      overflow: hidden !important;
-      border-radius: 24px !important;
-    }
-
     html.js-motion body main .why-cat-stack .why-intro-card {
-      top: var(--m-stack-top-1, 132px);
+      top: var(--m-stack-top-0, 116px);
       z-index: 2;
-      margin-top: 20px;
+      margin-top: 0;
     }
 
     html.js-motion body main .why-cat-stack .why-list-card {
       top: var(--m-stack-top-2, 148px);
-      z-index: 3;
+      z-index: 4;
       margin-top: 20px;
     }
 
     html.js-motion body main .why-cat-stack .video-stack-panel {
-      top: var(--m-stack-top-3, 164px);
-      z-index: 4;
+      top: var(--m-stack-top-1, 132px);
+      z-index: 3;
       margin-top: 20px;
     }
 

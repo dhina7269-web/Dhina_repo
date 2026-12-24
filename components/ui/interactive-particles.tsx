@@ -684,15 +684,11 @@ function pickOriginalPaletteColor(
 }
 
 /**
- * Samples volumetric 3D particles forming ONLY the intertwined "OP" logo emblem
- * in place of the flask, matching the EXACT particle count, world scale,
- * colors, and crisp silhouette of the Welcome state's OP emblem.
+ * Where the particles rest beside Why OPRL, before "Welcome to OPRL" forms:
+ * spread over the section as faint dust. The ones that later draw the OP logo
+ * start at size 0 and grow as they gather, so no logo shows until then.
  */
-function buildRightOpGeometryData(
-  count: number,
-  stacked: boolean,
-  logoImg: HTMLImageElement | null,
-): LabDataset {
+function buildRestingDustData(count: number): LabDataset {
   const rand = createRng(782914);
   const labPos = new Float32Array(count * 3);
   const labColor = new Float32Array(count * 3);
@@ -700,51 +696,17 @@ function buildRightOpGeometryData(
   const seeds = new Float32Array(count);
   const ambientWeight = new Float32Array(count);
 
-  const w = stacked ? 920 : 1440;
-  const h = stacked ? 760 : 680;
-  const opPixels = sampleCroppedOpPixels(
-    w,
-    h,
-    stacked ? 520 : 660,
-    w * 0.5,
-    h * 0.5,
-    logoImg,
-  );
-  const total = opPixels.length / 3;
   const ambientBudget = Math.round(count * 0.12);
   const coreCount = count - ambientBudget;
-  const logoBudget = total > 0 ? Math.round(coreCount * 0.34) : 0;
+  // Same share as the OP logo in buildWelcomeTargetData.
+  const logoBudget = Math.round(coreCount * 0.34);
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
     const s = rand();
     seeds[i] = s;
 
-    if (i < logoBudget && total > 0) {
-      // Exact 1:1 particle count, normalized scale, size & color with Welcome's OP emblem
-      ambientWeight[i] = 0.0;
-      const stride = total / Math.max(1, logoBudget);
-      const pIdx = Math.floor((i * stride + rand() * Math.max(1, stride * 0.78)) % total);
-      const px = opPixels[pIdx * 3] + (rand() - 0.5) * 0.4;
-      const py = opPixels[pIdx * 3 + 1] + (rand() - 0.5) * 0.4;
-      const alpha = opPixels[pIdx * 3 + 2] / 255;
-
-      const nx = (px / w) * 2 - 1;
-      const ny = 1 - (py / h) * 2;
-      const nz = (rand() - 0.5) * 0.12 + alpha * 0.08;
-
-      labPos[i3] = nx;
-      labPos[i3 + 1] = ny;
-      labPos[i3 + 2] = nz;
-
-      const shade = clamp(0.32 + alpha * 0.44 + (ny + 0.44) * 0.16 + (rand() - 0.5) * 0.22, 0, 1);
-      const copperBias = nx > 0.02 ? 0.20 : 0.10;
-      const col = pickOriginalPaletteColor(nx, ny, shade, copperBias, rand);
-      labColor[i3] = col[0];
-      labColor[i3 + 1] = col[1];
-      labColor[i3 + 2] = col[2];
-      labSize[i] = (stacked ? 1.44 : 1.54) * (0.84 + rand() * 0.30);
-    } else if (i < coreCount) {
+    if (i < coreCount) {
       // Stage-1 gentle floating background dust across full WHY OPRL (condenses into "Welcome to OPRL" on scroll)
       ambientWeight[i] = 0.5;
       labPos[i3] = (rand() - 0.5) * 2.08;
@@ -754,7 +716,7 @@ function buildRightOpGeometryData(
       labColor[i3] = col[0];
       labColor[i3 + 1] = col[1];
       labColor[i3 + 2] = col[2];
-      labSize[i] = 1.02 * (0.65 + rand() * 0.55);
+      labSize[i] = i < logoBudget ? 0 : 1.02 * (0.65 + rand() * 0.55);
     } else {
       // Permanent ambient floating particles across full section
       ambientWeight[i] = 1.0;
@@ -1105,365 +1067,6 @@ export function InteractiveParticles({
     };
   }, []);
 
-  // ── Mode A-Mobile (<= 640px): Falling orange/cyan DNA-gel lanes into OP logo + "Welcome to OPRL" ──
-  useEffect(() => {
-    if (!isMorphMode || !isMobileView) return;
-    const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return;
-
-    let disposed = false;
-    let rafId = 0;
-    let isInViewport = true;
-    let ease = 0.36;
-    let smoothS = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 0, 0, 1);
-
-    interface MobileBar {
-      tx: number;
-      ty: number;
-      y0: number;
-      dl: number;
-      c: string;
-      phase: number;
-      spd: number;
-      /** Shard radius (px): smaller on the finer grid of the words. */
-      r: number;
-    }
-
-    let bars: MobileBar[] = [];
-    let g = 4;
-    let W = 360;
-    let H = 580;
-    let loadedImg: HTMLImageElement | null = null;
-
-    const buildMobileBars = () => {
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const cs = window.getComputedStyle(container);
-      const extendTop = Math.max(0, parseFloat(cs.getPropertyValue("--particle-extend-top")) || 0);
-      const baseH = container.clientHeight || 300;
-      W = container.clientWidth || 360;
-      H = baseH + extendTop;
-
-      if (extendTop > 0) {
-        canvas.style.position = "absolute";
-        canvas.style.top = `${-extendTop}px`;
-        canvas.style.left = "0px";
-        canvas.style.height = `${H}px`;
-      } else {
-        canvas.style.position = "";
-        canvas.style.top = "";
-        canvas.style.left = "";
-        canvas.style.height = "";
-      }
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // Build binary mask canvas combining ONLY cropped OP logo + "Welcome to OPRL" below it
-      const mask = document.createElement("canvas");
-      mask.width = W;
-      mask.height = H;
-      const mctx = mask.getContext("2d")!;
-      mctx.clearRect(0, 0, W, H);
-
-      // 1. Cropped OP mark (upper section inside the 300px card; 120x38 source has horizontal margin so draw wide)
-      const logoW = Math.min(W * 0.72, 268);
-      if (loadedImg) {
-        const srcW = loadedImg.naturalWidth || 120;
-        const srcH = Math.round((loadedImg.naturalHeight || 72) * (38 / 72));
-        const logoH = logoW * (srcH / srcW);
-        const tmp = document.createElement("canvas");
-        tmp.width = W;
-        tmp.height = H;
-        const tctx = tmp.getContext("2d")!;
-        tctx.imageSmoothingEnabled = true;
-        tctx.imageSmoothingQuality = "high";
-        tctx.drawImage(
-          loadedImg,
-          0,
-          2,
-          srcW,
-          srcH,
-          (W - logoW) * 0.5,
-          extendTop + baseH * 0.24 - logoH * 0.5,
-          logoW,
-          logoH,
-        );
-        const id = tctx.getImageData(0, 0, W, H);
-        const md = mctx.getImageData(0, 0, W, H);
-        for (let i = 0; i < id.data.length; i += 4) {
-          const a = id.data[i + 3];
-          if (a < 30) continue;
-          const lum = 0.2126 * id.data[i] + 0.7152 * id.data[i + 1] + 0.0722 * id.data[i + 2];
-          const darkness = clamp((232 - lum) / 160, 0, 1);
-          const alphaOut = Math.round((a / 255) * darkness * 255);
-          if (alphaOut > 105) {
-            md.data[i] = 255;
-            md.data[i + 1] = 255;
-            md.data[i + 2] = 255;
-            md.data[i + 3] = 255;
-          }
-        }
-        mctx.putImageData(md, 0, 0);
-      }
-
-      // 2. "Welcome to OPRL" directly beneath the OP logo (no separate standalone logo step)
-      // Same lettering as wider screens (the film's "Curious" style).
-      const subFs = clamp(Math.round(W * 0.096), 30, 38);
-      const brandFs = clamp(Math.round(W * 0.14), 42, 56);
-      mctx.textAlign = "center";
-      mctx.textBaseline = "middle";
-      mctx.fillStyle = "#ffffff";
-      mctx.font = WELCOME_FONT(subFs);
-      mctx.fillText("Welcome to", W * 0.5, extendTop + baseH * 0.56);
-      mctx.font = WELCOME_FONT(brandFs);
-      mctx.fillText("OPRL", W * 0.5, extendTop + baseH * 0.78);
-      const textTop = extendTop + baseH * 0.44;
-
-      const data = mctx.getImageData(0, 0, W, H).data;
-      // The logo is sampled on a coarse grid (cell) and the thin lettering on
-      // a fine one (textCell), so the words stay readable with few particles.
-      const textCell = 3;
-      const sampleGrid = (cell: number) => {
-        const rng = createRng(20120419);
-        const out: MobileBar[] = [];
-        for (let yy = extendTop; yy < H;) {
-          const inText = yy >= textTop;
-          const step = inText ? textCell : cell;
-          for (let xx = 0; xx < W; xx += step) {
-            if (data[(yy * W + xx) * 4 + 3] > 128) {
-              out.push({
-                tx: xx,
-                ty: yy,
-                y0: extendTop - rng() * (extendTop + baseH * 0.9) - 20,
-                dl: rng() * 0.55 + (xx / Math.max(1, W)) * 0.15,
-                // Logo keeps its orange/cyan; the words are silver-white.
-                c:
-                  yy >= textTop
-                    ? rng() > 0.45
-                      ? "#eef3f9"
-                      : "#aebccd"
-                    : rng() > 0.4
-                      ? "#F28C28"
-                      : "#5fe0ff",
-                phase: rng() * Math.PI * 2,
-                spd: 1.9 + rng() * 2.9,
-                r: inText ? textCell * 0.6 : cell * 0.62,
-              });
-            }
-          }
-          yy += step;
-        }
-        return out;
-      };
-
-      // Fewer, clearer particles on phones (was up to 3800): less crowding
-      // around the logo and "Welcome", and less drawing per frame.
-      g = Math.max(4, Math.round(brandFs / 13));
-      do {
-        bars = sampleGrid(g);
-        g++;
-      } while (bars.length > 1900 && g < 24);
-      g--;
-    };
-
-    const drawMobileFrame = () => {
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const targetS = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 1, 0, 1);
-      smoothS += (targetS - smoothS) * (reducedMotion ? 1 : ease);
-      if (Math.abs(targetS - smoothS) < 0.004) smoothS = targetS;
-
-      ctx.clearRect(0, 0, W, H);
-      if (smoothS <= 0.004) return;
-
-      const visFade = clamp(smoothS / 0.08, 0, 1);
-      const tSec = reducedMotion ? 0 : performance.now() * 0.001;
-      const bandW = g * 0.8;
-      const bandH = g * 0.46;
-
-      // Batched drawing (one path per colour and opacity step, instead of a
-      // separate fill per particle): far fewer canvas calls on phones.
-      const ALPHA_STEPS = 6;
-      const shadows = new Path2D();
-      const shards = new Map<string, Path2D>();
-      const faces = new Map<number, Path2D>();
-      const tails = new Map<string, Path2D>();
-      const pathFor = <K,>(m: Map<K, Path2D>, key: K) => {
-        let p = m.get(key);
-        if (!p) {
-          p = new Path2D();
-          m.set(key, p);
-        }
-        return p;
-      };
-      const glints: Array<[number, number, number]> = [];
-
-      for (const p of bars) {
-        const l = clamp((smoothS - p.dl) / Math.max(0.01, 1 - p.dl), 0, 1);
-        const e = 1 - Math.pow(1 - l, 3);
-        const warpSin = Math.sin(l * Math.PI);
-        const y = p.y0 + (p.ty - p.y0) * e;
-        if (y < -8) continue; // still waiting above the canvas
-        const x = p.tx + Math.cos(p.phase) * p.r * 2.2 * warpSin;
-        const step = Math.round((0.3 + 0.7 * l) * ALPHA_STEPS);
-
-        // Tumbling tetrahedron shard with a brief warp spin while in flight
-        const rot = p.phase + tSec * (p.spd * 0.18) * (p.phase > Math.PI ? 1 : -1) + warpSin * 2.6;
-        const r0 = p.r;
-        // The other two corners are the first one turned by 120deg and
-        // 240deg: rotate (cos, sin) instead of four more trig calls.
-        const cr = Math.cos(rot) * r0, sr = Math.sin(rot) * r0;
-        const ax = x + cr, ay = y + sr;
-        const bx = x + cr * COS_120 - sr * SIN_120, by = y + sr * COS_120 + cr * SIN_120;
-        const cx2 = x + cr * COS_240 - sr * SIN_240, cy2 = y + sr * COS_240 + cr * SIN_240;
-        shadows.moveTo(ax + 1.8, ay + 2.2);
-        shadows.lineTo(bx + 1.8, by + 2.2);
-        shadows.lineTo(cx2 + 1.8, cy2 + 2.2);
-        shadows.closePath();
-        const sp = pathFor(shards, `${p.c}|${step}`);
-        sp.moveTo(ax, ay);
-        sp.lineTo(bx, by);
-        sp.lineTo(cx2, cy2);
-        sp.closePath();
-        if (l > 0.15) {
-          const fp = pathFor(faces, step);
-          fp.moveTo(x, y);
-          fp.lineTo(ax, ay);
-          fp.lineTo(bx, by);
-          fp.closePath();
-        }
-
-        // Travelling falling tail
-        if (l > 0 && l < 1) {
-          pathFor(tails, p.c).rect(x - g * 0.1, y - g * 4, g * 0.2, g * 4);
-        }
-
-        // Crystal glitter sparkle bursts
-        if (!reducedMotion && l > 0.25) {
-          const gWave = Math.sin(tSec * p.spd + p.phase) * Math.cos(tSec * (p.spd * 0.61) + p.phase * 1.7);
-          if (gWave > 0.78) glints.push([x, y, Math.pow((gWave - 0.78) / 0.22, 1.7)]);
-        }
-      }
-
-      ctx.fillStyle = "rgba(2, 10, 24, 0.52)";
-      ctx.globalAlpha = visFade;
-      ctx.fill(shadows);
-
-      shards.forEach((path, key) => {
-        const [c, step] = key.split("|");
-        ctx.fillStyle = c;
-        ctx.globalAlpha = (Number(step) / ALPHA_STEPS) * visFade;
-        ctx.fill(path);
-      });
-      ctx.fillStyle = "#ffffff";
-      faces.forEach((path, step) => {
-        ctx.globalAlpha = (step / ALPHA_STEPS) * visFade * 0.3;
-        ctx.fill(path);
-      });
-      ctx.globalAlpha = 0.16 * visFade;
-      tails.forEach((path, c) => {
-        ctx.fillStyle = c;
-        ctx.fill(path);
-      });
-      ctx.fillStyle = "#ffffff";
-      for (const [x, y, glint] of glints) {
-        ctx.globalAlpha = clamp(0.88 * glint * visFade, 0, 1);
-        ctx.fillRect(x - bandW * 0.55, y - bandH * 0.55, bandW * 1.1, bandH * 1.1);
-        const flare = g * (0.9 + 0.9 * glint);
-        ctx.globalAlpha = clamp(0.75 * glint * visFade, 0, 1);
-        ctx.fillRect(x - flare, y - 0.6, flare * 2, 1.2);
-        ctx.fillRect(x - 0.6, y - flare, 1.2, flare * 2);
-      }
-      ctx.globalAlpha = 1;
-    };
-
-    // Once the letters have formed only the slow tumble and glints move, so
-    // about 20 drawings a second are enough then (less work while the page
-    // scrolls). In flight it is capped near 40, whatever the screen's refresh
-    // rate: 90-120 Hz phones would otherwise draw two or three times as much.
-    let lastDraw = 0;
-    const tick = (now: number) => {
-      rafId = 0;
-      if (disposed || !isInViewport || document.hidden) return;
-      const target = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 1, 0, 1);
-      if (now - lastDraw >= (target === smoothS ? 48 : 23)) {
-        // Same easing speed at any drawing rate (0.36 per 1/60 s).
-        ease = 1 - Math.pow(0.64, Math.min(100, now - lastDraw) / 16.7);
-        lastDraw = now;
-        drawMobileFrame();
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const startOrStop = () => {
-      if (reducedMotion) {
-        drawMobileFrame();
-        return;
-      }
-      if (!disposed && isInViewport && !document.hidden) {
-        if (!rafId) rafId = requestAnimationFrame(tick);
-      } else if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    };
-
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      if (disposed) return;
-      loadedImg = img;
-      buildMobileBars();
-      drawMobileFrame();
-    };
-    img.src = "/images/oprl-logo.png";
-
-    buildMobileBars();
-    drawMobileFrame();
-    if (document.fonts?.load) {
-      void document.fonts
-        .load(WELCOME_FONT(40))
-        .then(() => {
-          if (disposed) return;
-          buildMobileBars();
-          drawMobileFrame();
-        })
-        .catch(() => { });
-    }
-
-    const ro = new ResizeObserver(() => {
-      buildMobileBars();
-      drawMobileFrame();
-    });
-    ro.observe(container);
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        isInViewport = entry.isIntersecting;
-        startOrStop();
-      },
-      { rootMargin: "280px" },
-    );
-    io.observe(container);
-    const onVis = () => startOrStop();
-    document.addEventListener("visibilitychange", onVis);
-    startOrStop();
-
-    return () => {
-      disposed = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      io.disconnect();
-      document.removeEventListener("visibilitychange", onVis);
-      ro.disconnect();
-    };
-  }, [isMorphMode, isMobileView, reducedMotion, progressRef]);
-
   // ── Mode A-Desktop (> 640px): Scroll-Driven WebGL OP Emblem -> "Welcome to OPRL" ──
   useEffect(() => {
     if (!isMorphMode || isMobileView) return;
@@ -1611,20 +1214,18 @@ export function InteractiveParticles({
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, view.width, view.height);
 
-        const lab = buildRightOpGeometryData(Math.min(particleCount, 7000), false, null);
-        const labScalePx = Math.min(view.width * 0.34, view.height * 0.44);
-        const cx = view.width < 900 ? view.width * 0.5 : view.width * 0.72;
-        const cy = view.height * 0.46;
+        const lab = buildRestingDustData(Math.min(particleCount, 7000));
         const count = lab.labSize.length;
 
         for (let i = 0; i < count; i++) {
-          const x = cx + lab.labPos[i * 3] * labScalePx;
-          const y = cy - lab.labPos[i * 3 + 1] * labScalePx;
+          if (!lab.labSize[i]) continue;
+          const x = view.width * (0.5 + lab.labPos[i * 3] * 0.5);
+          const y = view.height * (0.5 - lab.labPos[i * 3 + 1] * 0.5);
           const r = Math.round(lab.labColor[i * 3] * 255);
           const g = Math.round(lab.labColor[i * 3 + 1] * 255);
           const b = Math.round(lab.labColor[i * 3 + 2] * 255);
           const rad = Math.max(0.75, lab.labSize[i] * 0.62);
-          ctx.fillStyle = `rgba(${r},${g},${b},0.85)`;
+          ctx.fillStyle = `rgba(${r},${g},${b},0.45)`;
           ctx.beginPath();
           ctx.arc(x, y, rad, 0, Math.PI * 2);
           ctx.fill();
@@ -1703,7 +1304,7 @@ export function InteractiveParticles({
     const activeCount = Math.round(particleCount * clamp(focusWidth() / 1280, 0.5, 1));
     let stackedMode = isNarrow();
     let loadedLogoImg: HTMLImageElement | null = preloadedLogo;
-    let labData = buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg);
+    let labData = buildRestingDustData(activeCount);
     let textData = buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg);
 
     const geometry = new THREE.InstancedBufferGeometry();
@@ -1802,7 +1403,7 @@ export function InteractiveParticles({
       metaAttr.needsUpdate = true;
     };
 
-    const applyRightOpDataset = (nextLab: LabDataset) => {
+    const applyRestingDataset = (nextLab: LabDataset) => {
       labData = nextLab;
       labPosAttr.set(labData.labPos);
       labPosAttr.needsUpdate = true;
@@ -1821,7 +1422,7 @@ export function InteractiveParticles({
       void logoReady.then(() => {
         if (disposed || !preloadedLogo) return;
         loadedLogoImg = preloadedLogo;
-        applyRightOpDataset(buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg));
+        applyRestingDataset(buildRestingDustData(activeCount));
         applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
         updateStageMetrics();
       });
@@ -1877,7 +1478,7 @@ export function InteractiveParticles({
       const wantStacked = isNarrow();
       if (wantStacked !== stackedMode) {
         stackedMode = wantStacked;
-        applyRightOpDataset(buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg));
+        applyRestingDataset(buildRestingDustData(activeCount));
         applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
       }
 
@@ -2372,6 +1973,9 @@ export function InteractiveParticles({
     }
   }, [isMorphMode, effectiveSrc, color, size, randomness, depth, touchRadius, threshold, maxDimension]);
 
+  // Phones have no "Welcome to OPRL" section.
+  if (isMorphMode && isMobileView) return null;
+
   return (
     <div
       ref={containerRef}
@@ -2384,7 +1988,6 @@ export function InteractiveParticles({
     >
       {isMorphMode && <div className="m-stack-dim" aria-hidden="true" />}
       <canvas
-        key={isMorphMode && isMobileView ? "mobile-lanes" : "webgl"}
         ref={canvasRef}
         className={cn("block h-full w-full", isMorphMode && "why-particle-canvas")}
       />

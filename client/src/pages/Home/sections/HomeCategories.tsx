@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown, FlaskConical } from "lucide-react";
 import { Link } from "wouter";
 import { Words } from "@/components/Words";
 import { cats, imgSrc, catPath } from "@/lib/catalog";
+import { useDealCards } from "@/lib/motion/useDealCards";
 import { useTilt } from "@/lib/motion/useTilt";
 import { useTilePhotoCycle } from "@/lib/motion/useTilePhotoCycle";
 import { categoryPhoto, homeCategoryNames } from "@/pages/Home/homeData";
@@ -12,6 +13,7 @@ export function HomeCategories() {
   const [showAll, setShowAll] = useState(false);
   const mosaicRef = useRef<HTMLDivElement>(null);
   useTilt(mosaicRef, true);
+  useDealCards(mosaicRef);
   const photosLive = useTilePhotoCycle(mosaicRef);
   return (
     <section className="section open-section open-band home-categories-section">
@@ -60,7 +62,12 @@ export function HomeCategories() {
                 ].slice(0, 2)
               : [];
             return (
-              <Link className="mosaic-tile" href={catPath(c.name)} key={c.name}>
+              <Link
+                className="mosaic-tile"
+                href={catPath(c.name)}
+                key={c.name}
+                style={{ "--deck-i": idx } as React.CSSProperties}
+              >
                 <span className="mosaic-copy">
                   <i className="mosaic-index" aria-hidden="true">
                     {String(idx + 1).padStart(2, "0")}

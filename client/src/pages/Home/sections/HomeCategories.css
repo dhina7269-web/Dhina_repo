@@ -125,3 +125,34 @@ html body main .home-categories-section .home-cat-actions {
     margin-top: 0 !important;
   }
 }
+
+/* Wider than phones: the cards are dealt out from a pile by useDealCards.ts,
+   the first card on top. */
+@media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+  html body main .home-categories-section .category-mosaic {
+    position: relative;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n) {
+    z-index: calc(8 - var(--deck-i, 0));
+  }
+}
+
+/* Phones: the whole section is the last card of the Why OPRL deck. It slides
+   up over the pinned cards (.why-video-runway in HomePage.css is the room for
+   it); the category cards inside are an ordinary grid. */
+@media (max-width: 640px) {
+  html.js-motion body main .why-cat-stack + .home-categories-section.home-categories-section {
+    min-height: 0;
+    padding: 44px 0 48px !important;
+    border-top: 0 !important;
+    border-radius: 28px 28px 0 0 !important;
+    box-shadow: 0 -18px 40px -18px rgba(4, 24, 48, .5) !important;
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html.js-motion body main .why-cat-stack + .home-categories-section.home-categories-section {
+    margin-top: -400px !important;
+  }
+}

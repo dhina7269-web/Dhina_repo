@@ -4505,41 +4505,6 @@ html body main .why-section .why-panel.is-why-morphed :is(.why-top, .why-list) {
   letter-spacing: 0.04em;
 }
 
-.why-trust-pill {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  color: #0a2a47;
-  background: rgba(255, 255, 255, .90);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, .96);
-  border-radius: 999px;
-  box-shadow: 0 8px 20px -10px rgba(10, 42, 71, .32);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: .01em;
-}
-
-.why-trust-pill svg {
-  flex: 0 0 auto;
-  color: var(--quote, #d96b27);
-}
-
-@media (max-width: 640px) {
-  .why-trust-pill {
-    top: 10px;
-    right: 10px;
-    padding: 4px 10px;
-    font-size: 10.5px;
-  }
-}
-
 html body .why-panel .why-list>div:not(.hero-image):nth-child(n) {
   background: rgba(255, 255, 255, .74) !important;
   color: var(--text) !important;
@@ -5443,34 +5408,8 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
     font-weight: 700;
   }
 
-  html.js-motion body main .why-cat-stack .why-particle-stage {
-    order: 1;
-    --particle-extend-top: 0;
-    position: sticky !important;
-    right: auto !important;
-    bottom: auto !important;
-    left: auto !important;
-    top: var(--m-stack-top-0, 116px) !important;
-    z-index: 1 !important;
-    margin-top: 0;
-    padding: 0;
-    background: linear-gradient(155deg, #071f35 0%, #0b2d4d 100%) !important;
-    border: 1px solid rgba(158, 201, 240, .28) !important;
-    border-radius: 24px !important;
-    overflow: hidden !important;
-    box-shadow: 0 20px 46px -18px rgba(4, 24, 48, .52), 0 0 36px -16px rgba(95, 224, 255, .18);
-  }
-
-  html.js-motion body main .why-cat-stack .why-particle-stage .why-particle-canvas {
-    position: relative;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-  }
-
   html.js-motion body main .why-cat-stack .why-list-card {
-    order: 3;
+    order: 4;
     padding: 14px 18px;
     display: flex;
     align-items: stretch;
@@ -5523,7 +5462,7 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
   }
 
   html.js-motion body main .why-cat-stack .video-stack-panel {
-    order: 4;
+    order: 3;
     display: flex !important;
     flex-direction: column;
     padding: 0;
@@ -5836,7 +5775,7 @@ html body main .home-film-section .video-stack-panel {
   }
 }
 
-/* Phones: the film is the 4th card of the Why OPRL deck (.video-stack-panel
+/* Phones: the film is the 2nd card of the Why OPRL deck (.video-stack-panel
    rules above make it a sticky card). Wider screens show it in the Welcome
    split instead, so the card is hidden there. */
 html body main .why-cat-stack>.stack-card-film-m {
@@ -5944,6 +5883,19 @@ html body main .why-cat-stack>.stack-card-film-m {
     z-index: 1;
   }
 
+  /* The photo card fills the whole row. */
+  html body main .why-section .why-panel .why-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html body main .why-section .why-panel .why-top .panel-head {
+    min-height: clamp(300px, 21vw, 340px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
   .why-lab-bg {
     position: absolute;
     inset: 0;
@@ -5959,8 +5911,7 @@ html body main .why-cat-stack>.stack-card-film-m {
     width: 100%;
     height: 128%;
     object-fit: cover;
-    object-position: center 54%;
-    filter: saturate(1.06) brightness(0.86);
+    object-position: center;
     transform-origin: center;
   }
 
@@ -5969,8 +5920,36 @@ html body main .why-cat-stack>.stack-card-film-m {
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(125deg, rgba(6, 26, 48, .80) 0%, rgba(8, 34, 62, .64) 54%, rgba(10, 44, 79, .46) 100%),
-      linear-gradient(180deg, rgba(5, 19, 36, .18) 0%, rgba(5, 19, 36, .52) 100%);
+      linear-gradient(90deg, #08294a 0%, rgba(8, 41, 74, .97) 40%, rgba(8, 41, 74, .86) 52%, rgba(8, 41, 74, .4) 64%, rgba(8, 41, 74, 0) 76%);
+  }
+}
+
+/* Wide card: large text on the solid dark side, the photo clear on the right. */
+@media (min-width: 901px) {
+  html body main .why-section .why-panel .why-top .panel-head {
+    padding: 36px 44% 36px clamp(36px, 3.6vw, 56px);
+  }
+
+  html body main .why-section .why-panel .why-top .panel-head > h2,
+  html body main .why-section .why-panel .why-top .panel-head > h2 .word {
+    font-size: clamp(38px, 4vw, 56px) !important;
+    line-height: 1.1;
+  }
+
+  html body main .why-section .why-panel .why-top .panel-head > p {
+    max-width: none;
+    margin: 16px 0 18px;
+    text-wrap: pretty;
+    color: #fff !important;
+    font-size: clamp(17px, 1.35vw, 19px) !important;
+  }
+}
+
+/* Tablet: keep the paragraph on the dark side too. */
+@media (min-width: 641px) and (max-width: 900px) {
+  html body main .why-section .why-panel .why-top .panel-head > p {
+    max-width: 58%;
+    color: #fff !important;
   }
 }
 
@@ -6080,72 +6059,22 @@ html.js-motion body main .steps-pin-frame > .featured-open .section-head {
   .steps-core small { font-size: 11px; }
 }
 
-/* DNA picture (transparent) behind Why OPRL and "Welcome to OPRL". It stays
-   still, soft enough to read over, with its middle loop around the OP logo:
-   --dna-x/-y are the logo's centre (from the page's middle / as a share of the
-   panel's height), .535 / .9 of the width the loop's centre in the picture.
-   The box starts below the hero's info cards and fades in from there, so the
-   DNA never shows through the hero; it runs --dna-below past the panel. */
-.why-dna { display: none; }
-@media (min-width: 641px) {
-  html body main .why-section .why-panel > .why-dna {
-    --dna-w: clamp(560px, 54vw, 940px);
-    --dna-x: min(285px, 18.6vw);
-    --dna-y: .37;
-    --dna-above: 20px;
-    --dna-below: 640px;
-    display: block;
-    position: absolute;
-    top: calc(var(--dna-above) * -1);
-    bottom: calc(var(--dna-below) * -1);
-    left: 50%;
-    z-index: 0;
-    width: 100vw;
-    margin-left: -50vw;
-    overflow: clip;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 150px);
-    mask-image: linear-gradient(180deg, transparent 0, #000 150px);
-  }
-  .why-dna > img {
-    position: absolute;
-    left: calc(50% + var(--dna-x) - var(--dna-w) * .535);
-    top: calc(var(--dna-above) + (100% - var(--dna-above) - var(--dna-below)) * var(--dna-y) - var(--dna-w) * .9);
-    width: var(--dna-w);
-    max-width: none;
-    height: auto;
-    opacity: .4;
-  }
-}
-/* Stacked layout: the logo is centred under the text card. */
-@media (min-width: 641px) and (max-width: 900px) {
-  html body main .why-section .why-panel > .why-dna { --dna-x: 0px; --dna-y: .53; }
-}
-/* Phones: the section is a white card, so the DNA sits in its right side,
-   faint enough to read over. */
+/* Phones: no "Welcome to OPRL"; the deck starts with Why OPRL. */
 @media (max-width: 640px) {
-  html.js-motion body main .why-cat-stack .why-intro-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-    background: url("/images/why-dna-small.webp") right -62px center / auto 135% no-repeat;
-    opacity: .34;
-    /* Fainter where the paragraph runs over it. */
-    -webkit-mask-image: linear-gradient(180deg, #000 34%, rgba(0, 0, 0, .4) 48%, rgba(0, 0, 0, .4) 74%, #000 88%);
-    mask-image: linear-gradient(180deg, #000 34%, rgba(0, 0, 0, .4) 48%, rgba(0, 0, 0, .4) 74%, #000 88%);
-    pointer-events: none;
+  html body main .why-section .why-panel > :is(.why-particle-stage, .why-particle-note) {
+    display: none !important;
   }
-  html.js-motion body main .why-cat-stack .why-intro-card > .panel-head { position: relative; z-index: 1; }
-  /* Welcome card: the same DNA behind the particle logo. */
-  html.js-motion body main .why-cat-stack .why-particle-stage::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    background: url("/images/why-dna-small.webp") center 46% / 118% auto no-repeat;
-    opacity: .5;
-    pointer-events: none;
+
+  /* Room at the end of the deck for Browse by category to slide over it while
+     its cards stay pinned (HomeCategories.css pulls the section up into it). */
+  html.js-motion body main .why-cat-stack > .why-video-runway {
+    order: 6;
+    height: 420px;
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  html.js-motion body main .why-cat-stack > .why-video-runway {
+    height: 24px;
   }
 }
