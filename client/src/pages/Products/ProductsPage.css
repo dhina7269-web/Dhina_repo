@@ -343,7 +343,7 @@ body:has(.header.is-hidden) .catalog-layout {
   right: -8px;
   bottom: 0;
   left: -8px;
-  background: linear-gradient(180deg, rgba(171, 217, 245, .92) 0%, rgba(171, 217, 245, .7) 75%, rgba(171, 217, 245, 0) 100%);
+  background: linear-gradient(180deg, rgba(192, 211, 230, .92) 0%, rgba(192, 211, 230, .7) 75%, rgba(192, 211, 230, 0) 100%);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
@@ -1090,12 +1090,10 @@ html body main .catalog-layout .filters.filters:nth-child(n) {
   .featured-cat-copy small { font-size: 11.5px; }
 }
 
-/* ---------- Capsule and DNA picture behind the product list ----------
-   A light layer fixed to the screen behind everything below the hero (the
-   hero and footer are solid and cover it): a wide version with the capsule
-   on the right, and a tall cut of it on phones and upright tablets. Text
-   that sits straight on it is dark. The pinned strips use the picture's own
-   pale blue (--cat-bg) and fade out softly at their lower edge. */
+/* ---------- Plain background behind the product list ----------
+   The site's own plain pale blue, no picture. Text that sits straight on it
+   is dark. The pinned strips use the same colour (--cat-bg) and fade out
+   softly at their lower edge. */
 main:has(.catalog-layout) > .page-intro .eyebrow { color: #0f4c81; }
 main:has(.catalog-layout) > .page-intro .eyebrow span { background: #d96b27; }
 main:has(.catalog-layout) > .page-intro :is(h1, h1 .word) { color: #0b2138; }
@@ -1119,43 +1117,14 @@ main:has(.catalog-layout) .all-categories h2,
 main:has(.catalog-layout) .all-categories .section-head :is(h2, p) { color: #0b2138; }
 
 main:has(.catalog-layout) {
-  isolation: isolate; /* the picture layer sits above the page background */
-  --cat-bg: #abd9f5;
-  --cat-paint: url("/images/products-dna-capsule-wide.webp") 16% center / cover no-repeat, var(--cat-bg);
+  --cat-bg: #c0d3e6; /* same as the page background */
 }
-@media (max-aspect-ratio: 1/1) {
-  main:has(.catalog-layout) {
-    --cat-paint: url("/images/products-dna-capsule-tall.webp") center / cover no-repeat, var(--cat-bg);
-  }
-}
-main:has(.catalog-layout)::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--cat-paint);
-}
-.catalog-toolbar::before,
-.catalog-layout > .featured-cats-grid::before {
+.catalog-toolbar::before {
   box-shadow: 0 18px 22px -6px var(--cat-bg);
 }
 html body main:has(.catalog-layout) .catalog-layout .product-card {
-  background: rgba(255, 255, 255, .94) !important; /* the picture never sits behind card text */
+  background: rgba(255, 255, 255, .94) !important;
 }
 @media (max-width: 640px) {
   .catalog-search::before { box-shadow: 0 18px 22px -6px var(--cat-bg); }
-}
-/* Mouse screens: the strips behind the pinned rows show the very same
-   picture, fixed to the screen like the layer behind, so they line up with
-   it exactly. They still cover the cards scrolling under, but no longer
-   hide the capsule. (Touch browsers such as iPad Safari ignore fixed
-   backgrounds, so they keep the plain colour.) */
-@media (hover: hover) and (pointer: fine) {
-  main:has(.catalog-layout) .catalog-toolbar::before,
-  main:has(.catalog-layout) .catalog-layout > .featured-cats-grid::before {
-    background: var(--cat-paint);
-    background-attachment: fixed;
-    box-shadow: none;
-  }
 }
