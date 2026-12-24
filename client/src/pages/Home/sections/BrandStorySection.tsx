@@ -77,8 +77,8 @@ function offsetIn(el: HTMLElement, root: HTMLElement) {
  * Desktop / tablet (pinned): as you scroll, the side circles, captions and
  * heading move away and the centre film circle zooms to the middle of the
  * screen while opening into a 16:9 rectangle, then the pin releases.
- * Phone: no pin; the circles stack and the film circle opens into a
- * full-width 16:9 rectangle as it reaches the middle of the screen.
+ * Phone: no pin and no film (it is a card of the Why OPRL deck there); three
+ * compact cards, photo beside caption, with a still photo in the film's place.
  */
 export function BrandStorySection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -143,7 +143,8 @@ export function BrandStorySection() {
     const videos = [film, bg].filter((v): v is HTMLVideoElement => !!v);
     const setPlaying = (play: boolean) => {
       videos.forEach(v => {
-        if (play && !document.hidden && !reduced) {
+        // The film is hidden on phones, so it must not play there.
+        if (play && !document.hidden && !reduced && v.offsetParent) {
           if (v.preload !== "auto") v.preload = "auto";
           v.play().catch(() => {});
         } else if (!v.paused) {
@@ -170,15 +171,6 @@ export function BrandStorySection() {
     const PARALLAX = ".bs-eyebrow, .bs-section-heading, .bs-lead, .bs-orbs, .bs-orb-cap h3, .bs-orb-cap p";
     const parallax = Array.from(section.querySelectorAll<HTMLElement>(PARALLAX));
     const captions = Array.from(section.querySelectorAll<HTMLElement>(".bs-orb-cap"));
-
-    // The film's resting circle. Its slot keeps this size in the layout, so
-    // the film can grow without pushing the captions around. Real width and
-    // height are animated (not scale) so corners and picture stay undistorted.
-    const circle = {
-      width: () => slot.offsetWidth,
-      height: () => slot.offsetHeight,
-      borderRadius: () => `${slot.offsetWidth / 2}px`,
-    };
 
     // Desktop & tablet: pinned zoom of the centre film circle.
     mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
@@ -215,20 +207,49 @@ export function BrandStorySection() {
         { trigger: section, start: "top bottom", end: "top top", scrub: 0.6 }
       );
 
-      // Where the film ends up: a 16:9 rectangle centred on screen.
-      const zoomTo = () => {
-        const pos = offsetIn(slot, section);
-        const width = Math.min(
-          section.clientWidth * 0.86,
-          section.clientHeight * 0.8 * FILM_RATIO
-        );
-        return {
-          width,
-          height: width / FILM_RATIO,
-          x: section.clientWidth / 2 - (pos.x + slot.offsetWidth / 2),
-          y: section.clientHeight / 2 - (pos.y + slot.offsetHeight / 2),
-        };
+      // The film is laid out once at its final size (a 16:9 rectangle centred
+      // on screen) and only scaled, moved and clipped from there. Changing its
+      // width and height instead snaps to whole pixels on every frame, which
+      // made the picture shiver while it grew.
+      const zoom = { p: 0 };
+      let geo = { d: 0, w: 0, h: 0, x: 0, y: 0 };
+      const drawZoom = () => {
+        const { d, w, h, x, y } = geo;
+        if (!d || !h) return;
+        const at = gsap.utils.interpolate;
+        const p = zoom.p;
+        const scale = at(d / h, 1, p);
+        // Circle at 0 (as wide as it is high), full rectangle at 1.
+        const side = (w - at(d, w, p) / scale) / 2;
+        const radius = at(d / 2, 24, p) / scale;
+        disc.style.transform = `translate3d(${x * p}px, ${y * p}px, 0) scale(${scale})`;
+        disc.style.clipPath = `inset(0px ${side}px round ${radius}px)`;
       };
+      const measureZoom = () => {
+        const pos = offsetIn(slot, section);
+        const d = slot.offsetWidth;
+        const w = Math.round(
+          Math.min(section.clientWidth * 0.86, section.clientHeight * 0.8 * FILM_RATIO)
+        );
+        const h = Math.round(w / FILM_RATIO);
+        geo = {
+          d,
+          w,
+          h,
+          x: section.clientWidth / 2 - (pos.x + d / 2),
+          y: section.clientHeight / 2 - (pos.y + d / 2),
+        };
+        Object.assign(disc.style, {
+          width: `${w}px`,
+          height: `${h}px`,
+          left: `${(d - w) / 2}px`,
+          top: `${(d - h) / 2}px`,
+        });
+        drawZoom();
+      };
+      slot.classList.add("is-zoom");
+      measureZoom();
+      ScrollTrigger.addEventListener("refresh", measureZoom);
 
       const tl = gsap.timeline({ defaults: { ease: "power2.inOut" }, paused: true });
       // Text parallax on the way out: the lines fan apart as they fade.
@@ -245,20 +266,10 @@ export function BrandStorySection() {
         );
       });
       // The film zooms to the middle, opening from circle to rectangle.
-      tl.fromTo(
-        disc,
-        { x: 0, y: 0, ...circle },
-        {
-          x: () => zoomTo().x,
-          y: () => zoomTo().y,
-          width: () => zoomTo().width,
-          height: () => zoomTo().height,
-          borderRadius: "24px",
-          duration: 1.6,
-          immediateRender: false,
-        },
-        0.35
-      );
+      tl.fromTo(zoom, { p: 0 }, { p: 1, duration: 1.6, onUpdate: drawZoom }, 0.35);
+      // The circle's ring leaves as it starts, the rectangle's frame arrives.
+      tl.fromTo(slot, { "--bs-ring": 1 }, { "--bs-ring": 0, duration: 0.4, ease: "none" }, 0.35);
+      tl.fromTo(slot, { "--bs-frame": 0 }, { "--bs-frame": 1, duration: 0.4, ease: "none" }, 1.55);
       // Short hold on the zoomed film before the pin lets go.
       tl.to({}, { duration: 0.6 });
       const stopZoom = scrubOnce(tl, {
@@ -277,13 +288,13 @@ export function BrandStorySection() {
       return () => {
         stopIn();
         stopZoom();
+        ScrollTrigger.removeEventListener("refresh", measureZoom);
+        slot.classList.remove("is-zoom");
+        disc.removeAttribute("style");
       };
     });
 
-    const rowWidth = () =>
-      slot.closest<HTMLElement>(".bs-orbs")?.clientWidth ?? slot.offsetWidth;
-
-    // Phone: no pin; the film opens to full width as it reaches the middle.
+    // Phone: no pin, only the text parallax.
     mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
       // The section is taller than the screen, so each text block has its
       // own parallax progress.
@@ -308,24 +319,6 @@ export function BrandStorySection() {
           ease: "power3.out",
           scrollTrigger: { trigger: head, start: "top 88%", toggleActions: "play none none none" },
         }
-      );
-      stops.push(
-        scrubOnce(
-          gsap.fromTo(disc, circle, {
-            width: () => rowWidth(),
-            height: () => rowWidth() / FILM_RATIO,
-            borderRadius: "18px",
-            ease: "none",
-            paused: true,
-          }),
-          {
-            trigger: slot,
-            start: "center 80%",
-            end: "center 48%",
-            scrub: 0.5,
-            invalidateOnRefresh: true,
-          }
-        )
       );
       return () => stops.forEach(stop => stop());
     });
@@ -416,9 +409,22 @@ export function BrandStorySection() {
                 className={`bs-orb ${isFilm ? "bs-orb-film" : "bs-orb-side"}`}
               >
                 {isFilm ? (
-                  <div ref={filmSlotRef} className="bs-film-slot">
-                    {disc}
-                  </div>
+                  <>
+                    <div ref={filmSlotRef} className="bs-film-slot">
+                      {disc}
+                    </div>
+                    {/* Phones only, instead of the film */}
+                    <div className="bs-film-still">
+                      <img
+                        src="/images/home-why-oprl.webp"
+                        width={1200}
+                        height={750}
+                        alt="Pipettes, reagent bottles and a centrifuge on a bright lab bench"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                  </>
                 ) : (
                   disc
                 )}

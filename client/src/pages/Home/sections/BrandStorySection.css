@@ -169,6 +169,38 @@ html body main .brand-story-section .bs-section-heading.bs-section-heading {
   will-change: transform, width, height;
   border-color: rgba(255, 255, 255, .55);
 }
+/* While the zoom is active the film has its final size and is clipped to the
+   circle, which also clips its border and shadow: the slot draws the ring, the
+   film an inner frame once it is a rectangle (BrandStorySection.tsx). */
+@property --bs-ring { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --bs-frame { syntax: "<number>"; inherits: true; initial-value: 0; }
+.bs-film-slot.is-zoom { position: relative; }
+.bs-film-slot.is-zoom::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .55);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, .06), 0 26px 56px -22px rgba(2, 12, 26, .65);
+  opacity: var(--bs-ring);
+}
+.bs-film-slot.is-zoom .bs-orb-disc {
+  position: absolute;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  will-change: transform, clip-path;
+}
+.bs-film-slot.is-zoom .bs-orb-disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, .55);
+  opacity: var(--bs-frame);
+}
+
 .bs-orb-disc :is(img, video) {
   display: block;
   width: 100%;
@@ -201,12 +233,51 @@ html body main .brand-story-section .bs-section-heading.bs-section-heading {
   .brand-story-section { --bs-wrap: calc(100% - 48px); --bs-d: clamp(140px, min(22vw, 26svh), 200px); }
 }
 
-/* Phone: no pin; circles stack with their captions */
+.bs-film-still { display: none; }
+
+/* Phone: no pin; heading on the left, then one compact card per item, photo
+   beside its caption. Only as tall as its content. */
 @media (max-width: 767px) {
-  .brand-story-section { --bs-wrap: calc(100% - 32px); --bs-d: min(62vw, 260px); }
-  .bs-stage { padding: 72px 0; gap: 36px; }
-  .bs-orbs { grid-template-columns: 1fr; row-gap: 40px; }
-  .bs-film-slot { width: min(72vw, 300px); }
+  html body main > section.brand-story-section.brand-story-section { min-height: 0; }
+  .brand-story-section { --bs-wrap: calc(100% - 32px); }
+  .bs-stage { padding: 56px 0; gap: 24px; align-items: stretch; }
+  .bs-head { align-items: flex-start; gap: 12px; text-align: left; }
+  .bs-lead { color: rgba(255, 255, 255, .88); text-wrap: wrap; }
+  .bs-orbs { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .bs-orb {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+    overflow: hidden;
+    text-align: left;
+    border-radius: 18px;
+    background: rgba(6, 30, 58, .78);
+    border: 1px solid rgba(158, 201, 240, .26);
+    box-shadow: 0 24px 48px -26px rgba(2, 12, 26, .7);
+  }
+  .bs-film-slot { display: none; }
+  .bs-orb-side .bs-orb-disc,
+  .bs-film-still {
+    display: block;
+    position: relative;
+    flex: 0 0 34%;
+    width: 34%;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  /* Out of the flow, so a tall photo does not stretch its card. */
+  .bs-orb-side .bs-orb-disc img,
+  .bs-film-still img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .bs-orb-cap { flex: 1 1 0; min-width: 0; max-width: none; align-self: center; padding: 14px 16px; }
+  .bs-orb-cap p { color: rgba(255, 255, 255, .84); font-size: 14px; }
 }
 
 /* Reduced motion: nothing moves or hides; the film has controls instead */
