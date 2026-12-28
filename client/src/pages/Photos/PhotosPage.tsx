@@ -14,7 +14,6 @@ export function PhotosPage() {
         eyebrow="PHOTOS"
         title="Photos"
         body=""
-        banner={{ file: "/images/photos-hero.webp" }}
       />
       <section className="wrap photo-gallery">
         {(photoData as [number, string, string][]).map(

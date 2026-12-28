@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { Route, Switch } from "wouter";
+import { Redirect, Route, Switch } from "wouter";
 import { Shell } from "@/components/layout/Shell";
 import { AboutPage } from "@/pages/About/AboutPage";
 import { CareersPage } from "@/pages/Careers/CareersPage";
@@ -51,11 +51,9 @@ export default function Home() {
         </Route>
         <Route path="/site-map">{() => inCatalogue(c => <c.SiteMap />)}</Route>
         <Route path="/privacy-policy">
-          <LegalPage />
+          <Redirect to="/terms" replace />
         </Route>
-        <Route path="/terms">
-          <LegalPage terms />
-        </Route>
+        <Route path="/terms" component={LegalPage} />
         <Route>{() => inCatalogue(c => <c.LegacyRedirect />)}</Route>
       </Switch>
     </Shell>

@@ -12,13 +12,12 @@ export function ReviewsPage() {
     "Ratings from Oprl Biosciences' IndiaMART listing: 4.9 out of 5 from 40 users."
   );
   return (
-    <main>
+    <main className="reviews-page">
       <PageIntro
         fx="stars"
         eyebrow="CUSTOMER FEEDBACK"
         title="Ratings from our IndiaMART listing"
         body="4.9 out of 5 from 40 users."
-        banner={{ file: "/images/reviews-hero.webp" }}
       />
       <section className="wrap rating-overview">
         <div className="rating-big" aria-label="4.9 out of 5 from 40 users">
@@ -63,36 +62,36 @@ export function ReviewsPage() {
       <section className="wrap review-list">
         {reviewRows.map(([name, loc, date, stars, prod, comment, tags], i) => (
           <article key={i} className="review-row">
-            <div className="review-number">
-              {String(i + 1).padStart(2, "0")}
-            </div>
-            <div>
+            <header>
+              <span className="review-number">
+                {String(i + 1).padStart(2, "0")}
+              </span>
               <div className="review-name">
                 {name}
                 <span>{loc}</span>
               </div>
-              <p>
-                {prod && <>Product: {prod}</>}
-                {comment && <> · “{comment}”</>}
-              </p>
+              <div className="review-stars" aria-label={`${stars} / 5`}>
+                <span aria-hidden="true">
+                  {"★".repeat(stars)}
+                  <i>{"★".repeat(5 - stars)}</i>
+                </span>
+                <small aria-hidden="true">{stars} / 5</small>
+              </div>
+            </header>
+            {comment && <blockquote>“{comment}”</blockquote>}
+            {prod && <p>Product: {prod}</p>}
+            <footer>
               {tags && (
                 <div className="review-tags">
                   {tags.split("/").map(t => (
                     <span key={t}>
-                      {t} <ThumbsUp size={13} />
+                      {t} <ThumbsUp size={13} aria-hidden="true" />
                     </span>
                   ))}
                 </div>
               )}
-            </div>
-            <div className="review-stars">
-              <span>
-                {"★".repeat(stars)}
-                {"☆".repeat(5 - stars)}
-              </span>
-              <small>{stars} / 5</small>
-            </div>
-            <time>{date}</time>
+              <time>{date}</time>
+            </footer>
           </article>
         ))}
       </section>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
-import { MapPin, MessageCircle, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Link } from "wouter";
-import { phoneHref, siteSettings } from "@/lib/settings";
+import { phoneHref, siteSettings, whatsappHref } from "@/lib/settings";
 import { WORD_H, WORDMARK_GLYPHS } from "@/lib/oprlWordmark";
 import "./Footer.css";
 
@@ -78,8 +78,6 @@ export function Footer() {
           <h4>Catalogue</h4>
           <Link href="/">Home</Link>
           <Link href="/products">All products</Link>
-          <Link href="/photos">Photos</Link>
-          <Link href="/site-map">Site map</Link>
         </div>
         <div>
           <h4>Company</h4>
@@ -87,8 +85,7 @@ export function Footer() {
           <Link href="/reviews">Reviews</Link>
           <Link href="/careers">Careers</Link>
           <Link href="/contact">Contact</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/privacy-policy">Privacy</Link>
+          <Link href="/terms">Terms & Privacy</Link>
         </div>
         <div className="footer-contact">
           <h4>Chennai, Tamil Nadu</h4>
@@ -109,8 +106,20 @@ export function Footer() {
               <span>{siteSettings.phone}</span>
             </a>
           )}
+          {whatsappHref && (
+            <a className="footer-line" href={whatsappHref} target="_blank" rel="noreferrer">
+              <MessageCircle size={17} aria-hidden="true" />
+              <span>WhatsApp {siteSettings.whatsapp}</span>
+            </a>
+          )}
+          {siteSettings.email && (
+            <a className="footer-line" href={`mailto:${siteSettings.email}`}>
+              <Mail size={17} aria-hidden="true" />
+              <span>{siteSettings.email}</span>
+            </a>
+          )}
           <p className="footer-line small">
-            <MessageCircle size={17} aria-hidden="true" />
+            <Clock size={17} aria-hidden="true" />
             <span>90% Response Rate</span>
           </p>
         </div>
