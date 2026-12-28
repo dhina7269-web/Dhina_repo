@@ -5,7 +5,6 @@ html body main > section.brand-story-section.brand-story-section {
   position: relative;
   z-index: 4;
   width: 100%;
-  min-height: 100svh;
   margin: 0 !important;
   padding: 0 !important;
   display: flex;
@@ -20,6 +19,7 @@ html body main > section.brand-story-section.brand-story-section {
 
 .brand-story-section {
   --bs-wrap: min(1240px, calc(100% - 64px));
+  --bs-pad: clamp(44px, 6.4vh, 64px); /* the same space above and below */
   --bs-serif: "Fraunces", Georgia, "Times New Roman", serif;
 }
 
@@ -75,17 +75,17 @@ html body main > section.brand-story-section.brand-story-section {
   z-index: 2;
   width: var(--bs-wrap);
   margin-inline: auto;
-  padding: clamp(96px, 13vh, 150px) 0 clamp(56px, 8vh, 88px);
+  padding: var(--bs-pad) 0 clamp(24px, 3.4vh, 34px);
   display: flex;
   flex-direction: column;
-  gap: clamp(44px, 7vh, 76px);
+  gap: clamp(24px, 3.6vh, 36px);
 }
 
 .bs-head {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 22px;
+  gap: 14px;
   text-align: center;
   will-change: opacity;
 }
@@ -108,7 +108,7 @@ html body main .brand-story-section .bs-section-heading.bs-section-heading {
   margin: 0 !important;
   font-family: var(--bs-serif) !important;
   font-optical-sizing: auto;
-  font-size: clamp(3.4rem, 7.2vw, 7rem) !important;
+  font-size: clamp(3rem, min(5vw, 8.6vh), 5.2rem) !important;
   font-weight: 400 !important;
   line-height: 1 !important;
   letter-spacing: -0.035em !important;
@@ -128,7 +128,7 @@ html body main .brand-story-section .bs-section-heading.bs-section-heading {
 .bs-sh-word.is-accent { font-style: italic; color: #b5dbfa; }
 
 .bs-lead {
-  max-width: 46ch;
+  max-width: 68ch;
   margin: 0;
   color: rgba(255, 255, 255, .84);
   font-size: clamp(17px, 1.3vw, 20px);
@@ -140,8 +140,11 @@ html body main .brand-story-section .bs-section-heading.bs-section-heading {
 .bs-orbs {
   position: relative; /* the cards are measured from here */
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-rows: 1fr 1fr;
+  gap: 18px;
+  /* With the heading and the names it all fits one screen. */
+  min-height: clamp(370px, 46vh, 480px);
 }
 .bs-orb {
   position: relative;
@@ -159,10 +162,10 @@ html body main .brand-story-section .bs-section-heading.bs-section-heading {
   grid-row: 1 / span 2;
   flex-direction: column;
 }
-.bs-film-slot { aspect-ratio: 16 / 9; }
+.bs-film-slot { flex: 1 1 0; min-height: 230px; }
 .bs-film-slot .bs-orb-disc { height: 100%; }
 .bs-orb-side .bs-orb-disc {
-  flex: 0 0 44%;
+  flex: 0 0 38%;
 }
 .bs-orb-disc {
   position: relative;
@@ -183,18 +186,18 @@ html body main .brand-story-section .bs-section-heading.bs-section-heading {
   flex: 1 1 0;
   min-width: 0;
   align-self: center;
-  padding: 26px 28px;
+  padding: 18px 24px;
 }
 .bs-orb-film .bs-orb-cap {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   align-self: stretch;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 26px 34px 30px;
+  padding: 16px 28px 20px;
 }
 html body main .brand-story-section .bs-orb-cap h3 {
-  margin: 0 0 10px !important;
+  margin: 0 0 6px !important;
   font-family: var(--bs-serif) !important;
   font-optical-sizing: auto;
   font-size: clamp(21px, 1.75vw, 27px) !important;
@@ -205,15 +208,15 @@ html body main .brand-story-section .bs-orb-cap h3 {
   text-wrap: balance;
 }
 html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
-  font-size: clamp(28px, 2.6vw, 40px) !important;
+  font-size: clamp(25px, 2vw, 32px) !important;
   font-weight: 400 !important;
 }
 .bs-orb-cap p {
-  max-width: 58ch;
+  max-width: 80ch;
   margin: 0;
   color: rgba(255, 255, 255, .8);
   font-size: clamp(14.5px, 1.05vw, 16px);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 /* ===== Category names gliding with the scroll ===== */
@@ -221,8 +224,8 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
   position: relative;
   z-index: 2;
   overflow: hidden;
-  margin-bottom: clamp(56px, 8vh, 96px);
-  padding: 20px 0 24px;
+  margin-bottom: var(--bs-pad);
+  padding: 11px 0 14px;
   border-block: 1px solid rgba(255, 255, 255, .14);
 }
 .bs-range-track {
@@ -236,7 +239,7 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
   display: inline-flex;
   align-items: center;
   font-family: var(--bs-serif);
-  font-size: clamp(26px, 2.7vw, 42px);
+  font-size: clamp(22px, 2vw, 32px);
   font-style: italic;
   font-weight: 400;
   line-height: 1.2;
@@ -255,19 +258,19 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
 /* Tablet: the film across the top, the photo cards side by side under it. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .brand-story-section { --bs-wrap: calc(100% - 48px); }
-  .bs-orbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .bs-orbs { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; min-height: 0; }
+  .bs-film-slot { flex: none; aspect-ratio: 21 / 9; }
   .bs-orb-film { grid-column: 1 / -1; grid-row: 1; }
   .bs-orb-side { flex-direction: column; }
-  .bs-orb-side .bs-orb-disc { flex: 0 0 auto; aspect-ratio: 16 / 10; }
+  .bs-orb-side .bs-orb-disc { flex: 0 0 auto; aspect-ratio: 2 / 1; }
   .bs-orb-side .bs-orb-cap { align-self: stretch; }
 }
 
 /* Phone: the whole section fits one screen. The three items are rows of one
    panel; each photo fills one side of its row and melts into the panel. */
 @media (max-width: 767px) {
-  html body main > section.brand-story-section.brand-story-section { min-height: 0; }
-  .brand-story-section { --bs-wrap: calc(100% - 32px); --bs-panel: 8, 38, 72; }
-  .bs-stage { padding: 56px 0 52px; gap: 22px; }
+  .brand-story-section { --bs-pad: 36px; --bs-wrap: calc(100% - 32px); --bs-panel: 8, 38, 72; }
+  .bs-stage { padding: var(--bs-pad) 0; gap: 20px; }
   .bs-head { align-items: flex-start; gap: 10px; text-align: left; }
   .bs-eyebrow { padding: 5px 12px; font-size: 11px; letter-spacing: .16em; }
   html body main .brand-story-section .bs-section-heading.bs-section-heading {
@@ -276,6 +279,8 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
   .bs-lead { color: rgba(255, 255, 255, .88); font-size: 15px; line-height: 1.5; text-wrap: wrap; }
   .bs-orbs {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    min-height: 0;
     gap: 0;
     overflow: hidden;
     border-radius: 24px;
