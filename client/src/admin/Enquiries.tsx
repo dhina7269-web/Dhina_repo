@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
-import { useUi } from "./ui";
+import { initials, useUi } from "./ui";
 import { formatInr, greetingName } from "@shared/quote";
 import { QUOTE_STATUS_LABEL } from "./Quotes";
 
@@ -217,7 +217,7 @@ export function EnquiryList() {
             <option key={u.id} value={u.id}>{u.name}</option>
           ))}
         </select>
-        <label className="adm-check" style={{ margin: 0 }}>
+        <label className="adm-check">
           <input type="checkbox" checked={followUp} onChange={e => set({ followUp: e.target.checked || undefined })} />
           Follow-up due
         </label>
@@ -284,14 +284,15 @@ export function EnquiryList() {
                 />
               </label>
               <Link href={`/admin/enquiries/${e.id}`} className="adm-srow-link">
+              <span className="adm-avatar" aria-hidden="true">{initials(e.name)}</span>
               <div className="adm-row-main">
                 <div className="adm-row-top">
-                  {!e.seenAt && <span className="adm-badge" style={{ background: "#fdf0e6", color: "#a8440c" }}>Unread</span>}
+                  {!e.seenAt && <span className="adm-badge k-unread">Unread</span>}
                   <span className={`adm-badge k-${e.kind}`}>{KIND_LABEL[e.kind]}</span>
                   <b>{e.name}</b>
                   {e.hasFile && <span className="adm-clip">CV</span>}
-                  {e.assigneeName && <span className="adm-muted">→ {e.assigneeName}</span>}
-                  {e.followUpDate && new Date(e.followUpDate) < new Date() && <span className="adm-badge" style={{ background: "#fdecec", color: "#a12121" }}>Overdue</span>}
+                  {e.assigneeName && <span className="adm-muted adm-small">→ {e.assigneeName}</span>}
+                  {e.followUpDate && new Date(e.followUpDate) < new Date() && <span className="adm-badge k-overdue">Overdue</span>}
                 </div>
                 <div className="adm-row-about">{e.product || e.position || e.message}</div>
                 <div className="adm-row-contact">{[e.phone, e.email].filter(Boolean).join(" · ")}</div>
@@ -442,6 +443,7 @@ export function EnquiryDetail({ id }: { id: number }) {
       </div>
 
       <div className="adm-detail">
+        <div className="adm-stack">
         <section className="adm-card">
           <dl className="adm-dl">
             <dt>Phone</dt>
@@ -472,6 +474,55 @@ export function EnquiryDetail({ id }: { id: number }) {
           </dl>
           <h2 className="adm-sub">Message</h2>
           <p className="adm-message">{e.message}</p>
+        </section>
+
+        <section className="adm-card">
+          <h2>Reply by email</h2>
+          {e.email ? (
+            <form
+              onSubmit={ev => {
+                ev.preventDefault();
+                if (!replyBody.trim()) return;
+                reply.mutate({ id: e.id, subject: replySubject.trim() || undefined, body: replyBody });
+              }}
+            >
+              <input
+                className="adm-input"
+                placeholder={`Subject (default: Re: your ${e.product || e.position || "enquiry"})`}
+                value={replySubject}
+                onChange={ev => setReplySubject(ev.target.value)}
+                maxLength={300}
+              />
+              <textarea
+                className="adm-textarea"
+                rows={5}
+                value={replyBody}
+                onChange={ev => setReplyBody(ev.target.value)}
+                placeholder={`Write your reply to ${e.email}…`}
+                required
+              />
+              <button className="adm-btn adm-btn-sm" type="submit" disabled={reply.isPending || !replyBody.trim()}>
+                {reply.isPending ? "Sending…" : `Send to ${e.email}`}
+              </button>
+              <p className="adm-hint">Sent from the server's mailbox; the enquiry is marked “Contacted” if it was still new.</p>
+            </form>
+          ) : (
+            <p className="adm-muted adm-small">No email address on this enquiry — call or WhatsApp instead.</p>
+          )}
+          {replies.data && replies.data.length > 0 && (
+            <div className="adm-replies">
+              {replies.data.map(r => (
+                <details key={r.id} className="adm-reply">
+                  <summary>
+                    {r.ok ? "✓" : "✗"} {r.userName || "Staff"} → {r.toAddress} · {fmt(r.createdAt)}
+                    {!r.ok && <span className="adm-error adm-small"> failed</span>}
+                  </summary>
+                  {r.body && <pre className="adm-reply-body">{r.body}</pre>}
+                  {!r.ok && r.error && <p className="adm-error adm-small">{r.error}</p>}
+                </details>
+              ))}
+            </div>
+          )}
         </section>
 
         {e.kind !== "job" && (
@@ -518,6 +569,8 @@ export function EnquiryDetail({ id }: { id: number }) {
           </section>
         )}
 
+        </div>
+
         <aside className="adm-card adm-side">
           <h2>Status</h2>
           <div className="adm-status-buttons">
@@ -554,53 +607,6 @@ export function EnquiryDetail({ id }: { id: number }) {
 
           <p className="adm-hint">Status and assignment save as soon as you change them.</p>
 
-          <h2 className="adm-sub">Reply by email</h2>
-          {e.email ? (
-            <form
-              onSubmit={ev => {
-                ev.preventDefault();
-                if (!replyBody.trim()) return;
-                reply.mutate({ id: e.id, subject: replySubject.trim() || undefined, body: replyBody });
-              }}
-            >
-              <input
-                className="adm-input"
-                placeholder={`Subject (default: Re: your ${e.product || e.position || "enquiry"})`}
-                value={replySubject}
-                onChange={ev => setReplySubject(ev.target.value)}
-                maxLength={300}
-              />
-              <textarea
-                className="adm-textarea"
-                rows={5}
-                value={replyBody}
-                onChange={ev => setReplyBody(ev.target.value)}
-                placeholder={`Write your reply to ${e.email}…`}
-                required
-              />
-              <button className="adm-btn adm-btn-sm" type="submit" disabled={reply.isPending || !replyBody.trim()}>
-                {reply.isPending ? "Sending…" : `Send to ${e.email}`}
-              </button>
-              <p className="adm-hint">Sent from the server's mailbox; the enquiry is marked “Contacted” if it was still new.</p>
-            </form>
-          ) : (
-            <p className="adm-muted adm-small">No email address on this enquiry — call or WhatsApp instead.</p>
-          )}
-          {replies.data && replies.data.length > 0 && (
-            <div className="adm-replies">
-              {replies.data.map(r => (
-                <details key={r.id} className="adm-reply">
-                  <summary>
-                    {r.ok ? "✓" : "✗"} {r.userName || "Staff"} → {r.toAddress} · {fmt(r.createdAt)}
-                    {!r.ok && <span className="adm-error adm-small"> failed</span>}
-                  </summary>
-                  {r.body && <pre className="adm-reply-body">{r.body}</pre>}
-                  {!r.ok && r.error && <p className="adm-error adm-small">{r.error}</p>}
-                </details>
-              ))}
-            </div>
-          )}
-
           <form
             onSubmit={ev => {
               ev.preventDefault();
@@ -616,7 +622,7 @@ export function EnquiryDetail({ id }: { id: number }) {
             }}
           >
             <h2 className="adm-sub">Follow-up</h2>
-            <div style={{ display: "flex", gap: 6 }}>
+            <div className="adm-inline-row">
               <input
                 type="datetime-local"
                 className="adm-input"

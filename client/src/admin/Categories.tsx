@@ -96,7 +96,7 @@ export default function CategoriesPage() {
       </div>
 
       {isAdmin && (
-        <form onSubmit={onNew} className="adm-card" style={{ marginBottom: 16 }}>
+        <form onSubmit={onNew} className="adm-card">
           <h2>Add category</h2>
           <div className="adm-form-grid">
             <label className="adm-field">
@@ -119,8 +119,8 @@ export default function CategoriesPage() {
       )}
 
       <div className="adm-card">
-        <div className="adm-head" style={{ marginBottom: 8 }}>
-          <h2 style={{ margin: 0 }}>Categories ({cats.length})</h2>
+        <div className="adm-card-head">
+          <h2>Categories ({cats.length})</h2>
           {isAdmin && orderChanged && (
             <div className="adm-head-actions">
               <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => setOrder(savedOrder)}>

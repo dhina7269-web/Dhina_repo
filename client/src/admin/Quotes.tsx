@@ -13,7 +13,7 @@ export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   accepted: "Won",
   lost: "Lost",
 };
-const STATUS_CLASS: Record<QuoteStatus, string> = { draft: "s-new", sent: "s-contacted", accepted: "s-closed", lost: "s-spam" };
+export const STATUS_CLASS: Record<QuoteStatus, string> = { draft: "s-new", sent: "s-contacted", accepted: "s-closed", lost: "s-spam" };
 const STATUSES: QuoteStatus[] = ["draft", "sent", "accepted", "lost"];
 
 const fmt = (d?: Date | string | null) =>
@@ -458,7 +458,7 @@ export function QuoteEdit({ id }: { id: string }) {
       </div>
 
       {sending && d && (
-        <section className="adm-card" style={{ marginBottom: 14 }}>
+        <section className="adm-card">
           <h2>Email this quote to {form.customerEmail || "the customer"}</h2>
           {!form.customerEmail && <p className="adm-error">Add the customer's email address and save first.</p>}
           <label className="adm-field">
@@ -484,8 +484,8 @@ export function QuoteEdit({ id }: { id: string }) {
         </div>
       )}
 
-      <form onSubmit={onSave}>
-        <section className="adm-card" style={{ marginBottom: 14 }}>
+      <form onSubmit={onSave} className="adm-stack">
+        <section className="adm-card">
           <h2>Customer</h2>
           <div className="adm-form-grid">
             <label className="adm-field">
@@ -507,13 +507,13 @@ export function QuoteEdit({ id }: { id: string }) {
           </div>
         </section>
 
-        <section className="adm-card" style={{ marginBottom: 14 }}>
+        <section className="adm-card">
           <h2>Items</h2>
           {editable && <ProductPicker onPick={line => setForm(f => ({ ...f, items: [...f.items, line] }))} />}
           {form.items.length === 0 ? (
-            <p className="adm-muted" style={{ marginTop: 12 }}>No items yet.</p>
+            <p className="adm-muted adm-more">No items yet.</p>
           ) : (
-            <div className="adm-users-table-wrap" style={{ marginTop: 12 }}>
+            <div className="adm-users-table-wrap">
               <table className="adm-table adm-quote-items">
                 <thead>
                   <tr>
@@ -579,7 +579,7 @@ export function QuoteEdit({ id }: { id: string }) {
           )}
         </section>
 
-        <section className="adm-card" style={{ marginBottom: 14 }}>
+        <section className="adm-card">
           <h2>Terms</h2>
           <div className="adm-form-grid">
             <label className="adm-field">
@@ -622,7 +622,7 @@ export function QuoteEdit({ id }: { id: string }) {
             <button className="adm-btn adm-btn-ghost" type="button" disabled={duplicate.isPending} onClick={() => duplicate.mutate({ id: d.id })}>Copy</button>
           )}
           {d && (d.status === "draft" || me.data?.role === "admin") && (
-            <button className="adm-btn adm-btn-danger adm-btn-sm" type="button" disabled={remove.isPending} onClick={() => void onDelete()}>Delete</button>
+            <button className="adm-btn adm-btn-danger adm-push" type="button" disabled={remove.isPending} onClick={() => void onDelete()}>Delete</button>
           )}
         </div>
       </form>

@@ -18,6 +18,8 @@ const PUBLISH_LABEL: Record<string, string> = {
   rollback: "Rolled back",
 };
 
+const PUBLISH_CLASS: Record<string, string> = { running: "s-contacted", success: "s-closed", failed: "s-bad", rollback: "s-new" };
+
 /** Tiny CSS bar chart: one bar per day, height scaled to the busiest day. */
 function EnquiryTrend({ trend }: { trend: { day: string; n: number }[] }) {
   const max = Math.max(1, ...trend.map(t => t.n));
@@ -26,8 +28,9 @@ function EnquiryTrend({ trend }: { trend: { day: string; n: number }[] }) {
     <>
       <div className="adm-trend" role="img" aria-label={`${total} enquiries in the last 14 days`}>
         {trend.map(t => (
-          <div key={t.day} className="adm-trend-col" title={`${t.day}: ${t.n} enquiry${t.n === 1 ? "" : "ies"}`}>
-            <div className="adm-trend-bar" style={{ height: `${Math.max(t.n ? 6 : 2, (t.n / max) * 100)}%` }} />
+          <div key={t.day} className="adm-trend-col" title={`${t.day}: ${t.n} ${t.n === 1 ? "enquiry" : "enquiries"}`}>
+            {t.n > 0 && <span className="adm-trend-n" aria-hidden="true">{t.n}</span>}
+            <div className={`adm-trend-bar${t.n ? "" : " is-zero"}`} style={{ height: `${Math.max(t.n ? 6 : 2, (t.n / max) * 82)}%` }} />
           </div>
         ))}
       </div>
@@ -104,7 +107,7 @@ function PendingList() {
   const [open, setOpen] = useState(false);
   const q = trpc.products.pendingChanges.useQuery(undefined, { enabled: open });
   return (
-    <div style={{ margin: "0 0 12px" }}>
+    <div style={{ margin: "8px 0 12px" }}>
       <button type="button" className="adm-linklike" onClick={() => setOpen(o => !o)} aria-expanded={open}>
         {open ? "Hide the list" : "See which products change"}
       </button>
@@ -239,14 +242,14 @@ export default function Dashboard() {
                 <td>Failed, last 7 days</td>
                 <td className={`adm-num${email.weekFailed > 0 ? " adm-stat-warn" : ""}`}>{email.weekFailed}</td>
               </tr>
-              <tr><td>Last successful send</td><td>{when(email.lastSuccessAt)}</td></tr>
+              <tr><td>Last successful send</td><td className="adm-num">{when(email.lastSuccessAt)}</td></tr>
             </tbody>
           </table>
           {!email.configured && <p className="adm-muted adm-small" style={{ marginTop: 10 }}>SMTP is not configured — no email leaves the server.</p>}
         </section>
       </div>
 
-      <section className="adm-card" style={{ marginBottom: 14 }}>
+      <section className="adm-card">
         <h2>Publishing</h2>
         {pendingCount === null ? (
           <p className="adm-muted">The site has not been published from the admin panel yet. Changes made here are not on the site.</p>
@@ -277,7 +280,7 @@ export default function Dashboard() {
           </p>
         )}
         <PublishProgress running={job.running} />
-        <p style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <p className="adm-form-actions">
           {isAdmin && (
             <button className="adm-btn" type="button" onClick={() => void onPublish(productCount, contentChanged)} disabled={job.running || pendingCount === 0}>
               {job.running ? "Publishing…" : "Publish changes"}
@@ -288,7 +291,7 @@ export default function Dashboard() {
         {!isAdmin && <p className="adm-muted adm-small">An admin publishes changes to the site.</p>}
       </section>
 
-      <div className="adm-grid-2">
+      <div className="adm-grid-2 is-3">
         <section className="adm-card">
           <h2>Catalogue health</h2>
           <table className="adm-table">
@@ -316,7 +319,10 @@ export default function Dashboard() {
         <section className="adm-card">
           <h2>Where enquiries come from — 30 days</h2>
           <SourceBreakdown rows={d.sources} />
-          <h2 className="adm-sub">Most requested products</h2>
+        </section>
+
+        <section className="adm-card">
+          <h2>Most requested products</h2>
           {d.topProducts.length === 0 ? (
             <p className="adm-muted">No quote requests with a product yet.</p>
           ) : (
@@ -351,7 +357,7 @@ export default function Dashboard() {
                     <td>{when(p.finishedAt ?? p.createdAt)}</td>
                     <td>{p.userName || p.userEmail || "—"}</td>
                     <td>
-                      {PUBLISH_LABEL[p.status] ?? p.status}
+                      <span className={`adm-status ${PUBLISH_CLASS[p.status] ?? "s-spam"}`}>{PUBLISH_LABEL[p.status] ?? p.status}</span>
                       {p.status === "failed" && p.error && <div className="adm-muted adm-small" title={p.error}>{p.error.split("\n")[0].slice(0, 160)}</div>}
                     </td>
                     <td className="adm-num">{p.productCount ?? "—"}</td>

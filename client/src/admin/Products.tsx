@@ -368,7 +368,7 @@ export function ProductList() {
                   <div className="adm-prod-thumb">
                     {thumb ? <img src={imgUrl(thumb)} alt="" loading="lazy" onError={e => ((e.target as HTMLImageElement).style.display = "none")} /> : <span />}
                   </div>
-                  <div className="adm-row-main" style={{ flex: 1 }}>
+                  <div className="adm-row-main">
                     <div className="adm-row-top">
                       <b>{p.name}</b>
                       {p.hidden && <span className="adm-badge k-hidden">Hidden</span>}
@@ -519,7 +519,7 @@ function PriceHistory({ id }: { id: number }) {
   const q = trpc.products.priceHistory.useQuery({ id }, { enabled: open && id > 0 });
   const show = (price: string | null, unit: string | null) => (price ? `Rs ${price}${unit ? ` / ${unit}` : ""}` : "no price");
   return (
-    <div style={{ marginTop: 12 }}>
+    <div className="adm-more">
       <button type="button" className="adm-linklike" onClick={() => setOpen(o => !o)} aria-expanded={open}>
         {open ? "Hide price history" : "Price history"}
       </button>
@@ -822,7 +822,6 @@ export function ProductEdit({ id }: { id: string }) {
             <Field label="Source URL" hint="Original catalogue page">
               <input className="adm-input" value={form.url} onChange={e => set("url", e.target.value)} maxLength={500} type="url" />
             </Field>
-          </div>
           <Field label="Availability" hint="Badge on the product page">
             <select className="adm-input" value={form.availability} onChange={e => set("availability", e.target.value as Availability)}>
               {(Object.keys(AVAILABILITY_LABEL) as Availability[]).map(a => (
@@ -830,6 +829,7 @@ export function ProductEdit({ id }: { id: string }) {
               ))}
             </select>
           </Field>
+          </div>
           <label className="adm-check">
             <input type="checkbox" checked={form.hidden} onChange={e => set("hidden", e.target.checked)} />
             Hide this product from the site (kept here, can be shown again)

@@ -165,7 +165,7 @@ export default function ActivityPage() {
             </table>
           </div>
           {list.hasNextPage && (
-            <p style={{ marginTop: 12 }}>
+            <p className="adm-more">
               <button className="adm-btn adm-btn-ghost" type="button" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
                 {list.isFetchingNextPage ? "Loading…" : "Show older"}
               </button>

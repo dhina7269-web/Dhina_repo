@@ -43,7 +43,7 @@ function SlidesCard() {
 
   const slideForm = (f: typeof slideEmpty, set: (v: typeof slideEmpty) => void, onSubmit: (e: FormEvent) => void, submitLabel: string, pending: boolean, onCancel?: () => void) => (
     <form onSubmit={onSubmit}>
-      <div className="adm-form-grid">
+      <div className="adm-form-grid cols-3">
         <Field label="Slide image">
           <ImagePicker value={f.image} onChange={name => set({ ...f, image: name })} />
         </Field>
@@ -70,7 +70,7 @@ function SlidesCard() {
         <input type="checkbox" checked={f.active} onChange={e => set({ ...f, active: e.target.checked })} />
         Show this slide
       </label>
-      <div>
+      <div className="adm-form-actions">
         <button className="adm-btn adm-btn-sm" type="submit" disabled={pending || !f.title.trim()}>{pending ? "Saving…" : submitLabel}</button>{" "}
         {onCancel && <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={onCancel}>Cancel</button>}
       </div>
@@ -98,9 +98,7 @@ function SlidesCard() {
     <div className="adm-card">
       <h2>Hero slides ({rows.filter(s => s.active).length} shown)</h2>
       <p className="adm-muted adm-card-sub">The rotating banner at the top of the home page.</p>
-      <form onSubmit={onNew} style={{ marginBottom: 16 }}>
-        {slideForm(newForm, setNewForm, onNew, "Add slide", create.isPending)}
-      </form>
+      {slideForm(newForm, setNewForm, onNew, "Add slide", create.isPending)}
       {changed && (
         <p>
           <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => reorder.mutate({ ids }, { onSuccess: () => { refresh(); toast("Order saved."); } })} disabled={reorder.isPending}>
@@ -112,16 +110,16 @@ function SlidesCard() {
         <p className="adm-muted">No slides — the hero shows its default image.</p>
       ) : (
         rows.map((s, i) => (
-          <div key={s.id} className="adm-row" style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "10px 0", borderTop: "1px solid #eef1f5" }}>
-            <div style={{ flex: "0 0 auto" }}>
+          <div key={s.id} className="adm-item">
+            <div>
               {editing !== s.id && <OrderButtons i={i} n={rows.length} onMove={d => move(i, d)} disabled={changed} />}
             </div>
             {s.image ? (
-              <img src={`/images/${s.image}`} alt="" style={{ width: 96, height: 54, objectFit: "cover", borderRadius: 6, flex: "0 0 auto" }} />
+              <img src={`/images/${s.image}`} alt="" className="adm-slide-thumb" />
             ) : (
-              <span className="adm-imgpick-empty" style={{ width: 96, height: 54, display: "grid", placeItems: "center", borderRadius: 6, background: "#f2f4f7" }}>No image</span>
+              <span className="adm-imgpick-empty adm-slide-thumb">No image</span>
             )}
-            <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="adm-item-main">
               {editing === s.id ? (
                 slideForm(form, setForm, onSave, "Save slide", update.isPending, () => setEditing(null))
               ) : (
@@ -130,7 +128,7 @@ function SlidesCard() {
                   {!s.active && <span className="adm-muted adm-small">(hidden)</span>}
                   <div className="adm-muted adm-small">{s.subtitle}</div>
                   <div className="adm-muted adm-small">{s.tone} text{s.position ? ` · focus ${s.position}` : ""}</div>
-                  <div style={{ marginTop: 6 }}>
+                  <div className="adm-form-actions">
                     <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => { setEditing(s.id); setForm({ image: s.image || "", tone: s.tone as "dark" | "light", position: s.position || "", title: s.title, em: s.em, subtitle: s.subtitle, active: s.active }); }}>Edit</button>{" "}
                     <button className="adm-btn adm-btn-danger adm-btn-sm" type="button" onClick={() => void onDelete(s)} disabled={remove.isPending}>Delete</button>
                   </div>
@@ -181,17 +179,17 @@ function FeaturedCard() {
       <h2>Featured products on the home page</h2>
       <p className="adm-muted adm-card-sub">The shelf under the hero. Order matters; each item links to its product page.</p>
       {ids.length === 0 ? <p className="adm-muted">No products featured.</p> : (
-        <ol style={{ margin: "8px 0", paddingLeft: 22 }}>
+        <ol className="adm-featured">
           {ids.map((id, i) => (
-            <li key={id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "3px 0" }}>
+            <li key={id} className="adm-item">
               <OrderButtons i={i} n={ids.length} onMove={d => move(i, d)} />
-              <span style={{ flex: 1 }}>{name(id)}</span>
+              <span className="adm-item-main">{name(id)}</span>
               <button type="button" className="adm-btn adm-btn-ghost adm-btn-sm" onClick={() => setIds(ids.filter(x => x !== id))}>Remove</button>
             </li>
           ))}
         </ol>
       )}
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      <div className="adm-form-actions">
         <select className="adm-select adm-input" style={{ maxWidth: 420 }} value={pick} onChange={e => setPick(Number(e.target.value))}>
           <option value={0}>Choose a product…</option>
           {available.map(p => (
@@ -247,18 +245,18 @@ function SlotsCard() {
     <div className="adm-card">
       <h2>Home page images</h2>
       <p className="adm-muted adm-card-sub">The photo slots inside the home page sections. Wide photos work best.</p>
-      <div style={{ display: "grid", gap: 16 }}>
+      <div className="adm-slots">
         {(list.data ?? []).map(({ key, slot }) => {
           const meta = slot as { title?: string; badge?: string; recommendedSize?: string };
           const value = local[key] ?? "";
           const dirty = value !== ((list.data ?? []).find(s => s.key === key)?.image || "");
           return (
-            <div key={key} style={{ display: "flex", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
-              <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+            <div key={key} className="adm-slot">
+              <div>
                 <b>{meta.title || key}</b>
                 {meta.badge && <div className="adm-muted adm-small">{meta.badge}</div>}
                 {meta.recommendedSize && <div className="adm-muted adm-small">Recommended: {meta.recommendedSize}</div>}
-                <div style={{ marginTop: 8 }}>
+                <div>
                   <ImagePicker value={value} onChange={name => setLocal(l => ({ ...l, [key]: name }))} />
                 </div>
               </div>
@@ -381,20 +379,20 @@ export function ContentGallery() {
         <p className="adm-muted adm-card-sub">
           Photos shown on the site’s Photos page, grouped by product. Pick a product, then one of its pictures; the price text is optional (leave empty to hide it).
         </p>
-        <input className="adm-input" style={{ maxWidth: 320, marginBottom: 10 }} placeholder="Filter products…" value={filter} onChange={e => setFilter(e.target.value)} />
+        <input className="adm-input" style={{ maxWidth: 320 }} placeholder="Filter products…" value={filter} onChange={e => setFilter(e.target.value)} />
         {rows.length === 0 && <p className="adm-muted">No photos yet — the page will be empty after publish.</p>}
-        <div style={{ display: "grid", gap: 10 }}>
+        <div className="adm-more">
           {rows.map((r, i) => {
             const images = productImages(r.productId);
             const img = images.find(im => im === r.image) ? r.image : images[0] || r.image;
             return (
-              <div key={r.key} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid #eef1f5" }}>
+              <div key={r.key} className="adm-item adm-gallery-row">
                 {img ? (
-                  <img src={`/images/${img.replace(/\.[^.]+$/, "")}.webp`} alt="" style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 6, flex: "0 0 auto" }} />
+                  <img src={`/images/${img.replace(/\.[^.]+$/, "")}.webp`} alt="" className="adm-imgpick-thumb" />
                 ) : (
-                  <span className="adm-imgpick-empty" style={{ width: 72, height: 72, display: "grid", placeItems: "center", borderRadius: 6, background: "#f2f4f7", flex: "0 0 auto" }}>—</span>
+                  <span className="adm-imgpick-empty">—</span>
                 )}
-                <div style={{ flex: "1 1 220px", minWidth: 0, display: "grid", gap: 6 }}>
+                <div className="adm-gallery-picks">
                   <select
                     className="adm-select adm-input"
                     value={r.productId}
@@ -417,7 +415,6 @@ export function ContentGallery() {
                 </div>
                 <input
                   className="adm-input"
-                  style={{ maxWidth: 160 }}
                   placeholder="Price text"
                   value={r.priceText}
                   onChange={e => patch(i, { priceText: e.target.value })}
@@ -432,7 +429,7 @@ export function ContentGallery() {
             );
           })}
         </div>
-        <div style={{ marginTop: 12 }}>
+        <div className="adm-more">
           <button
             type="button"
             className="adm-btn adm-btn-ghost adm-btn-sm"

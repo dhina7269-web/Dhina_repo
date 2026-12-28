@@ -23,7 +23,7 @@ export function ChangePassword() {
   return (
     <form className="adm-card adm-panel" onSubmit={submit}>
       <h2>Change password</h2>
-      <p style={{ marginBottom: 14 }}>At least 10 characters, with letters and numbers. Other devices are signed out.</p>
+      <p>At least 10 characters, with letters and numbers. Other devices are signed out.</p>
       {done && <p className="adm-ok">Password changed.</p>}
       {mismatch && <p className="adm-error">The new passwords do not match.</p>}
       {change.error && <p className="adm-error">{change.error.message}</p>}

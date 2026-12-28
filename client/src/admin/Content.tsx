@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { BriefcaseBusiness, House, Images, Settings, Star } from "lucide-react";
 import { useUi } from "./ui";
 
 /** Shared building blocks for the Content screens. */
@@ -108,11 +109,11 @@ export function OrderButtons({ i, n, onMove, disabled }: { i: number; n: number;
 // ---------------------------------------------------------------- settings
 
 const SECTIONS = [
-  { href: "/admin/content/settings", title: "Site settings", text: "Phone, email, address, WhatsApp and the enquiry-alert recipient." },
-  { href: "/admin/content/home", title: "Home page", text: "Hero banner slides, featured products and section images." },
-  { href: "/admin/content/gallery", title: "Photo gallery", text: "The Photos page: which product pictures appear and in what order." },
-  { href: "/admin/content/jobs", title: "Job openings", text: "Vacancies shown on the Careers page." },
-  { href: "/admin/content/reviews", title: "Customer reviews", text: "Reviews from the site; hide or reorder them here." },
+  { href: "/admin/content/settings", icon: Settings, title: "Site settings", text: "Phone, email, address, WhatsApp and the enquiry-alert recipient." },
+  { href: "/admin/content/home", icon: House, title: "Home page", text: "Hero banner slides, featured products and section images." },
+  { href: "/admin/content/gallery", icon: Images, title: "Photo gallery", text: "The Photos page: which product pictures appear and in what order." },
+  { href: "/admin/content/jobs", icon: BriefcaseBusiness, title: "Job openings", text: "Vacancies shown on the Careers page." },
+  { href: "/admin/content/reviews", icon: Star, title: "Customer reviews", text: "Reviews from the site; hide or reorder them here." },
 ];
 
 export function ContentIndex() {
@@ -122,6 +123,7 @@ export function ContentIndex() {
       <div className="adm-grid">
         {SECTIONS.map(s => (
           <Link key={s.href} href={s.href} className="adm-card adm-content-card">
+            <span className="adm-crumb-icon" aria-hidden="true"><s.icon size={19} strokeWidth={2} /></span>
             <h2>{s.title}</h2>
             <p className="adm-muted">{s.text}</p>
           </Link>
@@ -313,7 +315,7 @@ export function ContentJobs() {
         <input type="checkbox" checked={f.active} onChange={e => set({ ...f, active: e.target.checked })} />
         Open — untick to hide this opening without deleting it
       </label>
-      <div>
+      <div className="adm-form-actions">
         <button className="adm-btn adm-btn-sm" type="submit" disabled={pending || !f.title.trim()}>{pending ? "Saving…" : submitLabel}</button>{" "}
         <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => setEditing(null)}>Cancel</button>
       </div>
@@ -327,14 +329,14 @@ export function ContentJobs() {
     <>
       <Link href="/admin/content" className="adm-back">← Site content</Link>
       <PageHead title="Job openings" />
-      <form onSubmit={onNew} className="adm-card" style={{ marginBottom: 16 }}>
+      <section className="adm-card">
         <h2>Add opening</h2>
         {jobForm({ ...newForm, active: true }, v => setNewForm({ title: v.title, location: v.location, points: v.points }), onNew, "Add job", create.isPending)}
-      </form>
+      </section>
 
       <div className="adm-card">
-        <div className="adm-head" style={{ marginBottom: 8 }}>
-          <h2 style={{ margin: 0 }}>Openings ({rows.length})</h2>
+        <div className="adm-card-head">
+          <h2>Openings ({rows.length})</h2>
           {changed && (
             <div className="adm-head-actions">
               <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => reorder.mutate({ ids }, { onSuccess: () => { refresh(); toast("Order saved."); } })} disabled={reorder.isPending}>
@@ -361,7 +363,7 @@ export function ContentJobs() {
                       <>
                         <td><b>{j.title}</b><div className="adm-muted adm-small">{j.points?.length ?? 0} points</div></td>
                         <td>{j.location || <span className="adm-muted">—</span>}</td>
-                        <td>{j.active ? <span className="adm-status s-contacted">Open</span> : <span className="adm-status s-closed">Hidden</span>}</td>
+                        <td>{j.active ? <span className="adm-status s-closed">Open</span> : <span className="adm-status s-spam">Hidden</span>}</td>
                         <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>
                           <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => startEdit(j)}>Edit</button>{" "}
                           <button className="adm-btn adm-btn-danger adm-btn-sm" type="button" onClick={() => void onDelete(j)} disabled={remove.isPending}>Delete</button>
@@ -430,7 +432,7 @@ export function ContentReviews() {
 
   const reviewForm = (f: typeof empty, set: (v: typeof empty) => void, onSubmit: (e: FormEvent) => void, submitLabel: string, pending: boolean, onCancel?: () => void) => (
     <form onSubmit={onSubmit}>
-      <div className="adm-form-grid">
+      <div className="adm-form-grid cols-3">
         <Field label="Reviewer name">
           <input className="adm-input" value={f.name} onChange={e => set({ ...f, name: e.target.value })} required maxLength={160} />
         </Field>
@@ -459,7 +461,7 @@ export function ContentReviews() {
         <input type="checkbox" checked={f.visible} onChange={e => set({ ...f, visible: e.target.checked })} />
         Show this review on the site
       </label>
-      <div>
+      <div className="adm-form-actions">
         <button className="adm-btn adm-btn-sm" type="submit" disabled={pending || !f.name.trim()}>{pending ? "Saving…" : submitLabel}</button>{" "}
         {onCancel && <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={onCancel}>Cancel</button>}
       </div>
@@ -501,14 +503,14 @@ export function ContentReviews() {
     <>
       <Link href="/admin/content" className="adm-back">← Site content</Link>
       <PageHead title="Customer reviews" />
-      <form onSubmit={onNew} className="adm-card" style={{ marginBottom: 16 }}>
+      <section className="adm-card">
         <h2>Add review</h2>
         {reviewForm(newForm, setNewForm, onNew, "Add review", create.isPending)}
-      </form>
+      </section>
 
       <div className="adm-card">
-        <div className="adm-head" style={{ marginBottom: 8 }}>
-          <h2 style={{ margin: 0 }}>Reviews ({rows.length})</h2>
+        <div className="adm-card-head">
+          <h2>Reviews ({rows.length})</h2>
           {changed && (
             <div className="adm-head-actions">
               <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => reorder.mutate({ ids }, { onSuccess: () => { refresh(); toast("Order saved."); } })} disabled={reorder.isPending}>
@@ -534,9 +536,9 @@ export function ContentReviews() {
                     ) : (
                       <>
                         <td><b>{r.name}</b><div className="adm-muted adm-small">{[r.place, r.reviewDate].filter(Boolean).join(" · ")}</div></td>
-                        <td>{"★".repeat(r.rating)}<span className="adm-muted">{"★".repeat(5 - r.rating)}</span></td>
+                        <td className="adm-stars">{"★".repeat(r.rating)}<span>{"★".repeat(5 - r.rating)}</span></td>
                         <td>{r.product || <span className="adm-muted">—</span>}</td>
-                        <td>{r.visible ? "Yes" : <span className="adm-muted">Hidden</span>}</td>
+                        <td>{r.visible ? <span className="adm-status s-closed">Yes</span> : <span className="adm-status s-spam">Hidden</span>}</td>
                         <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>
                           <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => startEdit(r)}>Edit</button>{" "}
                           <button className="adm-btn adm-btn-danger adm-btn-sm" type="button" onClick={() => void onDelete(r)} disabled={remove.isPending}>Delete</button>

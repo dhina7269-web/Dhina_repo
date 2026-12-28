@@ -3,7 +3,7 @@ import { Link, Route, Switch, useLocation, useSearch } from "wouter";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import {
   ArrowLeft, ArrowRight, Contact, ExternalLink, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
-  LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon,
+  ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon,
 } from "lucide-react";
 import { ChangePassword } from "./Account";
 import { Backup, Devices, TextCodes, TwoFactor } from "./Security";
@@ -18,9 +18,9 @@ import { ContentGallery, ContentHome } from "./ContentHome";
 import { Media } from "./Media";
 import { QuoteEdit, QuoteList, QuotePrint } from "./Quotes";
 import { CustomerDetail, CustomerList } from "./Customers";
-import { useUi } from "./ui";
-import { UiProvider } from "./ui";
+import { UiProvider, initials, useUi } from "./ui";
 import "./admin.css";
+import "./panel.css";
 
 function Brand() {
   return (
@@ -440,8 +440,20 @@ function NavLink({ href, icon: Icon, children, match, count }: {
   );
 }
 
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join("") || "?";
+/** Which part of the panel a page belongs to: names the top bar and picks its colour. */
+const PAGES: { base: string; area: string; group?: string; title: string; icon: LucideIcon }[] = [
+  { base: "/admin/enquiries", area: "sales", group: "Sales", title: "Enquiries", icon: Inbox },
+  { base: "/admin/quotes", area: "sales", group: "Sales", title: "Quotes", icon: FileText },
+  { base: "/admin/customers", area: "sales", group: "Sales", title: "Customers", icon: Contact },
+  { base: "/admin/products", area: "catalogue", group: "Catalogue", title: "Products", icon: Package },
+  { base: "/admin/categories", area: "catalogue", group: "Catalogue", title: "Categories", icon: FolderTree },
+  { base: "/admin/media", area: "catalogue", group: "Catalogue", title: "Media", icon: Images },
+  { base: "/admin/content", area: "website", group: "Website", title: "Site content", icon: LayoutTemplate },
+  { base: "/admin/users", area: "team", group: "Team", title: "Logins", icon: UserCog },
+  { base: "/admin/activity", area: "team", group: "Team", title: "Activity", icon: History },
+  { base: "/admin/account", area: "team", title: "Account", icon: KeyRound },
+];
+const HOME_PAGE = { base: "/admin", area: "home", group: undefined, title: "Dashboard", icon: LayoutDashboard };
 
 /** Signed-in layout: sidebar navigation grouped by task; redirects to sign-in when needed. */
 function Shell({ children }: { children: ReactNode }) {
@@ -483,9 +495,24 @@ function Shell({ children }: { children: ReactNode }) {
   const user = me.data;
   const newCount = counts.data?.new ?? 0;
   const under = (base: string) => (p: string) => p.startsWith(base);
+  const here = PAGES.find(p => path.startsWith(p.base)) ?? HOME_PAGE;
+  const account = (
+    <div className="adm-me">
+      <Link href="/admin/account" className="adm-me-link" title="Your account">
+        <span className="adm-avatar" aria-hidden="true">{initials(user.name)}</span>
+        <span className="adm-me-text">
+          <b>{user.name}</b>
+          <small>{user.role === "admin" ? "Admin" : "Staff"} · Account</small>
+        </span>
+      </Link>
+      <button type="button" className="adm-me-out" onClick={() => logout.mutate()} disabled={logout.isPending} title="Sign out" aria-label="Sign out">
+        <LogOut size={17} />
+      </button>
+    </div>
+  );
 
   return (
-    <div className={`adm adm-shell${menuOpen ? " menu-open" : ""}`}>
+    <div className={`adm adm-shell${menuOpen ? " menu-open" : ""}`} data-area={here.area}>
       <header className="adm-mobilebar">
         <button type="button" className="adm-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">
           <Menu size={20} />
@@ -534,24 +561,26 @@ function Shell({ children }: { children: ReactNode }) {
             <ExternalLink size={18} strokeWidth={1.9} aria-hidden="true" />
             <span className="adm-nav-text">View website</span>
           </a>
-          <div className="adm-me">
-            <Link href="/admin/account" className="adm-me-link" title="Your account">
-              <span className="adm-avatar" aria-hidden="true">{initials(user.name)}</span>
-              <span className="adm-me-text">
-                <b>{user.name}</b>
-                <small>{user.role === "admin" ? "Admin" : "Staff"} · Account</small>
-              </span>
-            </Link>
-            <button type="button" className="adm-me-out" onClick={() => logout.mutate()} disabled={logout.isPending} title="Sign out" aria-label="Sign out">
-              <LogOut size={17} />
-            </button>
-          </div>
+          {account}
         </div>
       </aside>
 
-      <UiProvider>
-        <main className="adm-main">{children}</main>
-      </UiProvider>
+      <div className="adm-body">
+        <header className="adm-topbar">
+          <div className="adm-crumb">
+            <span className="adm-crumb-icon" aria-hidden="true"><here.icon size={17} strokeWidth={2} /></span>
+            {here.group && <><span>{here.group}</span><ChevronRight size={14} aria-hidden="true" /></>}
+            <b>{here.title}</b>
+          </div>
+          <a href="/" target="_blank" rel="noreferrer" className="adm-topbar-site">
+            <ExternalLink size={15} aria-hidden="true" /> View website
+          </a>
+          {account}
+        </header>
+        <UiProvider>
+          <main className="adm-main">{children}</main>
+        </UiProvider>
+      </div>
     </div>
   );
 }
@@ -583,7 +612,7 @@ function Notifications() {
   });
   const on = me.data?.digestEmails ?? true;
   return (
-    <section className="adm-card" style={{ marginTop: 20 }}>
+    <section className="adm-card">
       <h2>Email notifications</h2>
       <p className="adm-card-sub">
         Each morning, a list of enquiries whose follow-up date is today or past, for enquiries assigned to you
@@ -606,16 +635,22 @@ function AccountPage() {
   const me = trpc.auth.me.useQuery();
   return (
     <>
-      <h1>Account</h1>
-      <p className="adm-muted">
-        Signed in as {me.data?.name} ({me.data?.email}) · {me.data?.role}
-      </p>
+      <div className="adm-head">
+        <div>
+          <h1>Account</h1>
+          <p className="adm-muted">
+            Signed in as {me.data?.name} ({me.data?.email}) · {me.data?.role}
+          </p>
+        </div>
+      </div>
+      <div className="adm-account">
       <ChangePassword />
       <Notifications />
       <TwoFactor />
       <TextCodes />
       <Devices />
       {me.data?.role === "admin" && <Backup />}
+      </div>
     </>
   );
 }
