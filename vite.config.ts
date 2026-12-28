@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
 import { buildHomeCatalogue } from "./client/src/lib/homeCatalogue";
+import { HOME_CATALOGUE, SITE_DATA_NAMES, saveBuildInfo, siteDataUrl, writeSiteData } from "./server/products/siteData";
 import { siteOriginFrom } from "./shared/siteOrigin";
 import { publicPlatformScript } from "./server/_core/publicConfig";
 
@@ -194,10 +195,38 @@ function vitePluginHomeCatalogue(): Plugin {
   };
 }
 
-const plugins = [vitePluginPublicPlatformConfig(), vitePluginHomeCatalogue(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
+/**
+ * Builds only: what the admin panel publishes stays out of the bundle, in
+ * /site-data/*.js, so publishing does not need a new build (see siteData.ts).
+ */
+function vitePluginSiteData(): Plugin {
+  const names = SITE_DATA_NAMES.join("|");
+  const dataFile = new RegExp(`[\\\\/]data[\\\\/](${names})\\.json$`);
+  let out = "";
+  return {
+    name: "site-data",
+    apply: "build",
+    enforce: "pre",
+    configResolved(config) {
+      out = path.resolve(config.root, config.build.outDir);
+    },
+    resolveId(source) {
+      const name = source === "virtual:home-catalogue" ? HOME_CATALOGUE : dataFile.exec(source)?.[1];
+      return name ? { id: siteDataUrl(name), external: "absolute" } : undefined;
+    },
+    closeBundle(error) {
+      if (error) return;
+      writeSiteData(PROJECT_ROOT, out);
+      saveBuildInfo(PROJECT_ROOT, out, siteUrl);
+    },
+  };
+}
+
+const plugins = [vitePluginSiteData(), vitePluginPublicPlatformConfig(), vitePluginHomeCatalogue(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
 
 // The site's public address (SITE_URL in .env), baked into the pages for canonical links.
-const siteOrigin = siteOriginFrom(process.env.SITE_URL ?? loadEnv("production", import.meta.dirname, "SITE_URL").SITE_URL);
+const siteUrl = process.env.SITE_URL ?? loadEnv("production", import.meta.dirname, "SITE_URL").SITE_URL;
+const siteOrigin = siteOriginFrom(siteUrl);
 
 export default defineConfig({
   plugins,

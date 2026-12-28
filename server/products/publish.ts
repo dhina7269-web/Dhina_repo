@@ -7,6 +7,7 @@ import { TRPCError } from "@trpc/server";
 import { products, publishes } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { logActivity } from "../activity/store";
+import { applyUpdate, prepareUpdate } from "./siteData";
 import { dataDir, projectRoot, publicImagesDir, UPLOADED_IMAGE } from "./paths";
 import { buildLegacyRedirects, listCatalogueDiff, loadCatalogueEntries, mergeCardImages, remapPhotos, type CatalogueChange, type CatalogueEntry } from "./catalogue";
 import {
@@ -26,11 +27,14 @@ import { galleryPhotos, heroSlides, homeImageSlots } from "../../drizzle/schema"
  *
  * Both run as a background job: the request that starts one returns at once
  * with the publish id, and the admin panel polls `publishState` until it
- * finishes. A build takes about a minute, longer than a proxy will hold a
- * request open.
+ * finishes: a full build can take longer than a proxy will hold a request open.
  *
- * The site is built into a side folder (dist/.build-<id>) and swapped in only
- * when the build has succeeded, so visitors never see a missing or half-built
+ * Usually only the data and the pages are written again (siteData.ts), which
+ * takes seconds. The site is bundled anew only when its code has changed since
+ * the live site was built.
+ *
+ * The site is made in a side folder (dist/.build-<id>) and put live only when
+ * everything in it is ready, so visitors never see a missing or half-built
  * dist/public. If anything fails, the catalogue files are put back as they
  * were and the live site is untouched.
  */
@@ -221,16 +225,19 @@ export async function swapSite(next: string, live: string, old: string) {
   removeFolder(old);
 }
 
-/** Build the site into a side folder, then swap it in for dist/public. */
+/** Make the new site in a side folder, then swap it in for dist/public. */
 async function rebuild(jobId: number) {
   const root = projectRoot();
   const dist = path.join(root, "dist");
   const next = path.join(dist, `.build-${jobId}`);
+  const live = path.join(dist, "public");
   removeFolder(next);
   try {
-    await run(process.execPath, [viteBin(), "build", "--outDir", next, "--emptyOutDir"], root);
+    const dataOnly = prepareUpdate(root, live, next, process.env.SITE_URL);
+    if (!dataOnly) await run(process.execPath, [viteBin(), "build", "--outDir", next, "--emptyOutDir"], root);
     await run(process.execPath, [path.join("scripts", "prerender.mjs")], root, { ...process.env, PRERENDER_OUT: next });
-    await swapSite(next, path.join(dist, "public"), path.join(dist, `.old-${jobId}`));
+    if (dataOnly) await applyUpdate(root, next, live);
+    else await swapSite(next, live, path.join(dist, `.old-${jobId}`));
   } finally {
     removeFolder(next);
   }

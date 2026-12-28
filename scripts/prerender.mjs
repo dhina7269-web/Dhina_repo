@@ -136,6 +136,13 @@ const localBusiness = {
 };
 const base = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
 
+// Data files a page needs (server/products/siteData.ts), fetched together with its scripts.
+const SITE_WIDE_DATA = ['settings', 'home-catalogue', 'hero-slides', 'home-featured', 'home-images', 'reviews', 'jobs'];
+const CATALOGUE_DATA = ['products', 'card-images', 'legacy-redirects'];
+const CATALOGUE_KINDS = ['catalogue', 'category', 'product', 'site-map', 'photos'];
+const preloads = (kind) => [...SITE_WIDE_DATA, ...(CATALOGUE_KINDS.includes(kind) ? CATALOGUE_DATA : []), ...(kind === 'photos' ? ['photos'] : [])]
+  .map((name) => `<link rel="modulepreload" href="/site-data/${name}.js"/>`).join('');
+
 function writePage(route) {
   const canonical = `${origin}${route.path}`;
   const heroImage = route.product && cardImage(route.product) ? `${origin}${imageUrl(cardImage(route.product))}` : `${origin}/images/facility-building.webp`;
@@ -147,7 +154,7 @@ function writePage(route) {
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(route.description)}" />`)
     .replace('<body>', route.kind === 'about' ? '<body class="on-about">' : '<body>')
     .replace('<div id="root"></div>', `<div id="root">${genericBody(route)}</div>`)
-    .replace('</head>', `<link rel="canonical" href="${esc(canonical)}"/><meta property="og:type" content="${openGraphType}"/><meta property="og:title" content="${esc(htmlTitle)}"/><meta property="og:description" content="${esc(route.description)}"/><meta property="og:url" content="${esc(canonical)}"/><meta property="og:site_name" content="Oprl Biosciences"/><meta property="og:image" content="${esc(heroImage)}"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="${esc(htmlTitle)}"/><meta name="twitter:description" content="${esc(route.description)}"/><meta name="twitter:image" content="${esc(heroImage)}"/><script type="application/ld+json">${ld}</script></head>`);
+    .replace('</head>', `${preloads(route.kind)}<link rel="canonical" href="${esc(canonical)}"/><meta property="og:type" content="${openGraphType}"/><meta property="og:title" content="${esc(htmlTitle)}"/><meta property="og:description" content="${esc(route.description)}"/><meta property="og:url" content="${esc(canonical)}"/><meta property="og:site_name" content="Oprl Biosciences"/><meta property="og:image" content="${esc(heroImage)}"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="${esc(htmlTitle)}"/><meta name="twitter:description" content="${esc(route.description)}"/><meta name="twitter:image" content="${esc(heroImage)}"/><script type="application/ld+json">${ld}</script></head>`);
   const destination = path.join(out, route.path.replace(/^\//, ''), 'index.html');
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.writeFileSync(destination, html);
