@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  ArrowUpRight,
   Award,
   Clock,
   FlaskConical,
@@ -16,6 +15,7 @@ import { ContactForm } from "@/components/ContactForm";
 import { PageIntro } from "@/components/PageIntro";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { meta } from "@/lib/meta";
+import { ContactMap } from "./ContactMap";
 import "./ContactPage.css";
 
 const CREDENTIALS = [
@@ -196,85 +196,7 @@ export function ContactPage() {
         </div>
       </section>
 
-      <section
-        className="contact-map-band"
-        aria-label="Office location in Madipakkam, Chennai"
-      >
-        <svg
-          className="contact-map-art"
-          viewBox="0 0 1440 360"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <rect width="1440" height="360" fill="#eef2f6" />
-          {/* Park & water zones */}
-          <path d="M980 0 H1220 L1180 120 H940 Z" fill="#e2ebdf" opacity="0.65" />
-          <path d="M0 240 Q260 220 420 360 H0 Z" fill="#e2ebdf" opacity="0.55" />
-          <path d="M1260 190 Q1350 250 1440 240 V360 H1180 Z" fill="#dbe6f2" opacity="0.7" />
-          {/* Secondary urban block grid */}
-          <g stroke="#e0e6ed" strokeWidth="2.5" fill="none">
-            <path d="M80 0 V360 M210 0 V360 M340 0 V360 M490 0 V360 M630 0 V360 M820 0 V360 M960 0 V360 M1120 0 V360 M1290 0 V360" />
-            <path d="M0 48 H1440 M0 118 H1440 M0 196 H1440 M0 278 H1440" />
-          </g>
-          {/* Major Chennai / Madipakkam corridors */}
-          <g stroke="#d2dbe5" strokeWidth="9" strokeLinecap="round" fill="none">
-            <path d="M-20 82 C340 94 640 148 920 178 C1150 202 1320 174 1460 156" />
-            <path d="M560 -20 L685 182 L755 380" />
-            <path d="M980 -20 L860 198 L720 380" />
-            <path d="M220 380 L430 164 L540 -20" />
-          </g>
-          <g stroke="#ffffff" strokeWidth="4" strokeLinecap="round" fill="none" opacity="0.85">
-            <path d="M-20 82 C340 94 640 148 920 178 C1150 202 1320 174 1460 156" />
-            <path d="M560 -20 L685 182 L755 380" />
-            <path d="M980 -20 L860 198 L720 380" />
-          </g>
-          {/* Subtle district & road labels */}
-          <g fill="#7c8a99" fontFamily="Plus Jakarta Sans, sans-serif" fontSize="12" fontWeight="600" letterSpacing="0.04em">
-            <text x="580" y="72">ULLAGARAM</text>
-            <text x="895" y="128">VELACHERY MAIN RD</text>
-            <text x="795" y="252">MADIPAKKAM</text>
-            <text x="415" y="218">INNER RING RD</text>
-            <text x="1085" y="295">PALLIKARANAI</text>
-          </g>
-        </svg>
-
-        <a
-          className="contact-map-pin"
-          href="https://www.google.com/maps?q=12.9703,80.18997"
-          target="_blank"
-          rel="noreferrer"
-          aria-label="Open Oprl Biosciences Madipakkam location in Google Maps"
-        >
-          <span className="contact-pin-pulse" aria-hidden="true" />
-          <span className="contact-pin-dot" aria-hidden="true">
-            <MapPin size={18} />
-          </span>
-          <span className="contact-pin-label">Oprl Biosciences · Vigneshwara Nagar</span>
-        </a>
-
-        <div className="wrap contact-map-overlay">
-          <div className="contact-map-card">
-            <div className="contact-map-head">
-              <strong>Oprl Biosciences Pvt. Ltd.</strong>
-              <span className="contact-map-rating">4.9 ★ · Verified</span>
-            </div>
-            <p>
-              2nd, 3/5, 3rd Cross Street, Vigneshwara Nagar, Ullagaram,
-              Madipakkam, Chennai – 600091
-            </p>
-            <div className="contact-map-foot">
-              <span>12.9703, 80.18997</span>
-              <a
-                href="https://www.google.com/maps?q=12.9703,80.18997"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open Google Maps <ArrowUpRight size={15} />
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <ContactMap />
 
       <section
         className="contact-support-band"
