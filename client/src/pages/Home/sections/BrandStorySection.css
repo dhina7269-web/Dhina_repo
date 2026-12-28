@@ -262,42 +262,47 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
   .bs-orb-side .bs-orb-cap { align-self: stretch; }
 }
 
-/* Phone: heading on the left, then one compact card per item, photo beside
-   its caption. Only as tall as its content. */
+/* Phone: the whole section fits one screen. The three items are rows of one
+   panel; each photo fills one side of its row and melts into the panel. */
 @media (max-width: 767px) {
   html body main > section.brand-story-section.brand-story-section { min-height: 0; }
-  .brand-story-section { --bs-wrap: calc(100% - 32px); }
-  .bs-stage { padding: 76px 0; gap: 30px; }
-  .bs-head { align-items: flex-start; gap: 14px; text-align: left; }
-  .bs-eyebrow { padding: 6px 13px; font-size: 11px; letter-spacing: .16em; }
+  .brand-story-section { --bs-wrap: calc(100% - 32px); --bs-panel: 8, 38, 72; }
+  .bs-stage { padding: 56px 0 52px; gap: 22px; }
+  .bs-head { align-items: flex-start; gap: 10px; text-align: left; }
+  .bs-eyebrow { padding: 5px 12px; font-size: 11px; letter-spacing: .16em; }
   html body main .brand-story-section .bs-section-heading.bs-section-heading {
-    font-size: clamp(2.7rem, 13.4vw, 3.6rem) !important;
+    font-size: clamp(2.4rem, 11.6vw, 3.1rem) !important;
   }
-  .bs-lead { color: rgba(255, 255, 255, .88); font-size: 16px; text-wrap: wrap; }
-  .bs-orbs { grid-template-columns: minmax(0, 1fr); gap: 30px; }
-  /* No box of its own: a photo and, over its lower corner, the caption panel. */
+  .bs-lead { color: rgba(255, 255, 255, .88); font-size: 15px; line-height: 1.5; text-wrap: wrap; }
+  .bs-orbs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+    border-radius: 24px;
+    border: 1px solid rgba(158, 201, 240, .3);
+    background: rgb(var(--bs-panel));
+    box-shadow: 0 30px 54px -28px rgba(2, 12, 26, .85);
+  }
   .bs-orb,
   .bs-orb-film {
     grid-column: auto;
     grid-row: auto;
-    display: block;
-    overflow: visible;
+    flex-direction: row;
+    min-height: 136px;
     background: none;
     border: 0;
     border-radius: 0;
     box-shadow: none;
   }
+  .bs-orb + .bs-orb { border-top: 1px solid rgba(158, 201, 240, .2); }
   .bs-film-slot, .bs-range { display: none; }
   .bs-orb-side .bs-orb-disc,
   .bs-film-still {
     display: block;
-    position: relative;
-    width: 86%;
-    height: clamp(176px, 50vw, 230px);
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 54%;
     overflow: hidden;
-    border-radius: 22px;
-    border: 1px solid rgba(190, 220, 247, .3);
-    box-shadow: 0 26px 44px -26px rgba(2, 12, 26, .85);
   }
   .bs-film-still img {
     position: absolute;
@@ -306,27 +311,30 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
     height: 100%;
     object-fit: cover;
   }
+  :is(.bs-orb-side .bs-orb-disc, .bs-film-still)::after {
+    content: "";
+    position: absolute;
+    inset: 0 -1px;
+    background: linear-gradient(90deg, rgb(var(--bs-panel)) 4%, rgba(var(--bs-panel), .82) 30%, rgba(var(--bs-panel), .1) 78%);
+  }
   .bs-orb-cap,
   .bs-orb-film .bs-orb-cap {
     position: relative;
     display: block;
-    width: 82%;
-    margin: -58px 0 0 auto;
-    padding: 16px 18px 17px;
-    background: linear-gradient(150deg, rgba(16, 66, 116, .97), rgba(6, 30, 58, .97));
-    border: 1px solid rgba(158, 201, 240, .32);
-    border-radius: 18px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 22px 36px -22px rgba(2, 12, 26, .9);
+    flex: 0 0 66%;
+    align-self: center;
+    padding: 14px 0 14px 18px;
   }
-  /* Every second one is mirrored. */
-  .bs-orb:nth-child(even) :is(.bs-orb-disc, .bs-film-still) { margin-left: auto; }
-  .bs-orb:nth-child(even) .bs-orb-cap { margin-left: 0; margin-right: auto; }
+  /* The middle row is mirrored. */
+  .bs-orb:nth-child(even) :is(.bs-orb-disc, .bs-film-still) { inset: 0 auto 0 0; }
+  .bs-orb:nth-child(even) :is(.bs-orb-disc, .bs-film-still)::after { transform: scaleX(-1); }
+  .bs-orb:nth-child(even) .bs-orb-cap { margin-left: auto; padding: 14px 18px 14px 0; }
   html body main .brand-story-section .bs-orb-cap.bs-orb-cap h3 {
-    margin-bottom: 6px !important;
-    font-size: 22px !important;
+    margin-bottom: 5px !important;
+    font-size: 20px !important;
     font-weight: 500 !important;
   }
-  .bs-orb-cap p { color: rgba(255, 255, 255, .86); font-size: 14.5px; line-height: 1.5; }
+  .bs-orb-cap p { color: rgba(255, 255, 255, .9); font-size: 13.5px; line-height: 1.45; }
 }
 
 /* Reduced motion: nothing moves or hides; the film has controls instead */
