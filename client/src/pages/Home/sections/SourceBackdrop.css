@@ -1,8 +1,7 @@
 /* Circles behind the steps and Featured products (SourceBackdrop.tsx): the
    page's blue in the circles, a light white-to-teal background around
-   them. --cw is the content scale: the
-   circles are placed and sized from it so they keep the same place around
-   the content at every width. */
+   them. Each is centred on a side edge of the screen, with its whole height
+   inside the section, so it always shows as an exact half circle. */
 .source-sky {
   position: absolute;
   inset: 0;
@@ -47,20 +46,21 @@ html body main .steps-pin-stage.steps-pin-stage + .watch-band { margin-top: 0; }
 
 /* In the pinned frame, so it scrolls and pins together with the text. */
 .source-backdrop-circles {
-  --cw: min(100vw, 1440px);
+  /* The radius: the half circle is a little shorter than the screen. */
+  --r: min(42vw, 44vh);
   position: absolute;
-  top: 0;
-  left: 50%;
+  inset: 0;
   z-index: -1;
-  width: 0;
-  height: 0;
+  /* Blends the section's top edge into the blue; the circles lie over it. */
+  background: linear-gradient(180deg, var(--blue, #0d4779) 0%, rgba(13, 71, 121, .86) 36px, rgba(13, 71, 121, 0) 150px);
   pointer-events: none;
 }
 
 .sb-circle {
   position: absolute;
-  /* The site-wide `* { max-width: 100% }` would squash these to the
-     zero-width holder. */
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  /* The site-wide `* { max-width: 100% }` would squash these. */
   max-width: none;
   border-radius: 50%;
   transform: rotate(var(--sc-rot, 0deg));
@@ -113,38 +113,22 @@ html body main .steps-pin-stage.steps-pin-stage + .watch-band { margin-top: 0; }
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
 }
 
-/* Right: beside steps 03-04, reaching down past the Featured heading. */
+/* Right: beside the steps. */
 .sb-circle-a {
-  --r: calc(var(--cw) * .51);
-  left: calc(var(--cw) * .59 - var(--r));
-  top: calc(var(--cw) * .115 - var(--r));
-  width: calc(var(--r) * 2);
-  height: calc(var(--r) * 2);
+  top: 48px;
+  left: calc(100% - var(--r));
 }
 /* Left: low down, behind the first Featured product cards. Turns the other
    way. */
 .sb-circle-b {
-  --r: calc(var(--cw) * .53);
-  left: calc(var(--cw) * -.7 - var(--r));
-  top: calc(var(--cw) * .82 - var(--r));
-  width: calc(var(--r) * 2);
-  height: calc(var(--r) * 2);
+  bottom: 24px;
+  left: calc(var(--r) * -1);
   transform: rotate(calc(var(--sc-rot, 0deg) * -1));
 }
 
-/* Phones: the steps stack up and run much taller, so the circles are
-   larger and the left one sits lower, behind the product carousel. */
+/* Phones: sized from the width only, so the address bar never resizes them. */
 @media (max-width: 700px) {
-  .sb-circle-a {
-    --r: 70vw;
-    left: calc(70vw - var(--r));
-    top: calc(55vw - var(--r));
-  }
-  .sb-circle-b {
-    --r: 74vw;
-    left: calc(-68vw - var(--r));
-    top: calc(250vw - var(--r));
-  }
+  .source-backdrop-circles { --r: 60vw; }
 }
 
 /* Text colour follows what is behind it, letter by letter: navy and blue
