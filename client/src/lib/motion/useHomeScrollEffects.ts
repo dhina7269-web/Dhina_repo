@@ -52,9 +52,9 @@ export function useHomeScrollEffects(
     const hcSlides = main.querySelector<HTMLElement>(".home-hero .hc-slides");
     const heroCenter = main.querySelector<HTMLElement>(".home-hero .hero-center");
     // Hero and facts row: held in place while the Why OPRL photo zooms.
-    const heroSection = main.querySelector<HTMLElement>(":scope > .home-hero");
+    const heroSection = main.querySelector<HTMLElement>(".facts-deck > .home-hero");
     const heroHoldTargets = Array.from(
-      main.querySelectorAll<HTMLElement>(":scope > .home-hero, .facts-deck > .home-facts")
+      main.querySelectorAll<HTMLElement>(".facts-deck > :is(.home-hero, .home-facts)")
     );
 
     // Cards stack: Why OPRL (Card 1, which turns into "Welcome to OPRL"), Video (Card 2), and Browse by category sheet
@@ -259,6 +259,8 @@ export function useHomeScrollEffects(
         facts?.classList.remove("is-tight");
         if (deckRoom() < 12) facts?.classList.add("is-tight");
         const baseTop = factsTop() + (facts?.offsetHeight ?? 0) + 14;
+        // The hero photo stops with its lower edge where the cards stop.
+        heroSection?.style.setProperty("--hero-pin-top", `${Math.round(baseTop - heroH)}px`);
         mStickyTops = mobileCards.map((_, i) => baseTop + i * stepPx);
         mStickyTops.forEach((topPx, i) => {
           whyCatStack.style.setProperty(`--m-stack-top-${i}`, `${topPx}px`);
@@ -803,6 +805,8 @@ export function useHomeScrollEffects(
         }
         applyMobileDeck(p, coverP);
         applyHeroHold(0, 0, false, 0);
+        // Behind the stats the photo rests: no slide changes, no buttons.
+        heroSection?.classList.toggle("is-scroll-held", y > heroH - mStickyTops[0]);
         applyWhyLift(0);
         applyWhyLabParallax(0);
         if (welcomeSplitRef) welcomeSplitRef.current = 0;

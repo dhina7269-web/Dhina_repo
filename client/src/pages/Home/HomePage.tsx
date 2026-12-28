@@ -134,31 +134,32 @@ export function HomePage() {
       <HomeIntro />
       <div className="m-scroll-progress" aria-hidden="true" />
       <main>
-        <section className="hero home-hero">
-          <HeroCarousel onChange={handleSlideChange} />
-          <MoleculeField />
-          <div className="wrap hero-center">
-            <div className="eyebrow">
-              <span />
-              CHENNAI · INDIA · EST. 2012
-            </div>
-            <h1 key={`h-${slide}`} className={sweepOnce && !reduced ? "is-sweeping" : undefined}>
-              <Words text={copy.title} />{" "}
-              <em>
-                <Words text={copy.em} start={titleWords} />
-              </em>
-            </h1>
-            <p key={`p-${slide}`} className={`hero-rise${slide ? " hero-swap" : ""}`}>
-              {copy.subtitle}
-            </p>
-            <div className="hero-rise hero-rise-2">
-              <SearchHero />
-            </div>
-          </div>
-        </section>
-        {/* Phones: the stats stay pinned under the header while the cards below
-            stack up; this box is the stretch they are pinned for. */}
+        {/* Phones: the stats stay pinned under the header, with the foot of the hero
+            photo behind them, while the cards below stack up; this box is the
+            stretch they are pinned for. */}
         <div className="facts-deck">
+          <section className="hero home-hero">
+            <HeroCarousel onChange={handleSlideChange} />
+            <MoleculeField />
+            <div className="wrap hero-center">
+              <div className="eyebrow">
+                <span />
+                CHENNAI · INDIA · EST. 2012
+              </div>
+              <h1 key={`h-${slide}`} className={sweepOnce && !reduced ? "is-sweeping" : undefined}>
+                <Words text={copy.title} />{" "}
+                <em>
+                  <Words text={copy.em} start={titleWords} />
+                </em>
+              </h1>
+              <p key={`p-${slide}`} className={`hero-rise${slide ? " hero-swap" : ""}`}>
+                {copy.subtitle}
+              </p>
+              <div className="hero-rise hero-rise-2">
+                <SearchHero />
+              </div>
+            </div>
+          </section>
           <section className="facts wrap home-facts">
             {facts.map((f, i) => {
               const Icon = FACT_ICONS[i % FACT_ICONS.length];
