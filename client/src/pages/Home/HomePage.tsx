@@ -51,7 +51,8 @@ export function HomePage() {
   const stepsGridRef = useRef<HTMLDivElement>(null);
   const [lineStyle, setLineStyle] = useState<CSSProperties>({});
   const whyMorphRef = useRef(0);
-  useHomeScrollEffects(whyMorphRef);
+  const welcomeSilkRef = useRef(0);
+  useHomeScrollEffects(whyMorphRef, undefined, welcomeSilkRef);
 
   useEffect(() => {
     if (reduced) {
@@ -180,7 +181,7 @@ export function HomePage() {
                 <div className="why-panel" data-tint="sky">
                   <div className="stack-card-dim" aria-hidden="true" />
                   <DotField variant="panel" ambient />
-                  <WelcomeLogo progressRef={whyMorphRef} reducedMotion={reduced} />
+                  <WelcomeLogo progressRef={whyMorphRef} silkRef={welcomeSilkRef} reducedMotion={reduced} />
                   <div className="why-top">
                     <div className="why-intro-card">
                       <div className="m-stack-dim" aria-hidden="true" />

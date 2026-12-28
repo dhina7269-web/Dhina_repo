@@ -15,16 +15,20 @@ const part = (p: number, from: number, to: number) => {
  * "Welcome to OPRL" (tablet and desktop; phones hide it in HomePage.css).
  * Once the Why OPRL content has scrolled away, two ribbons flow in from the sides of the
  * screen and curl into the O and the P of the logo; then the words rise. Behind
- * them, two wide ribbons in the panel's own blues run in across the screen.
+ * them, two wide ribbons in the panel's own blues run in across the screen,
+ * already while that content is leaving, so the panel is never empty.
  *
  * `progressRef` comes from useHomeScrollEffects: 1..2 =
  * this builds up, 2..3 = it leaves as Browse by category arrives.
+ * `silkRef` (0..1, same source) = the wide ribbons.
  */
 export function WelcomeLogo({
   progressRef,
+  silkRef,
   reducedMotion,
 }: {
   progressRef: MutableRefObject<number>;
+  silkRef: MutableRefObject<number>;
   reducedMotion: boolean;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -43,6 +47,7 @@ export function WelcomeLogo({
     const words = stage.querySelectorAll<HTMLElement>(".why-welcome-word > span");
 
     let shown = -1;
+    let silkShown = 0;
     let drawn: number[] = [];
     const silkDrawn: number[] = [];
     const silkShaded: number[] = [];
@@ -60,10 +65,10 @@ export function WelcomeLogo({
       inner.style.opacity = String(1 - out);
       inner.style.transform = out ? `translate3d(0, ${-40 * out}px, 0)` : "";
       bg.style.opacity = String(1 - out);
-      bg.style.visibility = p > 0 && out < 1 ? "visible" : "hidden";
-      glow.style.opacity = String(part(p, 0.1, 0.8));
+      bg.style.visibility = silkShown > 0 && out < 1 ? "visible" : "hidden";
+      glow.style.opacity = String(part(silkShown, 0.1, 0.9));
       silks.forEach((el, i) => {
-        const q = clamp01((p - i * 0.08) / 0.82);
+        const q = clamp01((silkShown - i * 0.12) / 0.88);
         if (q === silkDrawn[i]) return;
         silkDrawn[i] = q;
         const silk = drawSilk(i, q);
@@ -101,10 +106,16 @@ export function WelcomeLogo({
       const target = progressRef.current;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      let next = shown < 0 ? target : shown + (target - shown) * (1 - Math.exp(-dt * 10));
-      if (Math.abs(target - next) < 0.0005) next = target;
-      if (next !== shown) {
+      const ease = 1 - Math.exp(-dt * 10);
+      const follow = (from: number, to: number) => {
+        const v = from + (to - from) * ease;
+        return Math.abs(to - v) < 0.0005 ? to : v;
+      };
+      const next = shown < 0 ? target : follow(shown, target);
+      const nextSilk = follow(silkShown, silkRef.current);
+      if (next !== shown || nextSilk !== silkShown) {
         shown = next;
+        silkShown = nextSilk;
         draw(shown);
       }
       raf = requestAnimationFrame(tick);
@@ -126,7 +137,7 @@ export function WelcomeLogo({
       ro.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [progressRef, reducedMotion]);
+  }, [progressRef, silkRef, reducedMotion]);
 
   return (
     <div ref={stageRef} className="why-welcome-stage">

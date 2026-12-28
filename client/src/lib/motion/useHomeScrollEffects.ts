@@ -40,7 +40,9 @@ export function useHomeScrollEffects(
   whyMorphRef?: MutableRefObject<number>,
   /** Welcome split (wider than 640px): 0..1 while the video opens between
    * "Welcome" and "to", holds, then grows to fill the screen. */
-  welcomeSplitRef?: MutableRefObject<number>
+  welcomeSplitRef?: MutableRefObject<number>,
+  /** 0..1: the wide ribbons behind "Welcome to OPRL" running in. */
+  welcomeSilkRef?: MutableRefObject<number>
 ) {
   useEffect(() => {
     if (typeof window === "undefined" || prefersReducedMotion()) return;
@@ -832,6 +834,13 @@ export function useHomeScrollEffects(
         if (whyMorphRef) {
           whyMorphRef.current = r3(fallP + morphP);
         }
+        // The wide ribbons run in while the content is still leaving, so the
+        // panel under it is never empty.
+        if (welcomeSilkRef) {
+          const silkStart = expandPinStartY - viewH * 0.12;
+          const silkEnd = morphStart + morphSpan * 0.3;
+          welcomeSilkRef.current = r3(clamp((y - silkStart) / Math.max(1, silkEnd - silkStart), 0, 1));
+        }
         const approachT = clamp(
           y / Math.max(240, expandPinStartY > 120 ? expandPinStartY : 520),
           0,
@@ -1154,6 +1163,7 @@ export function useHomeScrollEffects(
         }
       });
       if (whyMorphRef) whyMorphRef.current = 0;
+      if (welcomeSilkRef) welcomeSilkRef.current = 0;
       if (welcomeSplitRef) welcomeSplitRef.current = 0;
       if (whyPanel) {
         whyPanel.classList.remove("is-why-morphed");
