@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
+import { buildHomeCatalogue } from "./client/src/lib/homeCatalogue";
 import { siteOriginFrom } from "./shared/siteOrigin";
 import { publicPlatformScript } from "./server/_core/publicConfig";
 
@@ -169,7 +170,25 @@ function vitePluginPublicPlatformConfig(): Plugin {
   };
 }
 
-const plugins = [vitePluginPublicPlatformConfig(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
+/** "virtual:home-catalogue": what the home page shows of the catalogue (see lib/homeCatalogue.ts). */
+function vitePluginHomeCatalogue(): Plugin {
+  const id = "virtual:home-catalogue";
+  const data = (name: string) => path.join(PROJECT_ROOT, "client", "src", "data", name);
+  return {
+    name: "home-catalogue",
+    resolveId: source => (source === id ? `\0${id}` : undefined),
+    load(loaded) {
+      if (loaded !== `\0${id}`) return;
+      const read = (name: string) => {
+        this.addWatchFile(data(name));
+        return JSON.parse(fs.readFileSync(data(name), "utf8"));
+      };
+      return `export default ${JSON.stringify(buildHomeCatalogue(read("products.json"), read("home-featured.json")))}`;
+    },
+  };
+}
+
+const plugins = [vitePluginPublicPlatformConfig(), vitePluginHomeCatalogue(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
 
 // The site's public address (SITE_URL in .env), baked into the pages for canonical links.
 const siteOrigin = siteOriginFrom(process.env.SITE_URL ?? loadEnv("production", import.meta.dirname, "SITE_URL").SITE_URL);

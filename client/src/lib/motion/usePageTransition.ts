@@ -4,6 +4,7 @@ import "@/lib/scrollMemory";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { BaseLocationHook, BaseSearchHook } from "wouter";
+import { loadCatalogue, mustLoadFor } from "@/routes/catalogueLoader";
 import { MOTION } from "./tokens";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
@@ -39,6 +40,22 @@ function commit(next: Snapshot) {
 function subscribe(fn: () => void) {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+/** Runs `go` once the files `pathname` needs are here; only the latest request counts. */
+let request = 0;
+function whenReady(pathname: string, go: () => void, url = pathname) {
+  const mine = ++request;
+  if (!mustLoadFor(pathname)) return go();
+  loadCatalogue().then(
+    () => {
+      if (mine === request) go();
+    },
+    // Offline, or the site was republished meanwhile: open the page the plain way.
+    () => {
+      if (mine === request) window.location.assign(url);
+    }
+  );
 }
 
 function runTransition(applyUrl: () => void, isSameRoute: boolean) {
@@ -95,7 +112,7 @@ if (typeof window !== "undefined") {
     const nextPath = window.location.pathname;
     const nextSearch = window.location.search;
     const isSame = nextPath === snapshot.pathname && nextSearch === snapshot.search;
-    runTransition(() => {}, isSame);
+    whenReady(nextPath, () => runTransition(() => {}, isSame), window.location.href);
   });
 
   window.addEventListener("hashchange", () => {
@@ -116,13 +133,13 @@ export function motionNavigate<S = unknown>(
   const isSameRoute =
     resolved.pathname === snapshot.pathname && resolved.search === snapshot.search;
 
-  runTransition(() => {
+  whenReady(resolved.pathname, () => runTransition(() => {
     window.history[replace ? "replaceState" : "pushState"](state, "", resolved.pathname + resolved.search + resolved.hash);
     if (isSameRoute && resolved.hash) {
       const target = document.getElementById(decodeURIComponent(resolved.hash.slice(1)));
       target?.scrollIntoView();
     }
-  }, isSameRoute);
+  }, isSameRoute), resolved.href);
 }
 
 /** Custom wouter location hook triggering <main>-scoped page transitions (Effect 2). */

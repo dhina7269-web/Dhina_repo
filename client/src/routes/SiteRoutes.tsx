@@ -1,3 +1,4 @@
+import { Suspense, type ReactNode } from "react";
 import { Route, Switch } from "wouter";
 import { Shell } from "@/components/layout/Shell";
 import { AboutPage } from "@/pages/About/AboutPage";
@@ -5,43 +6,57 @@ import { CareersPage } from "@/pages/Careers/CareersPage";
 import { ContactPage } from "@/pages/Contact/ContactPage";
 import { HomePage } from "@/pages/Home/HomePage";
 import { LegalPage } from "@/pages/Legal/LegalPage";
-import { PhotosPage } from "@/pages/Photos/PhotosPage";
-import { ProductDetail } from "@/pages/ProductDetail/ProductDetail";
-import { CategoryRoute } from "@/pages/Products/CategoryRoute";
-import { ProductsPage } from "@/pages/Products/ProductsPage";
+// Styles of the separately loaded pages (cataloguePages.ts). They stay in the
+// main stylesheet, in this order, so no rule changes which one wins.
+import "@/pages/Photos/PhotosPage.css";
+import "@/pages/NotFound/NotFound.css";
+import "@/pages/ProductDetail/ProductDetail.css";
+import "@/components/ProductCard.css";
+import "@/pages/Products/ProductsPage.css";
 import { RequestStatusPage } from "@/pages/RequestStatus/RequestStatusPage";
 import { ReviewsPage } from "@/pages/Reviews/ReviewsPage";
-import { SiteMap } from "@/pages/SiteMap/SiteMap";
-import { LegacyRedirect } from "@/routes/LegacyRedirect";
+import { cataloguePages, loadCatalogue } from "@/routes/catalogueLoader";
+
+/** A page from cataloguePages.ts. It has normally loaded before we get here. */
+function Catalogue({ children }: { children: (pages: typeof import("./cataloguePages")) => ReactNode }) {
+  const pages = cataloguePages();
+  if (!pages) throw loadCatalogue();
+  return children(pages);
+}
+const inCatalogue = (children: (pages: typeof import("./cataloguePages")) => ReactNode) => (
+  <Suspense fallback={null}>
+    <Catalogue>{children}</Catalogue>
+  </Suspense>
+);
 
 export default function Home() {
   return (
     <Shell>
       <Switch>
         <Route path="/" component={HomePage} />
-        <Route path="/products">{() => <ProductsPage />}</Route>
+        <Route path="/products">{() => inCatalogue(c => <c.ProductsPage />)}</Route>
         <Route path="/products/:slug">
-          {p => <ProductDetail slug={p.slug} />}
+          {p => inCatalogue(c => <c.ProductDetail slug={p.slug} />)}
         </Route>
         <Route path="/category/:slug">
-          {p => <CategoryRoute slug={p.slug} />}
+          {p => inCatalogue(c => <c.CategoryRoute slug={p.slug} />)}
         </Route>
         <Route path="/about" component={AboutPage} />
-        <Route path="/photos" component={PhotosPage} />
+        <Route path="/photos">{() => inCatalogue(c => <c.PhotosPage />)}</Route>
         <Route path="/reviews" component={ReviewsPage} />
         <Route path="/careers" component={CareersPage} />
         <Route path="/contact" component={ContactPage} />
         <Route path="/request/:token">
           {p => <RequestStatusPage token={p.token} />}
         </Route>
-        <Route path="/site-map" component={SiteMap} />
+        <Route path="/site-map">{() => inCatalogue(c => <c.SiteMap />)}</Route>
         <Route path="/privacy-policy">
           <LegalPage />
         </Route>
         <Route path="/terms">
           <LegalPage terms />
         </Route>
-        <Route component={LegacyRedirect} />
+        <Route>{() => inCatalogue(c => <c.LegacyRedirect />)}</Route>
       </Switch>
     </Shell>
   );

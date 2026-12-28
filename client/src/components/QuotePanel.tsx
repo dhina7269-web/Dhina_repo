@@ -26,19 +26,19 @@ import {
   sku,
   type Product,
 } from "@/lib/catalog";
+import { isRequestQuoteLink, quoteLinkProduct } from "@/lib/quoteLinks";
 import {
   MAX_ITEMS,
   OPEN_QUOTE_EVENT,
   quoteList,
   useQuoteList,
 } from "@/lib/quoteList";
-import "./QuotePanel.css";
 
 /**
  * Quote request panel with the visitor's quote list. Every "Get quote" link
  * on the site points to /contact?product=<name>#enquiry; a plain click on
  * one adds that product to the list and opens this panel on the current
- * page. More products can be added from the panel's search or from other
+ * page (QuotePanelLoader.tsx loads this file on the first one). More products can be added from the panel's search or from other
  * "Get quote" buttons, and the whole list is sent as one request. Links
  * opened in a new tab (or without script) still reach the Contact page.
  */
@@ -62,25 +62,6 @@ const savedContact = (): { name?: string; phone?: string; email?: string } => {
 
 const byName = new Map(products.map(p => [p.name.trim(), p]));
 const findProduct = (name: string) => byName.get(name.trim());
-
-/** The product named by a "Get quote" link, or null for any other link. */
-function quoteLinkProduct(a: HTMLAnchorElement): string | null {
-  const url = new URL(a.href, window.location.href);
-  if (url.origin !== window.location.origin || url.pathname !== "/contact")
-    return null;
-  return url.searchParams.get("product")?.trim() || null;
-}
-
-/** True for the header's general "Request quote" link. */
-const isRequestQuoteLink = (a: HTMLAnchorElement) => {
-  const url = new URL(a.href, window.location.href);
-  return (
-    url.origin === window.location.origin &&
-    url.pathname === "/contact" &&
-    !url.search &&
-    url.hash === "#enquiry"
-  );
-};
 
 const listEntry = (name: string) => {
   const p = findProduct(name);

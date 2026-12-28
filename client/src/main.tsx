@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { startLogin } from "./const";
+import { loadCatalogue, mustLoadFor } from "./routes/catalogueLoader";
 import "./components/layout/navPill";
 
 const queryClient = new QueryClient();
@@ -58,10 +59,14 @@ const trpcClient = trpc.createClient({
   ],
 });
 
-createRoot(document.getElementById("root")!).render(
+const render = () => createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
       <App />
     </QueryClientProvider>
   </trpc.Provider>
 );
+
+// Until then the pre-rendered page stays visible.
+if (mustLoadFor(window.location.pathname)) loadCatalogue().then(render, render);
+else render();

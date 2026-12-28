@@ -2,12 +2,14 @@ import { useRef, useState } from "react";
 import { ArrowRight, ChevronDown, FlaskConical } from "lucide-react";
 import { Link } from "wouter";
 import { Words } from "@/components/Words";
-import { cats, imgSrc, catPath } from "@/lib/catalog";
+import home from "virtual:home-catalogue";
+import { imgSrc, catPath } from "@/lib/catalogueCore";
 import { useDealCards } from "@/lib/motion/useDealCards";
 import { useTilt } from "@/lib/motion/useTilt";
 import { useTilePhotoCycle } from "@/lib/motion/useTilePhotoCycle";
-import { categoryPhoto, homeCategoryNames } from "@/pages/Home/homeData";
 import "./HomeCategories.css";
+
+const cats = home.categories;
 
 export function HomeCategories() {
   const [showAll, setShowAll] = useState(false);
@@ -39,28 +41,8 @@ export function HomeCategories() {
           ref={mosaicRef}
           className={showAll ? "category-mosaic is-expanded" : "category-mosaic"}
         >
-        {homeCategoryNames
-          .map(n => cats.find(c => c.name === n))
-          .filter((c): c is (typeof cats)[number] => !!c)
-          .map((c, idx) => {
-            const pick = categoryPhoto[c.name];
-            const img =
-              (pick &&
-              c.items.some(
-                p => p.mainImage === pick || (p.images || []).includes(pick)
-              )
-                ? pick
-                : undefined) || c.items.find(p => p.mainImage)?.mainImage;
-            // Up to 2 more product photos from the same category for the slow crossfade.
-            const extras = img
-              ? [
-                  ...new Set(
-                    c.items
-                      .map(p => p.mainImage)
-                      .filter((m): m is string => !!m && m !== img && !!imgSrc(m))
-                  ),
-                ].slice(0, 2)
-              : [];
+        {home.tiles.map((c, idx) => {
+            const [img, ...extras] = c.photos;
             return (
               <Link
                 className="mosaic-tile"
@@ -74,8 +56,8 @@ export function HomeCategories() {
                   </i>
                   <b>{c.name}</b>
                   <small>
-                    {c.items.length}{" "}
-                    {c.items.length === 1 ? "product" : "products"}
+                    {c.count}{" "}
+                    {c.count === 1 ? "product" : "products"}
                   </small>
                   <span className="mosaic-go" aria-hidden="true">
                     <ArrowRight size={16} />
@@ -123,7 +105,7 @@ export function HomeCategories() {
                 className="home-cat-chip"
               >
                 <span>{c.name}</span>
-                <small>{c.items.length}</small>
+                <small>{c.count}</small>
               </Link>
             ))}
           </div>
