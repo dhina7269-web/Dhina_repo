@@ -156,28 +156,83 @@ async function renameWithRetry(from: string, to: string) {
   }
 }
 
+/** Delete a folder. Leftovers are harmless (removed at the next start), so a locked one is not an error. */
+function removeFolder(dir: string) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (err) {
+    console.warn(`[Publish] Could not remove ${path.basename(dir)}:`, (err as Error).message);
+  }
+}
+
+const filesIn = (dir: string): string[] =>
+  fs.existsSync(dir)
+    ? fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter(e => e.isFile())
+        .map(e => path.relative(dir, path.join(e.parentPath, e.name)))
+    : [];
+
+/**
+ * Make `live` the same as `next` file by file. Pages are copied last, once
+ * every script and picture they need is there; files the new site no longer
+ * has are removed after that.
+ */
+async function copyOver(next: string, live: string) {
+  const files = filesIn(next);
+  const isPage = (f: string) => f.endsWith(".html");
+  for (const f of [...files.filter(f => !isPage(f)), ...files.filter(isPage)]) {
+    const to = path.join(live, f);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        fs.copyFileSync(path.join(next, f), to);
+        break;
+      } catch (err) {
+        if (attempt >= 9) throw err;
+        await new Promise(r => setTimeout(r, 200));
+      }
+    }
+  }
+  const keep = new Set(files);
+  for (const f of filesIn(live)) if (!keep.has(f)) fs.rmSync(path.join(live, f), { force: true });
+}
+
+/**
+ * Put the finished build in place of the live site. Normally the folders are
+ * renamed. Windows refuses that while any program (an editor, a file watcher,
+ * the virus scanner) has a folder inside open; the files are then copied over.
+ */
+export async function swapSite(next: string, live: string, old: string) {
+  const hadLive = fs.existsSync(live);
+  try {
+    if (hadLive) await renameWithRetry(live, old);
+    await renameWithRetry(next, live);
+  } catch (err) {
+    console.warn("[Publish] The site folder is in use; copying the files instead.", (err as Error).message);
+    if (hadLive && !fs.existsSync(live)) {
+      try {
+        fs.renameSync(old, live);
+      } catch {
+        await copyOver(old, live);
+      }
+    }
+    await copyOver(next, live);
+  }
+  removeFolder(old);
+}
+
 /** Build the site into a side folder, then swap it in for dist/public. */
 async function rebuild(jobId: number) {
   const root = projectRoot();
   const dist = path.join(root, "dist");
-  const live = path.join(dist, "public");
   const next = path.join(dist, `.build-${jobId}`);
-  const old = path.join(dist, `.old-${jobId}`);
-  fs.rmSync(next, { recursive: true, force: true });
+  removeFolder(next);
   try {
     await run(process.execPath, [viteBin(), "build", "--outDir", next, "--emptyOutDir"], root);
     await run(process.execPath, [path.join("scripts", "prerender.mjs")], root, { ...process.env, PRERENDER_OUT: next });
-    const hadLive = fs.existsSync(live);
-    if (hadLive) await renameWithRetry(live, old);
-    try {
-      await renameWithRetry(next, live);
-    } catch (err) {
-      if (hadLive) await renameWithRetry(old, live); // put the previous site back
-      throw err;
-    }
-    fs.rmSync(old, { recursive: true, force: true });
+    await swapSite(next, path.join(dist, "public"), path.join(dist, `.old-${jobId}`));
   } finally {
-    fs.rmSync(next, { recursive: true, force: true });
+    removeFolder(next);
   }
 }
 
@@ -378,10 +433,15 @@ export async function markInterruptedPublishes() {
     .update(publishes)
     .set({ status: "failed", error: "The server restarted while this was running. The live site was not changed.", finishedAt: new Date() })
     .where(eq(publishes.status, "running"));
-  // Side folders left behind by an interrupted build.
+  // Side folders left behind by an interrupted build. If it stopped halfway
+  // through the swap, the previous site is still in .old-<id>: put it back.
   const dist = path.join(projectRoot(), "dist");
-  for (const name of fs.existsSync(dist) ? fs.readdirSync(dist) : []) {
-    if (/^\.(build|old)-\d+$/.test(name)) fs.rmSync(path.join(dist, name), { recursive: true, force: true });
+  const live = path.join(dist, "public");
+  for (const name of fs.existsSync(dist) ? fs.readdirSync(dist).sort() : []) {
+    if (!/^\.(build|old)-\d+$/.test(name)) continue;
+    const dir = path.join(dist, name);
+    if (name.startsWith(".old-") && !fs.existsSync(live)) await copyOver(dir, live);
+    removeFolder(dir);
   }
 }
 

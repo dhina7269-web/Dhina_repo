@@ -14,6 +14,12 @@ import { publicPlatformScript } from "./server/_core/publicConfig";
 // =============================================================================
 
 const PROJECT_ROOT = import.meta.dirname;
+/** Paths the dev server must not watch: outside the project, or not source. */
+function notOurSource(file: string) {
+  const rel = path.relative(PROJECT_ROOT, path.resolve(file));
+  return rel.startsWith("..") || path.isAbsolute(rel) || /^(dist|uploads|docs|\.(?!env)[^\\/]*)([\\/]|$)/.test(rel);
+}
+
 const LOG_DIR = path.join(PROJECT_ROOT, ".manus-logs");
 const MAX_LOG_SIZE_BYTES = 1 * 1024 * 1024; // 1MB per log file
 const TRIM_TARGET_BYTES = Math.floor(MAX_LOG_SIZE_BYTES * 0.6); // Trim to 60% to avoid constant re-trimming
@@ -212,6 +218,10 @@ export default defineConfig({
   },
   server: {
     host: true,
+    // Watch the project's own source only. Watching everything (built files,
+    // even neighbouring projects) reloaded pages for no reason, and on Windows
+    // it locks the folders, so "Publish changes" could not swap the site in.
+    watch: { ignored: [notOurSource] },
     allowedHosts: [
       ".manuspre.computer",
       ".manus.computer",
