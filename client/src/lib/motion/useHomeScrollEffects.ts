@@ -1004,9 +1004,10 @@ export function useHomeScrollEffects(
     updateFrame();
 
     lenis = new Lenis({
-      // Lower = a longer, softer glide after each turn of the wheel.
-      lerp: 0.07,
-      wheelMultiplier: 0.68,
+      // Lower = a longer, softer glide after each turn of the wheel. Much
+      // lower than this, the page trails behind the hand on a fast scroll.
+      lerp: 0.11,
+      wheelMultiplier: 0.95,
       smoothWheel: true,
       syncTouch: false,
     });

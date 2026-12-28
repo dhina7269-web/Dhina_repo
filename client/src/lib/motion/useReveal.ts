@@ -27,7 +27,10 @@ const SECTION_HEAD_SELECTOR = [
   ".live-video",
 ].join(",");
 
-const STAGGER_GROUPS: Array<{ container: string; child: string; perRowCap?: boolean; rowTrigger?: boolean }> = [
+// The long lists (products, photos, reviews, site map) are left out on purpose:
+// on a fast scroll their cards were on screen before the entrance could start,
+// so visitors saw empty space.
+const STAGGER_GROUPS: Array<{ container: string; child: string; rowTrigger?: boolean }> = [
   { container: ".why-panel .why-list", child: ":scope > div" },
   { container: ".shelf-track", child: ":scope > .shelf-card", rowTrigger: true },
   { container: ".video-grid", child: ":scope > .video-card", rowTrigger: true },
@@ -39,10 +42,6 @@ const STAGGER_GROUPS: Array<{ container: string; child: string; perRowCap?: bool
   { container: ".career-layout", child: ":scope > article" },
   { container: ".detail-layout", child: ":scope > div" },
   { container: ".detail-content", child: ":scope > div, :scope > aside" },
-  { container: ".product-grid", child: ":scope > .product-card", perRowCap: true },
-  { container: ".photo-gallery", child: ":scope > .photo-card", perRowCap: true },
-  { container: ".review-list", child: ":scope > .review-row", perRowCap: true },
-  { container: ".sitemap", child: ":scope > a", perRowCap: true },
   { container: ".welcome-panel .welcome-facts", child: ":scope > dl > div" },
 ];
 
@@ -126,8 +125,8 @@ export function useReveal(pageKey: string) {
     const blockVisible = blocks.map(el => Boolean(el.closest(".home-hero") || isAlreadyVisibleOrAbove(el)));
 
     const rowEntries: Array<{ parent: HTMLElement; items: HTMLElement[]; visible: boolean }> = [];
-    const itemEntries: Array<{ item: HTMLElement; idx: number; perRowCap?: boolean; visible: boolean }> = [];
-    STAGGER_GROUPS.forEach(({ container, child, perRowCap, rowTrigger }) => {
+    const itemEntries: Array<{ item: HTMLElement; idx: number; visible: boolean }> = [];
+    STAGGER_GROUPS.forEach(({ container, child, rowTrigger }) => {
       document.querySelectorAll<HTMLElement>(container).forEach(parent => {
         const items = Array.from(parent.querySelectorAll<HTMLElement>(child));
         if (!items.length) return;
@@ -142,7 +141,6 @@ export function useReveal(pageKey: string) {
             itemEntries.push({
               item,
               idx,
-              perRowCap,
               visible: Boolean(item.closest(".home-hero") || isAlreadyVisibleOrAbove(item)),
             });
           });
@@ -181,12 +179,12 @@ export function useReveal(pageKey: string) {
       pending.add(parent);
     });
 
-    itemEntries.forEach(({ item, idx, perRowCap, visible }) => {
+    itemEntries.forEach(({ item, idx, visible }) => {
       if (visible) {
         markInstant(item);
         return;
       }
-      const capped = perRowCap ? Math.min(idx % 6, 5) : Math.min(idx, 5);
+      const capped = Math.min(idx, 5);
       item.classList.add("m-stagger");
       item.style.setProperty("--i", String(capped));
       pending.add(item);
@@ -242,6 +240,42 @@ export function useReveal(pageKey: string) {
 
     pending.forEach(el => io.observe(el));
 
+    // Fast scrolling: an entrance would start only after the block is already
+    // on screen, leaving empty space. Blocks up to two and a half screens away
+    // are then shown at once, before they arrive.
+    const near = new Set<HTMLElement>();
+    const nearIo = new IntersectionObserver(
+      entries => {
+        for (const e of entries) {
+          const el = e.target as HTMLElement;
+          if (!pending.has(el)) nearIo.unobserve(el);
+          else if (e.isIntersecting) near.add(el);
+          else near.delete(el);
+        }
+        if (fast) showNear();
+      },
+      { rootMargin: "250% 0px" }
+    );
+    pending.forEach(el => nearIo.observe(el));
+    const showNear = () => {
+      near.forEach(el => revealTarget(el, true));
+      near.clear();
+    };
+    let fast = false;
+    let lastY = window.scrollY;
+    let lastT = performance.now();
+    const onFast = () => {
+      const now = performance.now();
+      const dt = now - lastT;
+      if (dt < 12) return;
+      const y = window.scrollY;
+      // px per ms; a pause since the last event counts as slow.
+      fast = dt < 400 && Math.abs(y - lastY) / dt > 2.2;
+      lastY = y;
+      lastT = now;
+      if (fast) showNear();
+    };
+
     let sweepTimer = 0;
     const sweep = () => {
       sweepTimer = 0;
@@ -271,11 +305,14 @@ export function useReveal(pageKey: string) {
 
     if (pending.size > 0) {
       window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("scroll", onFast, { passive: true });
     }
 
     return () => {
       io.disconnect();
+      nearIo.disconnect();
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onFast);
       if (sweepTimer) window.clearTimeout(sweepTimer);
       if (settleTimer) window.clearTimeout(settleTimer);
       settleQueue.clear();
