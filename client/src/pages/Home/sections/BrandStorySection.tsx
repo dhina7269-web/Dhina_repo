@@ -381,7 +381,7 @@ export function BrandStorySection() {
                   <img
                     src={o.img.src}
                     srcSet={o.img.srcSet}
-                    sizes="(max-width: 767px) 70vw, 280px"
+                    sizes="(max-width: 767px) 36vw, 280px"
                     width={o.img.w}
                     height={o.img.h}
                     alt={o.img.alt}
@@ -417,6 +417,8 @@ export function BrandStorySection() {
                     <div className="bs-film-still">
                       <img
                         src="/images/home-why-oprl.webp"
+                        srcSet="/images/phone/home-why-oprl.webp 800w, /images/home-why-oprl.webp 1200w"
+                        sizes="60vw"
                         width={1200}
                         height={750}
                         alt="Pipettes, reagent bottles and a centrifuge on a bright lab bench"

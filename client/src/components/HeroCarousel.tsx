@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import phoneHero from "../data/phone-hero.json";
 import slidesData from "../data/hero-slides.json";
 import "./HeroCarousel.css";
 
@@ -22,6 +23,9 @@ export type HeroSlide = {
 export const heroSlides = slidesData as HeroSlide[];
 const slides = heroSlides;
 const INTERVAL = 6000;
+/** The slide cut to what a phone shows of it (scripts/phone-images.mjs), if there is one. */
+const phoneImage = (s: HeroSlide) =>
+  (phoneHero as Record<string, string>)[`${s.image} ${s.position || "50% 50%"}`];
 
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -93,17 +97,20 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
             className={`hc-slide hc-${s.tone}${s.image ? "" : " hc-placeholder"}${k === index ? " is-active" : ""}`}
           >
             {s.image && loaded.has(k) && (
-              <img
-                className="hc-slide-img"
-                src={s.image}
-                alt=""
-                decoding="async"
-                loading={k <= 1 ? "eager" : "lazy"}
-                style={{
-                  objectPosition: s.position || "50% 50%",
-                  transformOrigin: s.position || "50% 50%",
-                }}
-              />
+              <picture>
+                {phoneImage(s) && <source media="(max-width: 480px)" srcSet={phoneImage(s)} />}
+                <img
+                  className="hc-slide-img"
+                  src={s.image}
+                  alt=""
+                  decoding="async"
+                  loading={k <= 1 ? "eager" : "lazy"}
+                  style={{
+                    objectPosition: s.position || "50% 50%",
+                    transformOrigin: s.position || "50% 50%",
+                  }}
+                />
+              </picture>
             )}
             {!s.image && (
               <span className="hc-slot">

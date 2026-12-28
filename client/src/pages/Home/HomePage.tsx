@@ -182,7 +182,8 @@ export function HomePage() {
                     <div className="m-stack-dim" aria-hidden="true" />
                     <div className="panel-head">
                       <div className="why-lab-bg" aria-hidden="true">
-                        <img src="/images/why-lab-wide.webp" alt="" decoding="async" />
+                        {/* lazy: hidden on phones, which then never download it */}
+                        <img src="/images/why-lab-wide.webp" alt="" loading="lazy" decoding="async" />
                       </div>
                       <div className="eyebrow">
                         <span />
@@ -362,7 +363,13 @@ export function HomePage() {
                   key={id}
                 >
                   <div className="video-thumb">
-                    <img src={thumb} alt={name} loading="lazy" decoding="async" />
+                    <picture>
+                      <source
+                        media="(max-width: 640px)"
+                        srcSet={thumb.replace("/images/", "/images/phone/").replace(".jpg", ".webp")}
+                      />
+                      <img src={thumb} alt={name} loading="lazy" decoding="async" />
+                    </picture>
                     <div className="video-badge" aria-hidden="true">
                       YouTube Demo
                     </div>

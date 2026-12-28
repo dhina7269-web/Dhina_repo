@@ -2715,6 +2715,16 @@
   border-bottom: 0;
 }
 
+/* Phones: the same photo, cut to what fits the screen (scripts/phone-images.mjs). */
+@media (max-width: 480px) {
+  .home-hero.home-hero {
+    background-image:
+      radial-gradient(ellipse 62% 70% at 50% 52%, rgba(7, 26, 46, .58) 0%, rgba(7, 26, 46, .30) 70%, rgba(7, 26, 46, .18) 100%),
+      linear-gradient(180deg, rgba(7, 26, 46, .30) 0%, rgba(7, 26, 46, .10) 45%, rgba(7, 26, 46, .40) 100%),
+      url("/images/phone/hero-eye-screen-v2.webp") !important;
+  }
+}
+
 /* The photo replaces the animated dots. */
 .home-hero.home-hero>canvas.molecule-field,
 .home-hero.home-hero>canvas.heading-fx {
