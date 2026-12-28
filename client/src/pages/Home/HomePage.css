@@ -5959,8 +5959,8 @@ html.js-motion body main .facts-deck>.why-cat-stack {
   z-index: 2;
 }
 
-/* No fill of its own: SourceBackdrop.css paints the soft top edge behind the
-   circles, so it never washes over them. */
+/* Feather the top edge of Steps smoothly from the brand-blue pinned section (--blue)
+   into the transparent Steps canvas so SourceBackdrop's rotating orbs emerge softly. */
 html body main .steps-section.steps-section.steps-section,
 html body main .steps-section.steps-section.steps-section[data-tint],
 html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-section {
@@ -5968,10 +5968,19 @@ html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-sec
   width: 100% !important;
   max-width: none !important;
   margin-inline: 0 !important;
-  background: none !important;
+  background: linear-gradient(180deg, var(--blue, #0d4779) 0%, rgba(13, 71, 121, .86) 36px, rgba(13, 71, 121, 0) 150px) !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+}
+
+/* Phones: SourceBackdrop.css paints that edge behind the circles instead. */
+@media (max-width: 700px) {
+  html body main .steps-section.steps-section.steps-section,
+  html body main .steps-section.steps-section.steps-section[data-tint],
+  html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-section {
+    background: none !important;
+  }
 }
 
 html body main .steps-section .steps-line {
