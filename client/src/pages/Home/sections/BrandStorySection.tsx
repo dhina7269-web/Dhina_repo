@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import home from "virtual:home-catalogue";
 import { refreshScroll } from "@/lib/motion/refreshScroll";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import "./BrandStorySection.css";
@@ -8,8 +9,9 @@ import { scrubTo } from "@/lib/motion/scrubTo";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const SECTION_HEADING_TEXT = "Science, well supplied";
-const SECTION_HEADING_WORDS = SECTION_HEADING_TEXT.split(" ");
+const SECTION_HEADING_WORDS = ["Science,", "well", "supplied"];
+// The line of names under the cards: real category names from the catalogue.
+const RANGE_NAMES = home.tiles.map(t => t.name);
 
 // Soft blur and colour are baked into these files. Wide holds only the middle
 // of the portrait clip, which is all a landscape screen shows.
@@ -18,9 +20,8 @@ const BG_TALL = "/videos/science-bubbles-tall.mp4";
 const BG_POSTER = "/videos/science-bubbles-poster.webp";
 const FILM_SRC = "/videos/home-after-why-720.mp4";
 const FILM_POSTER = "/videos/home-after-why-poster.webp";
-const FILM_RATIO = 16 / 9;
 
-/** The three circles, left to right. The middle one is the film. */
+/** The three cards. The middle one is the film. */
 const ORBS = [
   {
     key: "equipment",
@@ -54,39 +55,33 @@ const ORBS = [
   },
 ] as const;
 
-/** Layout position of `el` inside `root`, ignoring transforms. */
-function offsetIn(el: HTMLElement, root: HTMLElement) {
-  let x = 0;
+/** Layout position of `el` from the top of `root`, ignoring transforms. */
+function topIn(el: HTMLElement, root: HTMLElement) {
   let y = 0;
   let node: HTMLElement | null = el;
   while (node && node !== root) {
-    x += node.offsetLeft;
     y += node.offsetTop;
     node = node.offsetParent as HTMLElement | null;
   }
-  return { x, y };
+  return y;
 }
 
 /**
  * "Science, well supplied": brand section after Browse by category.
  *
- * A muted bubbles video fills the background. In front: heading, a short
- * lead, then three circles in a row (photo, film, photo), each with a
- * caption underneath.
+ * The bubbles video stays still on the screen (CSS) and the content scrolls
+ * over it, on every screen size: the cards slide in from the sides, straighten
+ * and settle, the photos drift in their frames, and all of it plays back when
+ * scrolling up.
  *
- * Desktop / tablet (pinned): as you scroll, the side circles, captions and
- * heading move away and the centre film circle zooms to the middle of the
- * screen while opening into a 16:9 rectangle, then the pin releases.
- * Phone: no pin and no film (it is a card of the Why OPRL deck there); three
- * compact cards, photo beside caption, with a still photo in the film's place.
- * The bubbles stay still on the screen (CSS) while the content scrolls over
- * them; the cards slide in from alternate sides and settle as they rise.
+ * Desktop / tablet: a large film card with the two photo cards beside it, and
+ * a line of category names that glides with the scroll.
+ * Phone: three compact cards, photo beside caption. No film (it is a card of
+ * the Why OPRL deck there); a still photo takes its place.
  */
 export function BrandStorySection() {
   const sectionRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
-  const filmSlotRef = useRef<HTMLDivElement>(null);
-  const filmDiscRef = useRef<HTMLDivElement>(null);
   const filmRef = useRef<HTMLVideoElement>(null);
   const bgRef = useRef<HTMLVideoElement>(null);
   const bgCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -128,11 +123,9 @@ export function BrandStorySection() {
   useEffect(() => {
     const section = sectionRef.current;
     const head = headRef.current;
-    const slot = filmSlotRef.current;
-    const disc = filmDiscRef.current;
     const film = filmRef.current;
     const bg = bgRef.current;
-    if (!section || !head || !slot || !disc || typeof window === "undefined") return;
+    if (!section || !head || typeof window === "undefined") return;
 
     const imgs = Array.from(section.querySelectorAll<HTMLImageElement>("img"));
     // Refreshing measures the whole page (a visible pause on a phone), so only
@@ -174,137 +167,23 @@ export function BrandStorySection() {
 
     const mm = gsap.matchMedia();
     const words = Array.from(section.querySelectorAll<HTMLElement>(".bs-sh-word"));
-    const sideOrbs = Array.from(section.querySelectorAll<HTMLElement>(".bs-orb-side"));
-    // Elements that read --bs-in / --bs-out (see the CSS). The values are set
-    // on each of them and not inherited, so a scroll step restyles only these.
-    const PARALLAX = ".bs-eyebrow, .bs-section-heading, .bs-lead, .bs-orbs, .bs-orb-cap h3, .bs-orb-cap p";
-    const parallax = Array.from(section.querySelectorAll<HTMLElement>(PARALLAX));
-    const captions = Array.from(section.querySelectorAll<HTMLElement>(".bs-orb-cap"));
+    // Elements that read --bs-in (see the CSS). The value is set on each of
+    // them and not inherited, so a scroll step restyles only these.
+    const lines = Array.from(
+      head.querySelectorAll<HTMLElement>(".bs-eyebrow, .bs-section-heading, .bs-lead")
+    );
+    const orbs = section.querySelector<HTMLElement>(".bs-orbs");
+    const cards = Array.from(section.querySelectorAll<HTMLElement>(".bs-orb"));
+    const range = section.querySelector<HTMLElement>(".bs-range");
+    const rangeTrack = section.querySelector<HTMLElement>(".bs-range-track");
 
-    // Desktop & tablet: pinned zoom of the centre film circle.
-    mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
-      // Heading words and circles arrive as the section comes up.
-      const enter = gsap.timeline({ paused: true });
-      ScrollTrigger.create({
-        trigger: section,
-        start: "top 78%",
-        onEnter: () => enter.play(),
-        onLeaveBack: () => enter.reverse(),
-      });
-      enter.fromTo(
-        words,
-        { yPercent: 110, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: "power3.out" },
-        0
-      );
-      // Entrance and pinned zoom never animate the same element: on a fast
-      // scroll they overlap and would overwrite each other's opacity.
-      enter.fromTo(
-        section.querySelectorAll(".bs-orb-side .bs-orb-disc, .bs-orb-film"),
-        { y: 48, opacity: 0, scale: 0.9 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.8, stagger: 0.1, ease: "power3.out" },
-        0.15
-      );
-
-      // Text parallax on the way in: every line rises at its own speed and
-      // they line up as the section fills the screen. The distances are in
-      // the CSS ("Text parallax"); only the 0 -> 1 progress is set here.
-      const stopIn = scrubTo(
-        gsap.fromTo(parallax, { "--bs-in": 0 }, { "--bs-in": 1, ease: "none", paused: true }),
-        { trigger: section, start: "top bottom", end: "top top", scrub: 0.6 }
-      );
-
-      // The film is laid out once at its final size (a 16:9 rectangle centred
-      // on screen) and only scaled, moved and clipped from there. Changing its
-      // width and height instead snaps to whole pixels on every frame, which
-      // made the picture shiver while it grew.
-      const zoom = { p: 0 };
-      let geo = { d: 0, w: 0, h: 0, x: 0, y: 0 };
-      const drawZoom = () => {
-        const { d, w, h, x, y } = geo;
-        if (!d || !h) return;
-        const at = gsap.utils.interpolate;
-        const p = zoom.p;
-        const scale = at(d / h, 1, p);
-        // Circle at 0 (as wide as it is high), full rectangle at 1.
-        const side = (w - at(d, w, p) / scale) / 2;
-        const radius = at(d / 2, 24, p) / scale;
-        disc.style.transform = `translate3d(${x * p}px, ${y * p}px, 0) scale(${scale})`;
-        disc.style.clipPath = `inset(0px ${side}px round ${radius}px)`;
-      };
-      const measureZoom = () => {
-        const pos = offsetIn(slot, section);
-        const d = slot.offsetWidth;
-        const w = Math.round(
-          Math.min(section.clientWidth * 0.86, section.clientHeight * 0.8 * FILM_RATIO)
-        );
-        const h = Math.round(w / FILM_RATIO);
-        geo = {
-          d,
-          w,
-          h,
-          x: section.clientWidth / 2 - (pos.x + d / 2),
-          y: section.clientHeight / 2 - (pos.y + d / 2),
-        };
-        Object.assign(disc.style, {
-          width: `${w}px`,
-          height: `${h}px`,
-          left: `${(d - w) / 2}px`,
-          top: `${(d - h) / 2}px`,
-        });
-        drawZoom();
-      };
-      slot.classList.add("is-zoom");
-      measureZoom();
-      ScrollTrigger.addEventListener("refresh", measureZoom);
-
-      const tl = gsap.timeline({ defaults: { ease: "power2.inOut" }, paused: true });
-      // Text parallax on the way out: the lines fan apart as they fade.
-      tl.fromTo(parallax, { "--bs-out": 0 }, { "--bs-out": 1, duration: 0.9 }, 0.15);
-      // Captions and heading leave first, side circles drift outward.
-      tl.fromTo(captions, { opacity: 1, y: 0 }, { opacity: 0, y: 24, duration: 0.5 }, 0.2);
-      tl.fromTo(head, { opacity: 1, y: 0 }, { opacity: 0, y: -60, duration: 0.8 }, 0.25);
-      sideOrbs.forEach((orb, i) => {
-        tl.fromTo(
-          orb,
-          { xPercent: 0, opacity: 1, scale: 1 },
-          { xPercent: i === 0 ? -60 : 60, opacity: 0, scale: 0.8, duration: 1 },
-          0.3
-        );
-      });
-      // The film zooms to the middle, opening from circle to rectangle.
-      tl.fromTo(zoom, { p: 0 }, { p: 1, duration: 1.6, onUpdate: drawZoom }, 0.35);
-      // The circle's ring leaves as it starts, the rectangle's frame arrives.
-      tl.fromTo(slot, { "--bs-ring": 1 }, { "--bs-ring": 0, duration: 0.4, ease: "none" }, 0.35);
-      tl.fromTo(slot, { "--bs-frame": 0 }, { "--bs-frame": 1, duration: 0.4, ease: "none" }, 1.55);
-      // Short hold on the zoomed film before the pin lets go.
-      tl.to({}, { duration: 0.6 });
-      const stopZoom = scrubTo(tl, {
-        trigger: section,
-        start: "top top",
-        scrub: 1,
-        hold: () => window.innerHeight * 1.8,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-      });
-      return () => {
-        stopIn();
-        stopZoom();
-        ScrollTrigger.removeEventListener("refresh", measureZoom);
-        slot.classList.remove("is-zoom");
-        disc.removeAttribute("style");
-      };
-    });
-
-    // Phone: no pin; the content moves over the still background.
-    mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
+    /** Everything tied to the scroll position. Returns a cleanup function. */
+    const build = () => {
+      const vh = window.innerHeight;
+      const phone = window.innerWidth < 768;
       const stops = [
         scrubTo(
-          gsap.fromTo(
-            head.querySelectorAll(PARALLAX),
-            { "--bs-in": 0 },
-            { "--bs-in": 1, ease: "none", paused: true }
-          ),
+          gsap.fromTo(lines, { "--bs-in": 0 }, { "--bs-in": 1, ease: "none", paused: true }),
           { trigger: head, start: "top bottom", end: "top 45%", scrub: 0.5 }
         ),
         // The heading fades as it goes up under the header.
@@ -314,20 +193,21 @@ export function BrandStorySection() {
         ),
       ];
 
-      // One timeline for the three cards, 1 unit = 1px of scroll, starting when
-      // the first card reaches the bottom of the screen. Positions come from the
-      // layout (offsetTop), which the cards' own movement does not change.
-      const orbs = section.querySelector<HTMLElement>(".bs-orbs");
-      const cards = Array.from(section.querySelectorAll<HTMLElement>(".bs-orb"));
+      // One timeline for the cards, 1 unit = 1px of scroll, starting when the
+      // first card reaches the bottom of the screen. Positions come from the
+      // layout, which the cards' own movement does not change.
       if (orbs && cards.length) {
-        const vh = window.innerHeight;
         const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
+        const shift = phone ? 56 : 120;
         cards.forEach((card, i) => {
-          const at = card.offsetTop - cards[0].offsetTop;
+          const at = topIn(card, orbs);
           const h = card.offsetHeight;
+          // Phone: alternate sides. Wider: the film from the left, photos from the right.
+          const isFilm = card.classList.contains("bs-orb-film");
+          const side = phone ? (i % 2 ? 1 : -1) : isFilm ? -1 : 1;
           tl.fromTo(
             card,
-            { x: i % 2 ? 56 : -56, y: 60, scale: 0.86, rotation: i % 2 ? 3 : -3, opacity: 0 },
+            { x: shift * side, y: 60, scale: 0.86, rotation: 3 * side, opacity: 0 },
             { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, duration: vh * 0.36, ease: "power2.out" },
             at
           );
@@ -339,31 +219,70 @@ export function BrandStorySection() {
           );
           // The photo drifts inside its frame all the way up the screen.
           tl.fromTo(
-            card.querySelectorAll(".bs-orb-side .bs-orb-disc img, .bs-film-still img"),
+            card.querySelectorAll(".bs-orb-disc img, .bs-film-still img"),
             { yPercent: -9, scale: 1.2 },
             { yPercent: 9, scale: 1.2, duration: vh + h },
             at
           );
-          // It eases back as it leaves under the header.
-          tl.to(card, { scale: 0.92, opacity: 0.3, duration: h }, at + vh * 0.88);
+          // It eases back as it leaves at the top.
+          tl.to(card, { scale: 0.92, opacity: 0.3, duration: h }, at + vh * (phone ? 0.88 : 0.94));
         });
         stops.push(
           scrubTo(tl, { trigger: orbs, start: "top bottom", end: `+=${Math.round(tl.duration())}`, scrub: 0.4 })
         );
       }
+
+      if (range && rangeTrack && range.offsetHeight) {
+        const travel = Math.min(rangeTrack.scrollWidth - range.offsetWidth, window.innerWidth * 0.6);
+        stops.push(
+          scrubTo(
+            gsap.fromTo(rangeTrack, { x: 0 }, { x: -Math.max(0, travel), ease: "none", paused: true }),
+            { trigger: range, start: "top bottom", end: "bottom top", scrub: 0.6 }
+          )
+        );
+      }
+      return () => stops.forEach(stop => stop());
+    };
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       gsap.fromTo(
         words,
         { yPercent: 110, opacity: 0 },
         {
           yPercent: 0,
           opacity: 1,
-          duration: 0.65,
-          stagger: 0.08,
+          duration: 0.8,
+          stagger: 0.09,
           ease: "power3.out",
           scrollTrigger: { trigger: head, start: "top 88%", toggleActions: "play none none reverse" },
         }
       );
-      return () => stops.forEach(stop => stop());
+      let stop = build();
+      // The distances depend on the window size. A phone's address bar moving
+      // changes only the height a little, which needs no rebuild.
+      let w = window.innerWidth;
+      let h = window.innerHeight;
+      let timer = 0;
+      const onResize = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          if (window.innerWidth === w && Math.abs(window.innerHeight - h) < 160) return;
+          w = window.innerWidth;
+          h = window.innerHeight;
+          stop();
+          gsap.set([head, ...cards, ...(rangeTrack ? [rangeTrack] : [])], { clearProps: "transform,opacity" });
+          stop = build();
+          refreshScroll();
+          // The film shows only from tablet width up: start it if it just appeared.
+          onVisibility();
+        }, 250);
+      };
+      window.addEventListener("resize", onResize);
+      return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener("resize", onResize);
+        stop();
+      };
     });
 
     return () => {
@@ -405,7 +324,7 @@ export function BrandStorySection() {
           <h2 className="bs-section-heading">
             {SECTION_HEADING_WORDS.map((word, idx) => (
               <span className="bs-sh-mask" key={`${word}-${idx}`}>
-                <span className="bs-sh-word">{word}</span>
+                <span className={`bs-sh-word${idx ? " is-accent" : ""}`}>{word}</span>
               </span>
             ))}
           </h2>
@@ -419,12 +338,12 @@ export function BrandStorySection() {
           {ORBS.map(o => {
             const isFilm = o.key === "film";
             const disc = (
-              <div ref={isFilm ? filmDiscRef : undefined} className="bs-orb-disc">
+              <div className="bs-orb-disc">
                 {"img" in o ? (
                   <img
                     src={o.img.src}
                     srcSet={o.img.srcSet}
-                    sizes="(max-width: 767px) 36vw, 280px"
+                    sizes="(max-width: 767px) 36vw, 320px"
                     width={o.img.w}
                     height={o.img.h}
                     alt={o.img.alt}
@@ -453,9 +372,7 @@ export function BrandStorySection() {
               >
                 {isFilm ? (
                   <>
-                    <div ref={filmSlotRef} className="bs-film-slot">
-                      {disc}
-                    </div>
+                    <div className="bs-film-slot">{disc}</div>
                     {/* Phones only, instead of the film */}
                     <div className="bs-film-still">
                       <img
@@ -480,6 +397,15 @@ export function BrandStorySection() {
               </figure>
             );
           })}
+        </div>
+      </div>
+
+      {/* Decorative: the same names are links in Browse by category above. */}
+      <div className="bs-range" aria-hidden="true">
+        <div className="bs-range-track">
+          {RANGE_NAMES.map(name => (
+            <span key={name}>{name}</span>
+          ))}
         </div>
       </div>
     </section>
