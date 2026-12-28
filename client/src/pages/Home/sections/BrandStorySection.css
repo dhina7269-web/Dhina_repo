@@ -280,6 +280,24 @@ html body main .brand-story-section .bs-section-heading.bs-section-heading {
   .bs-orb-cap p { color: rgba(255, 255, 255, .84); font-size: 14px; }
 }
 
+/* Phones: the background stays still on the screen and the section is a window
+   onto it: clip-path also cuts what is position: fixed inside, overflow does
+   not. lvh: the full screen height, so the address bar never resizes it. */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  html body main > section.brand-story-section.brand-story-section {
+    clip-path: inset(0);
+  }
+  .bs-bg {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100vh;
+    height: 100lvh;
+  }
+  .bs-stage { padding: 76px 0; gap: 30px; }
+  .bs-orbs { row-gap: 18px; }
+  .bs-film-still { overflow: hidden; }
+}
+
 /* Reduced motion: nothing moves or hides; the film has controls instead */
 @media (prefers-reduced-motion: reduce) {
   html body main > section.brand-story-section.brand-story-section { height: auto !important; }

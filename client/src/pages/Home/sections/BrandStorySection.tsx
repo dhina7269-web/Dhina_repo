@@ -79,6 +79,8 @@ function offsetIn(el: HTMLElement, root: HTMLElement) {
  * screen while opening into a 16:9 rectangle, then the pin releases.
  * Phone: no pin and no film (it is a card of the Why OPRL deck there); three
  * compact cards, photo beside caption, with a still photo in the film's place.
+ * The bubbles stay still on the screen (CSS) while the content scrolls over
+ * them; the cards slide in from alternate sides and settle as they rise.
  */
 export function BrandStorySection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -294,20 +296,61 @@ export function BrandStorySection() {
       };
     });
 
-    // Phone: no pin, only the text parallax.
+    // Phone: no pin; the content moves over the still background.
     mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
-      // The section is taller than the screen, so each text block has its
-      // own parallax progress.
-      const stops = [head, ...captions].map(block =>
+      const stops = [
         scrubTo(
           gsap.fromTo(
-            block.querySelectorAll(PARALLAX),
+            head.querySelectorAll(PARALLAX),
             { "--bs-in": 0 },
             { "--bs-in": 1, ease: "none", paused: true }
           ),
-          { trigger: block, start: "top bottom", end: "top 45%", scrub: 0.5 }
-        )
-      );
+          { trigger: head, start: "top bottom", end: "top 45%", scrub: 0.5 }
+        ),
+        // The heading fades as it goes up under the header.
+        scrubTo(
+          gsap.fromTo(head, { opacity: 1 }, { opacity: 0.1, ease: "none", paused: true }),
+          { trigger: head, start: "top 14%", end: "bottom 6%", scrub: 0.3 }
+        ),
+      ];
+
+      // One timeline for the three cards, 1 unit = 1px of scroll, starting when
+      // the first card reaches the bottom of the screen. Positions come from the
+      // layout (offsetTop), which the cards' own movement does not change.
+      const orbs = section.querySelector<HTMLElement>(".bs-orbs");
+      const cards = Array.from(section.querySelectorAll<HTMLElement>(".bs-orb"));
+      if (orbs && cards.length) {
+        const vh = window.innerHeight;
+        const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
+        cards.forEach((card, i) => {
+          const at = card.offsetTop - cards[0].offsetTop;
+          const h = card.offsetHeight;
+          tl.fromTo(
+            card,
+            { x: i % 2 ? 56 : -56, y: 60, scale: 0.86, rotation: i % 2 ? 3 : -3, opacity: 0 },
+            { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, duration: vh * 0.36, ease: "power2.out" },
+            at
+          );
+          tl.fromTo(
+            card.querySelectorAll(".bs-orb-cap h3, .bs-orb-cap p"),
+            { "--bs-in": 0 },
+            { "--bs-in": 1, duration: vh * 0.42 },
+            at
+          );
+          // The photo drifts inside its frame all the way up the screen.
+          tl.fromTo(
+            card.querySelectorAll(".bs-orb-side .bs-orb-disc img, .bs-film-still img"),
+            { yPercent: -9, scale: 1.2 },
+            { yPercent: 9, scale: 1.2, duration: vh + h },
+            at
+          );
+          // It eases back as it leaves under the header.
+          tl.to(card, { scale: 0.92, opacity: 0.3, duration: h }, at + vh * 0.88);
+        });
+        stops.push(
+          scrubTo(tl, { trigger: orbs, start: "top bottom", end: `+=${Math.round(tl.duration())}`, scrub: 0.4 })
+        );
+      }
       gsap.fromTo(
         words,
         { yPercent: 110, opacity: 0 },
