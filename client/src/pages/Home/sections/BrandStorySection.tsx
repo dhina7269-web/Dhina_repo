@@ -76,7 +76,8 @@ function topIn(el: HTMLElement, root: HTMLElement) {
  *
  * Desktop / tablet: a large film card with the two photo cards beside it, and
  * a line of category names that glides with the scroll.
- * Phone: three compact cards, photo beside caption. No film (it is a card of
+ * Phone: large photos set left, right, left, each with its caption panel
+ * laid over the lower corner. No film (it is a card of
  * the Why OPRL deck there); a still photo takes its place.
  */
 export function BrandStorySection() {
@@ -343,7 +344,7 @@ export function BrandStorySection() {
                   <img
                     src={o.img.src}
                     srcSet={o.img.srcSet}
-                    sizes="(max-width: 767px) 36vw, 320px"
+                    sizes="(max-width: 767px) 80vw, 320px"
                     width={o.img.w}
                     height={o.img.h}
                     alt={o.img.alt}
@@ -378,7 +379,7 @@ export function BrandStorySection() {
                       <img
                         src="/images/home-why-oprl.webp"
                         srcSet="/images/phone/home-why-oprl.webp 800w, /images/home-why-oprl.webp 1200w"
-                        sizes="60vw"
+                        sizes="80vw"
                         width={1200}
                         height={750}
                         alt="Pipettes, reagent bottles and a centrifuge on a bright lab bench"

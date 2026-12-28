@@ -274,23 +274,31 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
     font-size: clamp(2.7rem, 13.4vw, 3.6rem) !important;
   }
   .bs-lead { color: rgba(255, 255, 255, .88); font-size: 16px; text-wrap: wrap; }
-  .bs-orbs { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .bs-orb {
-    border-radius: 18px;
-    background: rgba(6, 30, 58, .78);
-    border-color: rgba(158, 201, 240, .26);
-    box-shadow: 0 24px 48px -26px rgba(2, 12, 26, .7);
+  .bs-orbs { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  /* No box of its own: a photo and, over its lower corner, the caption panel. */
+  .bs-orb,
+  .bs-orb-film {
+    grid-column: auto;
+    grid-row: auto;
+    display: block;
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
-  .bs-orb-film { grid-column: auto; grid-row: auto; flex-direction: row; }
   .bs-film-slot, .bs-range { display: none; }
   .bs-orb-side .bs-orb-disc,
   .bs-film-still {
     display: block;
     position: relative;
-    flex: 0 0 34%;
+    width: 86%;
+    height: clamp(176px, 50vw, 230px);
     overflow: hidden;
+    border-radius: 22px;
+    border: 1px solid rgba(190, 220, 247, .3);
+    box-shadow: 0 26px 44px -26px rgba(2, 12, 26, .85);
   }
-  /* Out of the flow, so a tall photo does not stretch its card. */
   .bs-film-still img {
     position: absolute;
     inset: 0;
@@ -299,13 +307,26 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
     object-fit: cover;
   }
   .bs-orb-cap,
-  .bs-orb-film .bs-orb-cap { display: block; flex: 1 1 0; align-self: center; padding: 14px 16px; }
+  .bs-orb-film .bs-orb-cap {
+    position: relative;
+    display: block;
+    width: 82%;
+    margin: -58px 0 0 auto;
+    padding: 16px 18px 17px;
+    background: linear-gradient(150deg, rgba(16, 66, 116, .97), rgba(6, 30, 58, .97));
+    border: 1px solid rgba(158, 201, 240, .32);
+    border-radius: 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 22px 36px -22px rgba(2, 12, 26, .9);
+  }
+  /* Every second one is mirrored. */
+  .bs-orb:nth-child(even) :is(.bs-orb-disc, .bs-film-still) { margin-left: auto; }
+  .bs-orb:nth-child(even) .bs-orb-cap { margin-left: 0; margin-right: auto; }
   html body main .brand-story-section .bs-orb-cap.bs-orb-cap h3 {
     margin-bottom: 6px !important;
-    font-size: 19px !important;
+    font-size: 22px !important;
     font-weight: 500 !important;
   }
-  .bs-orb-cap p { color: rgba(255, 255, 255, .84); font-size: 14px; line-height: 1.55; }
+  .bs-orb-cap p { color: rgba(255, 255, 255, .86); font-size: 14.5px; line-height: 1.5; }
 }
 
 /* Reduced motion: nothing moves or hides; the film has controls instead */
