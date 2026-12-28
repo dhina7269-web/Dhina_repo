@@ -151,6 +151,8 @@ export function useHomeScrollEffects(
     let isDesktopSteps = window.matchMedia("(min-width: 1081px)").matches;
 
     let heroH = 700;
+    // Phones: where the hero photo's lower edge stops (px from the screen top).
+    let heroPinBottom = 92;
 
     let hcTop = 0;
     let hcH = 600;
@@ -259,8 +261,11 @@ export function useHomeScrollEffects(
         facts?.classList.remove("is-tight");
         if (deckRoom() < 12) facts?.classList.add("is-tight");
         const baseTop = factsTop() + (facts?.offsetHeight ?? 0) + 14;
-        // The hero photo stops with its lower edge where the cards stop.
-        heroSection?.style.setProperty("--hero-pin-top", `${Math.round(baseTop - heroH)}px`);
+        // The hero photo stops together with the stats, so the two stay exactly as
+        // they sit on the page: the photo ends 16px into the first row.
+        heroPinBottom = factsTop() + 16;
+        heroSection?.style.setProperty("--hero-pin-top", `${heroPinBottom - heroH}px`);
+        heroSection?.parentElement?.style.setProperty("--facts-h", `${facts?.offsetHeight ?? 141}px`);
         mStickyTops = mobileCards.map((_, i) => baseTop + i * stepPx);
         mStickyTops.forEach((topPx, i) => {
           whyCatStack.style.setProperty(`--m-stack-top-${i}`, `${topPx}px`);
@@ -806,7 +811,7 @@ export function useHomeScrollEffects(
         applyMobileDeck(p, coverP);
         applyHeroHold(0, 0, false, 0);
         // Behind the stats the photo rests: no slide changes, no buttons.
-        heroSection?.classList.toggle("is-scroll-held", y > heroH - mStickyTops[0]);
+        heroSection?.classList.toggle("is-scroll-held", y > heroH - heroPinBottom - 40);
         applyWhyLift(0);
         applyWhyLabParallax(0);
         if (welcomeSplitRef) welcomeSplitRef.current = 0;
