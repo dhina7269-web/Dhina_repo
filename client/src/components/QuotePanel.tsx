@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import {
   ArrowRight,
+  ChevronDown,
   CheckCircle2,
   ClipboardList,
   FlaskConical,
   Plus,
-  Search,
   X,
 } from "lucide-react";
 import {
@@ -18,14 +18,14 @@ import {
 import {
   brand,
   cardImage,
+  cats,
   imgSrc,
-  nameWords,
   price,
   productPath,
   products,
   sku,
-  type Product,
 } from "@/lib/catalog";
+import { orCall, siteSettings } from "@/lib/settings";
 import { isRequestQuoteLink, quoteLinkProduct } from "@/lib/quoteLinks";
 import {
   MAX_ITEMS,
@@ -38,7 +38,7 @@ import {
  * Quote request panel with the visitor's quote list. Every "Get quote" link
  * on the site points to /contact?product=<name>#enquiry; a plain click on
  * one adds that product to the list and opens this panel on the current
- * page (QuotePanelLoader.tsx loads this file on the first one). More products can be added from the panel's search or from other
+ * page (QuotePanelLoader.tsx loads this file on the first one). More products can be added by category in the panel or from other
  * "Get quote" buttons, and the whole list is sent as one request. Links
  * opened in a new tab (or without script) still reach the Contact page.
  */
@@ -72,23 +72,6 @@ const listEntry = (name: string) => {
   };
 };
 
-function searchProducts(q: string, exclude: Set<string>): Product[] {
-  const words = nameWords(q);
-  if (!words.length) return [];
-  const scored: [number, Product][] = [];
-  for (const p of products) {
-    if (exclude.has(p.name.trim())) continue;
-    const hay = `${p.name} ${sku(p)} ${brand(p)} ${p.category}`.toLowerCase();
-    if (!words.every(w => hay.includes(w))) continue;
-    const name = p.name.toLowerCase();
-    scored.push([(name.startsWith(words[0]) ? 0 : 1) + name.length / 1000, p]);
-  }
-  return scored
-    .sort((a, b) => a[0] - b[0])
-    .slice(0, 6)
-    .map(([, p]) => p);
-}
-
 export function QuotePanel() {
   const list = useQuoteList();
   const [open, setOpen] = useState(false);
@@ -96,10 +79,9 @@ export function QuotePanel() {
   const [error, setError] = useState("");
   const [sent, setSent] = useState<Sent | null>(null);
   const [focusName, setFocusName] = useState("");
-  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [pick, setPick] = useState("");
   const bodyRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef(list);
-  listRef.current = list;
 
   useEffect(() => {
     const show = () => {
@@ -132,8 +114,7 @@ export function QuotePanel() {
         show();
         return;
       }
-      // With products listed, "Request quote" opens the list instead of Contact.
-      if (isRequestQuoteLink(a) && listRef.current.length > 0) {
+      if (isRequestQuoteLink(a)) {
         e.preventDefault();
         setFocusName("");
         show();
@@ -169,20 +150,19 @@ export function QuotePanel() {
   }, [open, sent, focusName]);
 
   const listed = useMemo(() => new Set(list.map(i => i.name.trim())), [list]);
-  const results = useMemo(
-    () => (query.trim().length >= 2 ? searchProducts(query, listed) : []),
-    [query, listed]
-  );
+  const choices = cats.find(c => c.slug === category)?.items ?? [];
 
-  function addFromSearch(p: Product) {
-    const entry = listEntry(p.name);
+  function addPicked() {
+    if (!pick) return;
+    const entry = listEntry(pick);
     if (!quoteList.add(entry)) {
       setError(
         `Your quote list is full (${MAX_ITEMS} products). Send it first, then add more.`
       );
       return;
     }
-    setQuery("");
+    setError("");
+    setPick("");
     setFocusName(entry.name);
   }
 
@@ -246,11 +226,11 @@ export function QuotePanel() {
       } else
         setError(
           data.message ||
-            "Your request could not be sent. Please try again or call 08047643705."
+            `Your request could not be sent. Please try again${orCall}.`
         );
     } catch {
       setError(
-        "Your request could not be sent. Please check your connection and try again, or call 08047643705."
+        `Your request could not be sent. Please check your connection and try again${orCall && `,${orCall}`}.`
       );
     } finally {
       setSending(false);
@@ -297,8 +277,8 @@ export function QuotePanel() {
 
               {count === 0 ? (
                 <p className="qp-empty">
-                  Your quote list is empty. Search below, or use "Get quote" on
-                  any product.
+                  Your quote list is empty. Choose a category and product below,
+                  or use "Get quote" on any product.
                 </p>
               ) : (
                 <ul className="qp-items">
@@ -357,36 +337,54 @@ export function QuotePanel() {
 
               {count < MAX_ITEMS && (
                 <div className="qp-add">
-                  <label className="qp-search">
-                    <Search size={16} aria-hidden="true" />
-                    <input
-                      type="search"
-                      value={query}
-                      onChange={e => setQuery(e.target.value)}
-                      placeholder="Add another product: name or catalogue no."
-                      aria-label="Search products to add"
-                      autoComplete="off"
-                    />
+                  <label className="qp-select">
+                    <span>Category</span>
+                    <select
+                      value={category}
+                      onChange={e => {
+                        setCategory(e.target.value);
+                        setPick("");
+                      }}
+                    >
+                      <option value="">Choose a category</option>
+                      {cats.map(c => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name} ({c.items.length})
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={16} aria-hidden="true" />
                   </label>
-                  {query.trim().length >= 2 && (
-                    <ul className="qp-results" aria-label="Matching products">
-                      {results.length === 0 ? (
-                        <li className="qp-no-results">No matching products.</li>
-                      ) : (
-                        results.map(p => (
-                          <li key={p.id}>
-                            <button type="button" onClick={() => addFromSearch(p)}>
-                              <Plus size={15} aria-hidden="true" />
-                              <span>
-                                <b>{p.name}</b>
-                                {sku(p) && <small>{sku(p)}</small>}
-                              </span>
-                            </button>
-                          </li>
-                        ))
-                      )}
-                    </ul>
-                  )}
+                  <label className="qp-select">
+                    <span>Product</span>
+                    <select
+                      value={pick}
+                      disabled={!category}
+                      onChange={e => setPick(e.target.value)}
+                    >
+                      <option value="">
+                        {category ? "Choose a product" : "Choose a category first"}
+                      </option>
+                      {choices.map(p => (
+                        <option
+                          key={p.id}
+                          value={p.name.trim()}
+                          disabled={listed.has(p.name.trim())}
+                        >
+                          {[p.name.trim(), sku(p)].filter(Boolean).join(" · ")}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </label>
+                  <button
+                    type="button"
+                    className="qp-add-button"
+                    disabled={!pick}
+                    onClick={addPicked}
+                  >
+                    <Plus size={16} aria-hidden="true" /> Add to list
+                  </button>
                 </div>
               )}
 
@@ -489,7 +487,7 @@ export function QuotePanel() {
               <p className="qp-note">
                 {sent.confirmation
                   ? `A confirmation has been emailed to ${sent.email}.`
-                  : "Please note the reference if you call us on 08047643705."}
+                  : `Please note the reference if you call us${siteSettings.phone && ` on ${siteSettings.phone}`}.`}
               </p>
               {sent.status && (
                 <Link

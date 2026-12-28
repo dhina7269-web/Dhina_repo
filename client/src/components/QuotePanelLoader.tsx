@@ -5,15 +5,13 @@ import "./QuotePanel.css";
 
 /**
  * The quote panel knows every product, so it is loaded only when first needed:
- * on a "Get quote" click, or when this visitor already has a quote list (its
+ * on a "Get quote" or "Request quote" click, or when this visitor already has a quote list (its
  * button is then on every page). The click that started it is then repeated,
  * and the panel handles it, and all later ones, itself.
  */
 export function QuotePanelLoader() {
   const [Panel, setPanel] = useState<ComponentType | null>(null);
   const list = useQuoteList();
-  const count = useRef(0);
-  count.current = list.length;
   const repeat = useRef<(() => void) | null>(null);
   const loading = useRef(false);
 
@@ -45,7 +43,7 @@ export function QuotePanelLoader() {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[href]");
       if (!(a instanceof HTMLAnchorElement) || a.target === "_blank") return;
-      if (!quoteLinkProduct(a) && !(isRequestQuoteLink(a) && count.current > 0)) return;
+      if (!quoteLinkProduct(a) && !isRequestQuoteLink(a)) return;
       e.preventDefault();
       // A copy of the link: the page may have moved on while the panel loaded.
       repeat.current = () => {
