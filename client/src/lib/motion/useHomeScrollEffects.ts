@@ -986,7 +986,8 @@ export function useHomeScrollEffects(
     updateFrame();
 
     lenis = new Lenis({
-      lerp: 0.085,
+      // Lower = a longer, softer glide after each turn of the wheel.
+      lerp: 0.07,
       wheelMultiplier: 0.68,
       smoothWheel: true,
       syncTouch: false,

@@ -2,6 +2,8 @@ import { useEffect, useState, type RefObject } from "react";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
 const STEP_MS = 2800;
+// How long the page must be still before the extra photos are added.
+const STILL_MS = 300;
 // Visit tiles in a scattered order so neighbours never change one after another.
 const ORDER = [0, 5, 2, 7, 1, 4, 6, 3];
 
@@ -9,8 +11,9 @@ const ORDER = [0, 5, 2, 7, 1, 4, 6, 3];
  * "Living" category mosaic: every STEP_MS one tile crossfades to its next
  * product photo, so only one tile changes at a time.
  *
- * Returns `live`: false until the mosaic first comes near the screen, so the
- * extra photos are only rendered (and downloaded) once they can be seen.
+ * Returns `live`: false until the mosaic is on screen and scrolling has
+ * paused. Adding all the extra photos takes a moment, which would show as a
+ * hitch in the middle of a scroll.
  * - Runs only while the mosaic is on screen and the tab is visible.
  * - Skips tiles that are hidden, hovered, or whose next photo hasn't loaded.
  * - Reduced motion: never goes live; each tile keeps its first photo.
@@ -19,22 +22,29 @@ const ORDER = [0, 5, 2, 7, 1, 4, 6, 3];
 export function useTilePhotoCycle(ref: RefObject<HTMLElement | null>) {
   const [live, setLive] = useState(false);
 
-  // 1. Go live once the mosaic is near the screen.
+  // 1. Go live once the mosaic is on screen and the page is still.
   useEffect(() => {
     const el = ref.current;
     if (!el || live || typeof window === "undefined" || prefersReducedMotion()) return;
     if (!("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setLive(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "300px 0px" }
-    );
+    let timer = 0;
+    const wait = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setLive(true), STILL_MS);
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", wait);
+      if (!entry.isIntersecting) return;
+      window.addEventListener("scroll", wait, { passive: true });
+      wait();
+    });
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", wait);
+      io.disconnect();
+    };
   }, [ref, live]);
 
   // 2. Once live, step one tile at a time while the mosaic is on screen.

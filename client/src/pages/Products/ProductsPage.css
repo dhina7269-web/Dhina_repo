@@ -194,7 +194,8 @@ main.products-main > .page-intro.has-video-banner.has-filled-banner:first-child 
   border-radius: 16px;
   transition: top .3s ease, background-color .2s ease, box-shadow .2s ease;
 }
-body:has(.header.is-hidden) .products-main { --bar-top: 12px; }
+/* Sibling selector, not body:has(): that restyled the whole page each time the header hid. */
+.header.is-hidden ~ .products-main { --bar-top: 12px; }
 
 .ps-bar.has-search {
   background: #fff;
