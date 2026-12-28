@@ -4,11 +4,12 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { Announcement } from "@/components/layout/Announcement";
 import { QuotePanelLoader } from "@/components/QuotePanelLoader";
-import { useHeaderTint } from "@/lib/modernUi";
 import { useCursorGlow } from "@/lib/motion/useCursorGlow";
+import { useHeaderTone } from "@/lib/motion/useHeaderTone";
 import { useImageFade } from "@/lib/motion/useImageFade";
 import { useFallbackPageTransition } from "@/lib/motion/usePageTransition";
 import { useReveal } from "@/lib/motion/useReveal";
+import { PageMarks } from "@/lib/pageMarks";
 import { useScrollMemory } from "@/lib/scrollMemory";
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -20,9 +21,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useReveal(pageKey);
   useImageFade(pageKey);
   useCursorGlow(pageKey);
-  useHeaderTint(pageKey);
+  useHeaderTone(pageKey);
   return (
     <>
+      <PageMarks pageKey={pageKey} />
       <Announcement />
       <Header />
       {children}

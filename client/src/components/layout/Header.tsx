@@ -56,6 +56,7 @@ export function Header() {
     scrolled && "scrolled",
     compact && "is-compact",
     hidden && "is-hidden",
+    (open || searchOpen) && "is-open",
   ]
     .filter(Boolean)
     .join(" ");

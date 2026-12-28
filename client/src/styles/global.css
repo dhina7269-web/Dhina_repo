@@ -757,10 +757,10 @@ body { background: var(--bg); }
   --pz-heading: #0B2138; --pz-text: #3b4552; --pz-link: #0C477A;
 }
 /* 1. background: whole page on product pages, full-width band on home */
-main:has(.catalog-layout), main:has(.detail-layout) {
+main:is(.has-catalog, .catalog-layout), main:is(.has-detail, .detail-layout) {
   background: var(--ice-glows), var(--ice);
 }
-main:has(.catalog-layout) .page-intro, main:has(.detail-layout) .page-intro { background: transparent; border-bottom: 0; }
+main:is(.has-catalog, .catalog-layout) .page-intro, main:is(.has-detail, .detail-layout) .page-intro { background: transparent; border-bottom: 0; }
 main > section.section:has(.category-mosaic), main > section.section:has(.card-strip) {
   position: relative; isolation: isolate;
 }
@@ -769,46 +769,46 @@ main > section.section:has(.category-mosaic)::before, main > section.section:has
   background: var(--ice-glows), var(--ice); pointer-events: none;
 }
 /* 2. glass cards */
-main:has(.catalog-layout) .product-card, main:has(.catalog-layout) .filters,
-main:has(.detail-layout) .detail-layout, main:has(.detail-layout) .detail-main, main:has(.detail-layout) .related,
+main:is(.has-catalog, .catalog-layout) .product-card, main:is(.has-catalog, .catalog-layout) .filters,
+main:is(.has-detail, .detail-layout) .detail-layout, main:is(.has-detail, .detail-layout) .detail-main, main:is(.has-detail, .detail-layout) .related,
 .category-mosaic .mosaic-tile, .category-mosaic .mosaic-tile:nth-child(n),
 .card-strip .featured-card, .card-strip .featured-card:nth-child(n),
-main:has(.catalog-layout) .category-links a {
+main:is(.has-catalog, .catalog-layout) .category-links a {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
   border: 1px solid var(--glass-line);
   border-radius: var(--card-r);
   box-shadow: var(--glass-shadow);
 }
-main:has(.catalog-layout) .product-card, .category-mosaic .mosaic-tile, .card-strip .featured-card, main:has(.catalog-layout) .category-links a {
+main:is(.has-catalog, .catalog-layout) .product-card, .category-mosaic .mosaic-tile, .card-strip .featured-card, main:is(.has-catalog, .catalog-layout) .category-links a {
   transition: transform .3s ease, box-shadow .3s ease, flex-basis .7s var(--ease, ease);
 }
-main:has(.catalog-layout) .product-card:hover, .category-mosaic .mosaic-tile:nth-child(n):hover,
-.card-strip .featured-card:hover, main:has(.catalog-layout) .category-links a:hover {
+main:is(.has-catalog, .catalog-layout) .product-card:hover, .category-mosaic .mosaic-tile:nth-child(n):hover,
+.card-strip .featured-card:hover, main:is(.has-catalog, .catalog-layout) .category-links a:hover {
   transform: translateY(-6px); box-shadow: var(--glass-shadow-hover);
 }
 /* 3. product images: clean white rounded box, full image */
 .category-mosaic .mosaic-tile:nth-child(n) .mosaic-image, .card-strip .featured-card .featured-image,
-main:has(.catalog-layout) .product-visual, main:has(.detail-layout) .detail-main-image, main:has(.detail-layout) .thumb {
+main:is(.has-catalog, .catalog-layout) .product-visual, main:is(.has-detail, .detail-layout) .detail-main-image, main:is(.has-detail, .detail-layout) .thumb {
   background: #fff; border-radius: 16px; box-shadow: inset 0 0 0 1px rgba(12, 71, 122, .06);
 }
 .category-mosaic .mosaic-image::after, .featured-image::after, .product-visual::after { display: none; }
-.category-mosaic .mosaic-tile .mosaic-image img, .featured-image img, main:has(.catalog-layout) .product-visual img, main:has(.detail-layout) .detail-main-image img {
+.category-mosaic .mosaic-tile .mosaic-image img, .featured-image img, main:is(.has-catalog, .catalog-layout) .product-visual img, main:is(.has-detail, .detail-layout) .detail-main-image img {
   object-fit: contain; mix-blend-mode: normal;
 }
 /* 4. readability */
-main:has(.catalog-layout) :is(h1, h2, h3, .product-name), main:has(.detail-layout) :is(h1, h2, h3),
+main:is(.has-catalog, .catalog-layout) :is(h1, h2, h3, .product-name), main:is(.has-detail, .detail-layout) :is(h1, h2, h3),
 .category-mosaic .mosaic-copy strong, .category-mosaic .mosaic-copy h3, .card-strip .featured-name { color: var(--pz-heading); }
-main:has(.catalog-layout) p, main:has(.detail-layout) p, main:has(.detail-layout) .description-block { color: var(--pz-text); }
-main:has(.catalog-layout) a.text-link, main:has(.detail-layout) a.text-link, main:has(.detail-layout) .related-link,
-main:has(.detail-layout) .breadcrumbs a, main:has(.catalog-layout) .product-card .product-copy a:not(.product-name) { color: var(--pz-link); }
+main:is(.has-catalog, .catalog-layout) p, main:is(.has-detail, .detail-layout) p, main:is(.has-detail, .detail-layout) .description-block { color: var(--pz-text); }
+main:is(.has-catalog, .catalog-layout) a.text-link, main:is(.has-detail, .detail-layout) a.text-link, main:is(.has-detail, .detail-layout) .related-link,
+main:is(.has-detail, .detail-layout) .breadcrumbs a, main:is(.has-catalog, .catalog-layout) .product-card .product-copy a:not(.product-name) { color: var(--pz-link); }
 /* =========================================================================
    ONE continuous background: #EEF4FA on the body, nothing behind sections
    ========================================================================= */
 :root { --bg: #EEF4FA; --bg-soft: #EEF4FA; --page-bg: #EEF4FA; }
 html, body { background: #EEF4FA !important; }
 /* section wrappers: no fills, gradients, glows, dot patterns or borders */
-main, main:has(.catalog-layout), main:has(.detail-layout),
+main, main:is(.has-catalog, .catalog-layout), main:is(.has-detail, .detail-layout),
 main > section, .hero, .home-hero, .page-intro, .section, .section-soft, .steps-section,
 .why-panel, .review-callout, .welcome-panel, .home-facts {
   background: transparent !important;
@@ -892,7 +892,7 @@ main > section.section:has(.category-mosaic)::before, main > section.section:has
   background: linear-gradient(165deg, var(--tint-card) 0%, rgba(255, 255, 255, .46) 58%, rgba(255, 255, 255, .40) 100%) !important;
 }
 /* ===== forhers idea 3: product cards ===== */
-main:has(.catalog-layout) .product-card { display: flex; flex-direction: column; padding: 0; border-radius: 22px; overflow: hidden; }
+main:is(.has-catalog, .catalog-layout) .product-card { display: flex; flex-direction: column; padding: 0; border-radius: 22px; overflow: hidden; }
 .intro-words .word { animation-duration: .65s; animation-delay: calc(var(--i) * 70ms + 60ms); filter: blur(6px); transform: translateY(14px); }
 @media (prefers-reduced-motion: reduce) {
   .scroll-words .word, .intro-words .word { opacity: 1 !important; filter: none !important; transform: none !important; animation: none !important; transition: none !important; }
@@ -913,7 +913,7 @@ html, body { background: #F2F3F5 !important; }
     inset 0 -1px 0 rgba(255,255,255,.4), inset 0 0 30px rgba(255,255,255,.4),
     0 2px 4px rgba(12,41,70,.05), 0 28px 54px -24px rgba(12,41,70,.38);
 }
-main:has(.catalog-layout) .product-card {
+main:is(.has-catalog, .catalog-layout) .product-card {
   position: relative; isolation: isolate;
   background: var(--lg-bg) !important;
   -webkit-backdrop-filter: blur(22px) saturate(185%); backdrop-filter: blur(22px) saturate(185%);
@@ -921,7 +921,7 @@ main:has(.catalog-layout) .product-card {
   box-shadow: var(--lg-shadow) !important;
 }
 @media (max-width: 720px) {
-  main:has(.catalog-layout) .product-card, .card-strip .featured-card, .card-strip .featured-card:nth-child(n) {
+  main:is(.has-catalog, .catalog-layout) .product-card, .card-strip .featured-card, .card-strip .featured-card:nth-child(n) {
     -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
   }
 }
@@ -934,7 +934,7 @@ html, body { background: #E8E9EB !important; }
   background: rgba(255, 255, 255, .55) !important; background-image: none !important;
 }
 /* product cards (catalogue + featured) */
-main:has(.catalog-layout) .product-card, .card-strip .featured-card, .card-strip .featured-card:nth-child(n) {
+main:is(.has-catalog, .catalog-layout) .product-card, .card-strip .featured-card, .card-strip .featured-card:nth-child(n) {
   background: rgba(255, 255, 255, .62) !important; background-image: none !important;
 }
 /* cards are flat now, so the header no longer tints */
@@ -1278,8 +1278,6 @@ body::before {
   :root { --glass-bg: #fff; --glass-bg-strong: #fff; --glass-bg-soft: #f6f8fb; --glass-blur: none; }
 }
 
-
-
 /* =====================================================================
    Why OPRL: white section card with glass cards inside
    Only the Why OPRL section; every other section keeps its original look.
@@ -1479,43 +1477,40 @@ html body :is(
    ===================================================================== */
 html, html body { background: #c0d3e6 !important; }
 html body::before { background: #c0d3e6 !important; }
-html:has(main .home-hero) { background: #1f5378 !important; }
-html:has(main .home-hero) body { background: transparent !important; }
-html:has(main .home-hero) body::before {
+html:is(.on-home, main .home-hero) { background: #1f5378 !important; }
+html:is(.on-home, main .home-hero) body { background: transparent !important; }
+html:is(.on-home, main .home-hero) body::before {
   background: #1f5378 !important;
 }
-html:has(main .home-hero) body::after {
+html:is(.on-home, main .home-hero) body::after {
   background-image:
     linear-gradient(rgba(186, 230, 253, .065) 1px, transparent 1px),
     linear-gradient(90deg, rgba(186, 230, 253, .065) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 @media (max-width: 640px) {
-  html:has(main .home-hero) body::before {
+  html:is(.on-home, main .home-hero) body::before {
     background: #1f5378 !important;
   }
-  html:has(main .home-hero) body::after { background-size: 32px 32px; }
+  html:is(.on-home, main .home-hero) body::after { background-size: 32px 32px; }
 }
 
-/* Keep scrolled header and non-hero page banners bright frosted white,
+/* Keep non-hero page banners bright frosted white,
    and keep bare-background text crisp white across cerulean-blue pages. */
-html:has(main .home-hero) body .header.scrolled::before {
-  background-color: rgba(255, 255, 255, .88) !important;
-}
-html:has(main .home-hero) body .page-intro:not(:has(+ .about-lead)) {
+html:is(.on-home, main .home-hero) body .page-intro:not(:has(+ .about-lead)) {
   background: rgba(255, 255, 255, .90) !important;
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
 }
-html:has(main .home-hero) body :is(.results-count, .all-categories h2, .pagination, .breadcrumbs, .not-found, .not-found h1) {
+html:is(.on-home, main .home-hero) body :is(.results-count, .all-categories h2, .pagination, .breadcrumbs, .not-found, .not-found h1) {
   color: #fff;
 }
-html:has(main .home-hero) body .breadcrumbs a { color: #d8f3ff; }
-html:has(main .home-hero) body .breadcrumbs a:hover { color: #fff; }
-html:has(main .home-hero) body .results-count span { color: #9ee3ff; }
-html:has(main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) h2 { color: #fff !important; }
-html:has(main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow { color: #c8f0ff; }
-html:has(main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow span { background: #7dd3fc; }
+html:is(.on-home, main .home-hero) body .breadcrumbs a { color: #d8f3ff; }
+html:is(.on-home, main .home-hero) body .breadcrumbs a:hover { color: #fff; }
+html:is(.on-home, main .home-hero) body .results-count span { color: #9ee3ff; }
+html:is(.on-home, main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) h2 { color: #fff !important; }
+html:is(.on-home, main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow { color: #c8f0ff; }
+html:is(.on-home, main .home-hero) body :is(.section-soft, .gst-certificate-head, .about-grid-head) .eyebrow span { background: #7dd3fc; }
 
 /* Phones: footer links get a full finger-sized row (about 38px) instead of
    a 20px line with gaps between. */

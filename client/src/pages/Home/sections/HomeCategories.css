@@ -142,7 +142,7 @@ html body main .home-categories-section .home-cat-actions {
    up over the pinned cards (.why-video-runway in HomePage.css is the room for
    it); the category cards inside are an ordinary grid. */
 @media (max-width: 640px) {
-  html.js-motion body main .why-cat-stack + .home-categories-section.home-categories-section {
+  html.js-motion body main .facts-deck + .home-categories-section.home-categories-section {
     min-height: 0;
     padding: 44px 0 48px !important;
     border-top: 0 !important;
@@ -152,7 +152,7 @@ html body main .home-categories-section .home-cat-actions {
 }
 
 @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
-  html.js-motion body main .why-cat-stack + .home-categories-section.home-categories-section {
+  html.js-motion body main .facts-deck + .home-categories-section.home-categories-section {
     margin-top: -400px !important;
   }
 }

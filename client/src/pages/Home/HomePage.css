@@ -2877,7 +2877,7 @@
 /* ===== Home page: hero images run up behind a glass header =====
    Only while the page is at the top (header without .scrolled).
    Once scrolled, the header goes back to its frosted white. */
-body:has(main .home-hero) {
+body:is(.on-home, main .home-hero) {
   --hdr-h: 76px;
 }
 
@@ -2886,37 +2886,16 @@ main .home-hero.home-hero {
   padding-top: calc(var(--hdr-h) + var(--hero-pad-top, 72px));
 }
 
-body:has(main .home-hero) .header::before {
+body:is(.on-home, main .home-hero) .header::before {
   transition: background-color .35s ease, -webkit-backdrop-filter .35s ease, backdrop-filter .35s ease, box-shadow .35s ease;
 }
 
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-text,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-text *,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-center,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .icon-toggle {
-  color: #fff;
-}
-
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a[aria-current="page"]::after,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a[aria-current="page"]::before {
-  background: #fff;
-}
-
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search {
-  border-color: rgba(255, 255, 255, .5);
-}
-
-body:has(main .home-hero) .header {
+body:is(.on-home, main .home-hero) .header {
   transition: border-color .35s ease, box-shadow .35s ease;
 }
 
-body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search {
-  background: rgba(255, 255, 255, .92);
-}
-
 @media (max-width: 900px) {
-  body:has(main .home-hero) {
+  body:is(.on-home, main .home-hero) {
     --hdr-h: 68px;
   }
 }
@@ -2925,26 +2904,6 @@ body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [ari
   main .home-hero.home-hero {
     --hero-pad-top: 26px;
   }
-}
-
-/* Glass header over the hero: frosted, tinted to the slide, with a fine edge. */
-body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
-  background-color: rgba(255, 255, 255, .28);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .04));
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .45), 0 8px 32px rgba(8, 28, 50, .10);
-}
-
-body:has(main .home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
-  background-color: rgba(8, 30, 54, .22);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02));
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .22), 0 8px 32px rgba(4, 16, 30, .25);
-}
-
-body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) {
-  border-bottom-color: transparent;
-  box-shadow: none;
 }
 
 @media (max-width: 640px) {
@@ -3200,24 +3159,6 @@ body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [ari
   }
 }
 
-@media (min-width: 901px) {
-
-  /* Over the dark hero photo: a darker see-through track, white pill. */
-  body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled) .nav-links.has-pill {
-    background: rgba(8, 30, 54, .22);
-    border-color: rgba(255, 255, 255, .28);
-  }
-
-  body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled) .nav-links.has-pill>.nav-pill {
-    background: rgba(255, 255, 255, .95);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
-  }
-
-  body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled) .nav-links.has-pill>a.pill-on {
-    color: #0d4779 !important;
-  }
-}
-
 /* ===== Welcome: brand video in place of the two photo placeholders ===== */
 .welcome-media.welcome-video {
   display: block;
@@ -3257,8 +3198,6 @@ body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [ari
     overflow: visible;
   }
 }
-
-
 
 /* ===== Welcome video: shorter box, as wide as the section cards =====
    The box is filled with the video's own edge colour (#020c1f, sampled
@@ -3587,7 +3526,7 @@ html body .welcome-video-section.open-band {
 
 /* Right after the Browse by category sheet: no gap, the video band meets the
    sheet's bottom edge; the sheet keeps its own breathing room inside. */
-html body .why-cat-stack+.welcome-video-section.open-band {
+html body .facts-deck + .welcome-video-section.open-band {
   margin-top: 0;
 }
 
@@ -5400,7 +5339,6 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
     order: 5;
   }
 
-
   html.js-motion body main .why-cat-stack>.stack-card-why,
   html.js-motion body main .why-cat-stack>.stack-card-why>.wrap,
   html.js-motion body main .why-cat-stack .why-panel.why-panel.why-panel,
@@ -5488,7 +5426,7 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
   }
 
   html.js-motion body main .why-cat-stack .why-list-card {
-    order: 4;
+    order: 3;
     padding: 14px 18px;
     display: flex;
     align-items: stretch;
@@ -5541,7 +5479,7 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
   }
 
   html.js-motion body main .why-cat-stack .video-stack-panel {
-    order: 3;
+    order: 4;
     display: flex !important;
     flex-direction: column;
     padding: 0;
@@ -5576,7 +5514,7 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
 
 /* The hero and the fact cards stay above .steps-pin-frame (z-index 2, later
    in the page). */
-html.js-motion body main>.home-facts {
+html.js-motion body main .facts-deck>.home-facts {
   position: relative;
   z-index: 4;
 }
@@ -5832,7 +5770,7 @@ html body main .home-film-section .video-stack-panel {
   }
 }
 
-/* Phones: the film is the 2nd card of the Why OPRL deck (.video-stack-panel
+/* Phones: the film is the 3rd card of the Why OPRL deck (.video-stack-panel
    rules above make it a sticky card). Wider screens show it in the Welcome
    split instead, so the card is hidden there. */
 html body main .why-cat-stack>.stack-card-film-m {
@@ -5922,7 +5860,6 @@ html body main .why-cat-stack>.stack-card-film-m {
     font-size: 11px;
   }
 }
-
 
 /* Laboratory image background + text parallax card inside WHY OPRL marked area */
 @media (min-width: 641px) {
@@ -6017,7 +5954,7 @@ html body main .why-cat-stack>.stack-card-film-m {
 }
 
 /* Keep .why-cat-stack below the held hero & fact cards after moving it outside .steps-pin-frame. */
-html.js-motion body main>.why-cat-stack {
+html.js-motion body main .facts-deck>.why-cat-stack {
   position: relative;
   z-index: 2;
 }
@@ -6133,5 +6070,56 @@ html.js-motion body main .steps-pin-frame > .featured-open .section-head {
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
   html.js-motion body main .why-cat-stack > .why-video-runway {
     height: 24px;
+  }
+}
+
+/* The stats and the card deck under them. Only phones need the box itself. */
+.facts-deck {
+  display: contents;
+}
+
+/* Phones: the four stats stay pinned under the header, fully visible, while
+   the cards stack up below them. Browse by category then rises over the deck
+   (its -400px margin in HomeCategories.css); the stats let go when it is
+   --deck-gap below them, so they leave together and never overlap. */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html.js-motion body main .facts-deck {
+    --deck-gap: 14px;
+    --deck-tail: calc(400px + var(--deck-gap));
+    display: block;
+  }
+
+  html.js-motion body main .facts-deck > .home-facts.home-facts {
+    position: sticky;
+    top: 76px;
+    margin-bottom: var(--deck-tail);
+  }
+
+  html.js-motion body main .facts-deck > .why-cat-stack {
+    margin-top: calc(-1 * var(--deck-tail));
+    padding-top: calc(var(--deck-tail) + 24px);
+  }
+
+  /* Short screens: a tighter row, so header, stats and a whole card fit. */
+  html.js-motion body main .facts-deck > .home-facts.is-tight {
+    gap: 6px;
+  }
+
+  html.js-motion body main .facts-deck > .home-facts.is-tight .fact.fact:nth-child(n) {
+    min-height: 40px;
+    gap: 8px;
+    padding: 4px 8px !important;
+    border-radius: 12px !important;
+  }
+
+  html.js-motion body main .facts-deck > .home-facts.is-tight .fact > span:first-child {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  html.js-motion body main .facts-deck > .home-facts.is-tight .fact :is(p, span, b, strong, small):not(:first-child) {
+    font-size: 12px;
+    line-height: 1.2;
   }
 }

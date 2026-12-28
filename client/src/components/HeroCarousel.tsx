@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { setHeroTone } from "@/lib/pageMarks";
 import phoneHero from "../data/phone-hero.json";
 import slidesData from "../data/hero-slides.json";
 import "./HeroCarousel.css";
@@ -55,6 +56,7 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
     });
     const hero = root.current?.closest<HTMLElement>(".home-hero");
     if (hero) hero.dataset.tone = slides[index].tone;
+    setHeroTone(slides[index].tone);
     onChange?.(index);
   }, [index, n, onChange]);
 

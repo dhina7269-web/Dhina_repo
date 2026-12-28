@@ -77,7 +77,7 @@ export function AboutPage() {
     ["Shipment mode", "By Road, By Air", Truck],
   ];
   return (
-    <main>
+    <main className="has-about">
       <PageIntro
         fx="molecules"
         eyebrow="ABOUT OPRL"

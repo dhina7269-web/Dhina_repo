@@ -93,6 +93,11 @@ html.js-motion.m-vt-active main {
   animation: none;
 }
 
+/* The fade must not swallow clicks: a second click in the menu counts at once. */
+::view-transition {
+  pointer-events: none;
+}
+
 ::view-transition-old(page-main) {
   animation: 120ms linear both m-vt-fade-out;
 }
@@ -1143,7 +1148,7 @@ html body .why-section {
   }
 
   /* Browse by category follows the video normally (no sticky overlap sheet). */
-  html.js-motion body .why-cat-stack + .home-categories-section.home-categories-section,
+  html.js-motion body .facts-deck + .home-categories-section.home-categories-section,
   html.js-motion body .home-categories-section.home-categories-section {
     position: relative;
     z-index: 3;
@@ -1178,14 +1183,14 @@ html body .why-section {
     }
 
     html.js-motion body main .why-cat-stack .why-list-card {
-      top: var(--m-stack-top-2, 148px);
-      z-index: 4;
+      top: var(--m-stack-top-1, 132px);
+      z-index: 3;
       margin-top: 20px;
     }
 
     html.js-motion body main .why-cat-stack .video-stack-panel {
-      top: var(--m-stack-top-1, 132px);
-      z-index: 3;
+      top: var(--m-stack-top-2, 148px);
+      z-index: 4;
       margin-top: 20px;
     }
 
@@ -1195,7 +1200,7 @@ html body .why-section {
       transition: none !important;
     }
 
-    html.js-motion body .why-cat-stack + .home-categories-section.home-categories-section {
+    html.js-motion body .facts-deck + .home-categories-section.home-categories-section {
       z-index: 5;
       margin-top: 0;
       box-shadow: none !important;

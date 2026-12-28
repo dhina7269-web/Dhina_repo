@@ -101,7 +101,7 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
   const fields = product.specs || [];
   const extras = product.extraTables || [];
   return (
-    <main>
+    <main className="has-detail">
       {previewing && (
         <div className="preview-banner" role="status">
           Preview — this is the unpublished version from the admin panel. It is not what visitors see yet.{" "}

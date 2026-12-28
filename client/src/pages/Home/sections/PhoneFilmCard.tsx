@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 
 /**
- * Phones only: the Oprl film as the 2nd card of the Why OPRL deck (hidden on
+ * Phones only: the Oprl film as the 3rd card of the Why OPRL deck (hidden on
  * wider screens by CSS, so nothing loads there). Plays while it is on screen.
  */
 export function PhoneFilmCard() {

@@ -142,6 +142,7 @@ function writePage(route) {
   let html = base
     .replace(/<title>.*?<\/title>/s, `<title>${esc(htmlTitle)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(route.description)}" />`)
+    .replace('<body>', route.kind === 'about' ? '<body class="on-about">' : '<body>')
     .replace('<div id="root"></div>', `<div id="root">${genericBody(route)}</div>`)
     .replace('</head>', `<link rel="canonical" href="${esc(canonical)}"/><meta property="og:type" content="${openGraphType}"/><meta property="og:title" content="${esc(htmlTitle)}"/><meta property="og:description" content="${esc(route.description)}"/><meta property="og:url" content="${esc(canonical)}"/><meta property="og:site_name" content="Oprl Biosciences"/><meta property="og:image" content="${esc(heroImage)}"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="${esc(htmlTitle)}"/><meta name="twitter:description" content="${esc(route.description)}"/><meta name="twitter:image" content="${esc(heroImage)}"/><script type="application/ld+json">${ld}</script></head>`);
   const destination = path.join(out, route.path.replace(/^\//, ''), 'index.html');

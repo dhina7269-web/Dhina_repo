@@ -156,93 +156,97 @@ export function HomePage() {
             </div>
           </div>
         </section>
-        <section className="facts wrap home-facts">
-          {facts.map((f, i) => {
-            const Icon = FACT_ICONS[i % FACT_ICONS.length];
-            return (
-              <div className="fact" key={f}>
-                <span aria-hidden="true">
-                  <Icon size={17} strokeWidth={2.1} />
-                </span>
-                <FactValue label={f} />
-              </div>
-            );
-          })}
-        </section>
-        {/* Welcome to OPRL / Why OPRL deck (sticky card + runway) */}
-        <div className="why-cat-stack">
-          <section className="section why-section stack-card stack-card-why">
-            <div className="wrap">
-              <div className="why-panel" data-tint="sky">
-                <div className="stack-card-dim" aria-hidden="true" />
-                <DotField variant="panel" ambient />
-                <WelcomeLogo progressRef={whyMorphRef} reducedMotion={reduced} />
-                <div className="why-top">
-                  <div className="why-intro-card">
-                    <div className="m-stack-dim" aria-hidden="true" />
-                    <div className="panel-head">
-                      <div className="why-lab-bg" aria-hidden="true">
-                        {/* lazy: hidden on phones, which then never download it */}
-                        <img src="/images/why-lab-wide.webp" alt="" loading="lazy" decoding="async" />
-                      </div>
-                      <div className="eyebrow">
-                        <span />
-                        WHY OPRL
-                      </div>
-                      <h2 className="scroll-words">
-                        <Words text="Built around your" />
-                        <br />
-                        <Words text="laboratory needs." start={3} />
-                      </h2>
-                      <p>
-                        Oprl Biosciences supplies research and laboratory products to
-                        institutional buyers. The catalogue brings together teaching
-                        kits, assay kits, reagents and lab equipment.
-                      </p>
-                      <Link className="text-link" href="/about">
-                        About the company <ArrowRight size={16} />
-                      </Link>
-                    </div>
-                  </div>
+        {/* Phones: the stats stay pinned under the header while the cards below
+            stack up; this box is the stretch they are pinned for. */}
+        <div className="facts-deck">
+          <section className="facts wrap home-facts">
+            {facts.map((f, i) => {
+              const Icon = FACT_ICONS[i % FACT_ICONS.length];
+              return (
+                <div className="fact" key={f}>
+                  <span aria-hidden="true">
+                    <Icon size={17} strokeWidth={2.1} />
+                  </span>
+                  <FactValue label={f} />
                 </div>
-                <div className="why-list-card">
-                  <div className="m-stack-dim" aria-hidden="true" />
-                  <div className="why-list">
-                    <div>
-                      <span aria-hidden="true">
-                        <Layers size={19} strokeWidth={2} />
-                      </span>
-                      <b>Product range</b>
-                      <p>
-                        46 categories, from molecular biology to electrophoresis
-                        equipment.
-                      </p>
-                    </div>
-                    <div>
-                      <span aria-hidden="true">
-                        <Award size={19} strokeWidth={2} />
-                      </span>
-                      <b>Made in India</b>
-                      <p>
-                        Country of origin is shown in product data where supplied.
-                      </p>
-                    </div>
-                    <div>
-                      <span aria-hidden="true">
-                        <FileText size={19} strokeWidth={2} />
-                      </span>
-                      <b>Quote-led supply</b>
-                      <p>
-                        Share the product and requirements to request a quotation.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+              );
+            })}
           </section>
-          <PhoneFilmCard />
-          <div className="why-video-runway" aria-hidden="true" />
+          {/* Welcome to OPRL / Why OPRL deck (sticky card + runway) */}
+          <div className="why-cat-stack">
+            <section className="section why-section stack-card stack-card-why">
+              <div className="wrap">
+                <div className="why-panel" data-tint="sky">
+                  <div className="stack-card-dim" aria-hidden="true" />
+                  <DotField variant="panel" ambient />
+                  <WelcomeLogo progressRef={whyMorphRef} reducedMotion={reduced} />
+                  <div className="why-top">
+                    <div className="why-intro-card">
+                      <div className="m-stack-dim" aria-hidden="true" />
+                      <div className="panel-head">
+                        <div className="why-lab-bg" aria-hidden="true">
+                          {/* lazy: hidden on phones, which then never download it */}
+                          <img src="/images/why-lab-wide.webp" alt="" loading="lazy" decoding="async" />
+                        </div>
+                        <div className="eyebrow">
+                          <span />
+                          WHY OPRL
+                        </div>
+                        <h2 className="scroll-words">
+                          <Words text="Built around your" />
+                          <br />
+                          <Words text="laboratory needs." start={3} />
+                        </h2>
+                        <p>
+                          Oprl Biosciences supplies research and laboratory products to
+                          institutional buyers. The catalogue brings together teaching
+                          kits, assay kits, reagents and lab equipment.
+                        </p>
+                        <Link className="text-link" href="/about">
+                          About the company <ArrowRight size={16} />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="why-list-card">
+                    <div className="m-stack-dim" aria-hidden="true" />
+                    <div className="why-list">
+                      <div>
+                        <span aria-hidden="true">
+                          <Layers size={19} strokeWidth={2} />
+                        </span>
+                        <b>Product range</b>
+                        <p>
+                          46 categories, from molecular biology to electrophoresis
+                          equipment.
+                        </p>
+                      </div>
+                      <div>
+                        <span aria-hidden="true">
+                          <Award size={19} strokeWidth={2} />
+                        </span>
+                        <b>Made in India</b>
+                        <p>
+                          Country of origin is shown in product data where supplied.
+                        </p>
+                      </div>
+                      <div>
+                        <span aria-hidden="true">
+                          <FileText size={19} strokeWidth={2} />
+                        </span>
+                        <b>Quote-led supply</b>
+                        <p>
+                          Share the product and requirements to request a quotation.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <PhoneFilmCard />
+            <div className="why-video-runway" aria-hidden="true" />
+          </div>
         </div>
         <HomeCategories />
         <BrandStorySection />

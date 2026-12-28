@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { refreshScroll } from "@/lib/motion/refreshScroll";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import "./BrandStorySection.css";
 import { scrubTo } from "@/lib/motion/scrubTo";
@@ -131,7 +132,6 @@ export function BrandStorySection() {
     const bg = bgRef.current;
     if (!section || !head || !slot || !disc || typeof window === "undefined") return;
 
-    const refresh = () => ScrollTrigger.refresh();
     const imgs = Array.from(section.querySelectorAll<HTMLImageElement>("img"));
     // Refreshing measures the whole page (a visible pause on a phone), so only
     // when a picture really changed the layout. Theirs is reserved: normally never.
@@ -139,12 +139,12 @@ export function BrandStorySection() {
     const onImage = () => {
       if (section.offsetHeight === height) return;
       height = section.offsetHeight;
-      refresh();
+      refreshScroll();
     };
     imgs.forEach(img => {
       if (!img.complete) img.addEventListener("load", onImage, { once: true });
     });
-    document.fonts?.ready?.then(refresh).catch(() => {});
+    document.fonts?.ready?.then(refreshScroll).catch(() => {});
 
     // Both videos play only while the section is on screen.
     const videos = [film, bg].filter((v): v is HTMLVideoElement => !!v);

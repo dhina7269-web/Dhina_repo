@@ -2,6 +2,7 @@ import { useEffect, type MutableRefObject } from "react";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { refreshScroll } from "./refreshScroll";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 import { checkFinished, resetFinished } from "./pageFinish";
 import { releasedAbove, releasedTotal, releasePassed } from "./pinRelease";
@@ -53,12 +54,15 @@ export function useHomeScrollEffects(
     // Hero and facts row: held in place while the Why OPRL photo zooms.
     const heroSection = main.querySelector<HTMLElement>(":scope > .home-hero");
     const heroHoldTargets = Array.from(
-      main.querySelectorAll<HTMLElement>(":scope > .home-hero, :scope > .home-facts")
+      main.querySelectorAll<HTMLElement>(":scope > .home-hero, .facts-deck > .home-facts")
     );
 
     // Cards stack: Why OPRL (Card 1, which turns into "Welcome to OPRL"), Video (Card 2), and Browse by category sheet
     const whyCatStack = main.querySelector<HTMLElement>(".why-cat-stack");
     const stackWhyCard = whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-why") ?? null;
+    // Phones: pinned just under the header (its top is in HomePage.css).
+    const facts = main.querySelector<HTMLElement>(".facts-deck > .home-facts");
+    const factsTop = () => (facts ? parseFloat(getComputedStyle(facts).top) || 0 : 0);
     const whyPanel = stackWhyCard?.querySelector<HTMLElement>(".why-panel") ?? null;
     const whyDim = whyPanel?.querySelector<HTMLElement>(":scope > .stack-card-dim") ?? null;
     const whyVideoRunway = whyCatStack?.querySelector<HTMLElement>(":scope > .why-video-runway") ?? null;
@@ -81,14 +85,14 @@ export function useHomeScrollEffects(
     const whyFadeTargets = [whyPanelHead, whyShowcaseCard, whyList].filter(
       (el): el is HTMLElement => Boolean(el)
     );
-    // Phones: the film is the 2nd card of the deck (wider screens show it in
+    // Phones: the film is the 3rd card of the deck (wider screens show it in
     // the Welcome split instead; this card is hidden there by CSS).
     const phoneFilmPanel =
       whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-film-m .video-stack-panel") ?? null;
     const mobileCards = [
       whyIntroCard,
-      videoPanel ?? phoneFilmPanel,
       whyListCard,
+      videoPanel ?? phoneFilmPanel,
     ].filter(
       (el): el is HTMLElement => Boolean(el)
     );
@@ -249,7 +253,12 @@ export function useHomeScrollEffects(
         mCardH = Math.max(240, mobileCards[0].offsetHeight || 300);
         const stepPx = 16;
         const stepCount = Math.max(1, mobileCards.length - 1);
-        const baseTop = Math.round(clamp((viewH - mCardH - stepCount * stepPx) * 0.34, 82, 126));
+        // The four stats stay pinned under the header for the whole deck and
+        // the cards stop below them. Short screens get a tighter row.
+        const deckRoom = () => viewH - (factsTop() + (facts?.offsetHeight ?? 0) + 14 + mCardH + stepCount * stepPx);
+        facts?.classList.remove("is-tight");
+        if (deckRoom() < 12) facts?.classList.add("is-tight");
+        const baseTop = factsTop() + (facts?.offsetHeight ?? 0) + 14;
         mStickyTops = mobileCards.map((_, i) => baseTop + i * stepPx);
         mStickyTops.forEach((topPx, i) => {
           whyCatStack.style.setProperty(`--m-stack-top-${i}`, `${topPx}px`);
@@ -620,7 +629,7 @@ export function useHomeScrollEffects(
       }
     };
 
-    // Mobile Skiper-16 deck: 3 uniform sticky cards (Intro, Film, 3 Pillars)
+    // Mobile Skiper-16 deck: 3 uniform sticky cards (Intro, 3 Pillars, Film)
     // scale progressively as later cards dock above them.
     const applyMobileDeck = (p: number, coverP: number) => {
       const pChanged = Math.abs(p - lastMobileP) > 0.002;
@@ -1064,14 +1073,9 @@ export function useHomeScrollEffects(
     ScrollTrigger.addEventListener("refresh", onStRefresh);
     const ro = "ResizeObserver" in window ? new ResizeObserver(onMainResize) : null;
     ro?.observe(main);
-    const settleTimer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-      remeasure();
-    }, 500);
-    document.fonts?.ready?.then(() => {
-      ScrollTrigger.refresh();
-      remeasure();
-    }).catch(() => { });
+    // Each refresh calls onStRefresh, which measures here too.
+    const settleTimer = window.setTimeout(refreshScroll, 500);
+    document.fonts?.ready?.then(refreshScroll).catch(() => {});
 
     // Attach after Shell's useHeaderTint so header bounding reads happen before our writes
     const attachTimer = window.setTimeout(() => {

@@ -195,7 +195,7 @@ export function ProductsPage({
     : "Search the product range by name, category, catalogue number or brand.";
 
   return (
-    <main className="products-main">
+    <main className="products-main has-catalog">
       <PageIntro
         eyebrow={initialCategory ? "CATEGORY" : "PRODUCT DIRECTORY"}
         title={initialCategory || "Explore the catalogue"}

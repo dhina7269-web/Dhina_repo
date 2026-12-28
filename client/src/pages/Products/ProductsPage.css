@@ -3,10 +3,10 @@
    The website's own colours, no pictures: the pale blue every other page uses
    from the video down to the footer, logo blue and orange on top. */
 
-html:has(.products-main),
-html:has(.products-main) body,
-html:has(.products-main) body::before { background: #c0d3e6 !important; }
-html:has(.products-main) body::after { display: none; }
+html:is(.on-products, .products-main),
+html:is(.on-products, .products-main) body,
+html:is(.on-products, .products-main) body::before { background: #c0d3e6 !important; }
+html:is(.on-products, .products-main) body::after { display: none; }
 
 .products-main {
   --ps-ink: #0b2138;

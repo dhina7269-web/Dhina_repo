@@ -67,27 +67,17 @@
             mask-image: linear-gradient(180deg, #000 0, #000 calc(var(--ph) - 150px), rgba(0, 0, 0, .5) calc(var(--ph) - 60px), transparent var(--ph));
   }
 }
-/* The photo runs up behind a see-through glass header (as on the home
-   page) while the page is at the top; once scrolled, the header goes
-   back to its frosted white. */
-body:has(main > .page-intro:first-child + .about-lead) { --hdr-h: 76px; }
+/* The photo runs up behind the see-through glass header (as on Home). */
+body:is(.on-about, main > .page-intro:first-child + .about-lead) { --hdr-h: 76px; }
 main > .page-intro.page-intro:first-child:has(+ .about-lead) {
   margin-top: calc(-1 * var(--hdr-h));
   padding-top: calc(var(--hdr-h) + 56px);
 }
 @media (max-width: 900px) {
-  body:has(main > .page-intro:first-child + .about-lead) { --hdr-h: 68px; }
+  body:is(.on-about, main > .page-intro:first-child + .about-lead) { --hdr-h: 68px; }
 }
-body:has(main > .page-intro:first-child + .about-lead) .header { transition: border-color .35s ease, box-shadow .35s ease; }
-body:has(main > .page-intro:first-child + .about-lead) .header::before { transition: background-color .35s ease, -webkit-backdrop-filter .35s ease, backdrop-filter .35s ease, box-shadow .35s ease; }
-body:has(main > .page-intro:first-child + .about-lead) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) { border-bottom-color: transparent; box-shadow: none; }
-body:has(main > .page-intro:first-child + .about-lead) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
-  background-color: rgba(255, 255, 255, .26);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .04));
-  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .45), 0 8px 32px rgba(8, 28, 50, .08);
-}
-body:has(main > .page-intro:first-child + .about-lead) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search { background: rgba(255, 255, 255, .92); }
+body:is(.on-about, main > .page-intro:first-child + .about-lead) .header { transition: border-color .35s ease, box-shadow .35s ease; }
+body:is(.on-about, main > .page-intro:first-child + .about-lead) .header::before { transition: background-color .35s ease, -webkit-backdrop-filter .35s ease, backdrop-filter .35s ease, box-shadow .35s ease; }
 /* Welcome section (moved here from the home page). The home page's phone
    layout hid its text; on About the text stays. */
 @media (max-width: 640px) {
@@ -98,7 +88,7 @@ body:has(main > .page-intro:first-child + .about-lead) .header:not(.scrolled):no
    About layout: story with three photos, quality band over a two-column
    card, team as round icons, then the details sections.
    ===================================================================== */
-main:has(> .about-lead) > .section { padding-top: 48px; padding-bottom: 48px; }
+main:is(.has-about, main > .about-lead) > .section { padding-top: 48px; padding-bottom: 48px; }
 .welcome-panel.about-welcome { padding-top: 48px; padding-bottom: 48px; }
 
 /* Centred section heading with a short rule under it */
@@ -231,7 +221,7 @@ html body main > .welcome-panel.about-welcome.about-welcome.about-welcome:nth-ch
 
 /* ---------- Phones ---------- */
 @media (max-width: 640px) {
-  main:has(> .about-lead) > .section, .welcome-panel.about-welcome { padding-top: 32px; padding-bottom: 32px; }
+  main:is(.has-about, main > .about-lead) > .section, .welcome-panel.about-welcome { padding-top: 32px; padding-bottom: 32px; }
   .about-head { margin-bottom: 24px; }
   .about-head h2, .about-values .about-head h2 { font-size: 22px; }
   .about-head p { font-size: 14px; line-height: 1.6; }
