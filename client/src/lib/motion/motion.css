@@ -1286,29 +1286,8 @@ html body .why-section {
     transition-delay: 0ms !important;
   }
 
-  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step:not(.is-step-reached)>span {
-    opacity: 0.3 !important;
-  }
-
-  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step:not(.is-step-reached) .step-circle {
-    opacity: 0.56 !important;
-  }
-
-  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step.is-step-reached>span {
+  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step>span {
     opacity: 1 !important;
-  }
-
-  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step.is-step-reached .step-circle {
-    opacity: 1 !important;
-    animation: m-step-pop 240ms var(--ease-spring) 1 both !important;
-  }
-}
-/* Phones: a step that is reached just brightens (the opacity transition
-   above). No springy scale pop: on a small screen, with a finger moving
-   the page, the overshoot read as the circles shaking. */
-@media (max-width: 640px) {
-  html.js-motion.has-scroll-steps .steps-section.has-steps-settled .step.is-step-reached .step-circle.step-circle {
-    animation: none !important;
   }
 }
 

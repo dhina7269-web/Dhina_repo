@@ -1,7 +1,7 @@
 /**
- * Scroll animations stay live, following the scroll in both directions, until
- * the visitor has reached the very bottom of the page. From then on they are
- * finished: they keep their final state and scrolling up is plain scrolling.
+ * Whether the visitor has reached the very bottom of the page. From then on
+ * the home page's review section (and the About page's parallax) keeps its
+ * final state; all other home page animations always follow the scroll.
  */
 let finished = false;
 

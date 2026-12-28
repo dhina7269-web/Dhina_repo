@@ -12,8 +12,6 @@ type Pin = {
   start: () => number;
   /** Pixels of holding still left in the page. */
   left: () => number;
-  /** Keep at least this much while the section is still held. */
-  keep?: () => number;
   /** Called after `px` more has been released (already counted). */
   onRelease?: (px: number) => void;
 };
@@ -53,9 +51,7 @@ export function releasePassed(y: number) {
   const done: Array<[string, Pin, number]> = [];
   pins.forEach((pin, name) => {
     const left = pin.left();
-    let px = Math.min(Math.max(0, y - pin.start()), left);
-    if (px < left) px = Math.min(px, left - (pin.keep?.() ?? 0));
-    px = Math.floor(px);
+    const px = Math.floor(Math.min(Math.max(0, y - pin.start()), left));
     if (px >= 2) done.push([name, pin, px]);
   });
   // Measure all first, then change the page.

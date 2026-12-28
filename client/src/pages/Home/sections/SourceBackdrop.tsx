@@ -1,6 +1,4 @@
 import { useEffect, useRef } from "react";
-import { isFinished } from "@/lib/motion/pageFinish";
-import { releasedTotal } from "@/lib/motion/pinRelease";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { startSoffit, type SoffitHandle } from "./soffitGradient";
 import "./SourceBackdrop.css";
@@ -79,8 +77,6 @@ export function SourceBackdrop() {
 
     let frame = 0;
     let last = "";
-    // The circles turn with the scroll; once the page is finished, only forward.
-    let maxY = 0;
     const rest = () => {
       last = "";
       glRef.current.forEach((g) => g.setActive(false));
@@ -121,9 +117,7 @@ export function SourceBackdrop() {
       if (to <= from) return rest();
       if (marks.some((m) => !m.isConnected) || texts.some((t) => !t.isConnected)) findTargets();
       const box = ring.getBoundingClientRect();
-      const fullY = window.scrollY + releasedTotal();
-      maxY = isFinished() ? Math.max(maxY, fullY) : fullY;
-      const angle = reduced ? 0 : (maxY * 0.045) % 360;
+      const angle = reduced ? 0 : (window.scrollY * 0.045) % 360;
 
       // Where the circles are on screen. Turning them leaves centre and radius unchanged, so layout sizes describe them.
       const [a, b] = discs.map((c) => {

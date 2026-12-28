@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import { gsap } from "gsap";
-import { scrubOnce } from "./scrubOnce";
+import { scrubTo } from "./scrubTo";
 
 /**
  * Browse by category, wider than phones: the cards start as one pile in the
@@ -39,7 +39,7 @@ export function useDealCards(ref: RefObject<HTMLElement | null>) {
       measure();
       const ro = new ResizeObserver(measure);
       ro.observe(grid);
-      const stop = scrubOnce(
+      const stop = scrubTo(
         gsap.fromTo(deal, { left: 1 }, { left: 0, ease: "none", paused: true, onUpdate: draw }),
         { trigger: grid, start: "center 98%", end: "center 62%", scrub: 0.6 }
       );

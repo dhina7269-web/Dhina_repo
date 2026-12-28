@@ -3,8 +3,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import "./BrandStorySection.css";
-import { isFinished } from "@/lib/motion/pageFinish";
-import { scrubOnce } from "@/lib/motion/scrubOnce";
+import { scrubTo } from "@/lib/motion/scrubTo";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -180,9 +179,7 @@ export function BrandStorySection() {
         trigger: section,
         start: "top 78%",
         onEnter: () => enter.play(),
-        onLeaveBack: () => {
-          if (!isFinished()) enter.reverse();
-        },
+        onLeaveBack: () => enter.reverse(),
       });
       enter.fromTo(
         words,
@@ -202,7 +199,7 @@ export function BrandStorySection() {
       // Text parallax on the way in: every line rises at its own speed and
       // they line up as the section fills the screen. The distances are in
       // the CSS ("Text parallax"); only the 0 -> 1 progress is set here.
-      const stopIn = scrubOnce(
+      const stopIn = scrubTo(
         gsap.fromTo(parallax, { "--bs-in": 0 }, { "--bs-in": 1, ease: "none", paused: true }),
         { trigger: section, start: "top bottom", end: "top top", scrub: 0.6 }
       );
@@ -272,16 +269,11 @@ export function BrandStorySection() {
       tl.fromTo(slot, { "--bs-frame": 0 }, { "--bs-frame": 1, duration: 0.4, ease: "none" }, 1.55);
       // Short hold on the zoomed film before the pin lets go.
       tl.to({}, { duration: 0.6 });
-      const stopZoom = scrubOnce(tl, {
+      const stopZoom = scrubTo(tl, {
         trigger: section,
         start: "top top",
         scrub: 1,
-        hold: {
-          name: "brandStory",
-          length: () => window.innerHeight * 1.8,
-          // Letting go moves the section in the page, which pauses its videos.
-          onFree: onVisibility,
-        },
+        hold: () => window.innerHeight * 1.8,
         anticipatePin: 1,
         invalidateOnRefresh: true,
       });
@@ -299,7 +291,7 @@ export function BrandStorySection() {
       // The section is taller than the screen, so each text block has its
       // own parallax progress.
       const stops = [head, ...captions].map(block =>
-        scrubOnce(
+        scrubTo(
           gsap.fromTo(
             block.querySelectorAll(PARALLAX),
             { "--bs-in": 0 },
@@ -317,7 +309,7 @@ export function BrandStorySection() {
           duration: 0.65,
           stagger: 0.08,
           ease: "power3.out",
-          scrollTrigger: { trigger: head, start: "top 88%", toggleActions: "play none none none" },
+          scrollTrigger: { trigger: head, start: "top 88%", toggleActions: "play none none reverse" },
         }
       );
       return () => stops.forEach(stop => stop());
