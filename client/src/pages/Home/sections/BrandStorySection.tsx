@@ -133,8 +133,16 @@ export function BrandStorySection() {
 
     const refresh = () => ScrollTrigger.refresh();
     const imgs = Array.from(section.querySelectorAll<HTMLImageElement>("img"));
+    // Refreshing measures the whole page (a visible pause on a phone), so only
+    // when a picture really changed the layout. Theirs is reserved: normally never.
+    let height = section.offsetHeight;
+    const onImage = () => {
+      if (section.offsetHeight === height) return;
+      height = section.offsetHeight;
+      refresh();
+    };
     imgs.forEach(img => {
-      if (!img.complete) img.addEventListener("load", refresh, { once: true });
+      if (!img.complete) img.addEventListener("load", onImage, { once: true });
     });
     document.fonts?.ready?.then(refresh).catch(() => {});
 
@@ -316,7 +324,7 @@ export function BrandStorySection() {
     });
 
     return () => {
-      imgs.forEach(img => img.removeEventListener("load", refresh));
+      imgs.forEach(img => img.removeEventListener("load", onImage));
       document.removeEventListener("visibilitychange", onVisibility);
       io.disconnect();
       mm.revert();
