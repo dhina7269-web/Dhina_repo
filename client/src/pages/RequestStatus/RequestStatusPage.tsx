@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Check, Mail, Phone } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
+import { phoneHref, siteSettings } from "@/lib/settings";
 import { STATUS_STEPS, type QuoteItem, type StatusStep } from "@shared/enquiry";
 import "./RequestStatusPage.css";
 
@@ -171,9 +172,11 @@ export function RequestStatusPage({ token }: { token: string }) {
                 Quote <b>{s.reference}</b> and we will find your request straight away.
               </p>
               <div className="rs-help-actions">
-                <a className="button button-light" href="tel:08047643705">
-                  <Phone size={16} aria-hidden="true" /> 08047643705
-                </a>
+                {siteSettings.phone && (
+                  <a className="button button-light" href={phoneHref}>
+                    <Phone size={16} aria-hidden="true" /> {siteSettings.phone}
+                  </a>
+                )}
                 <Link className="button button-light" href="/contact#enquiry">
                   <Mail size={16} aria-hidden="true" /> Write to us
                 </Link>

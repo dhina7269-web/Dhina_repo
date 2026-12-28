@@ -22,6 +22,7 @@ import {
   legacyProductTarget,
 } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
+import { phoneHref, siteSettings } from "@/lib/settings";
 import { NotFound } from "@/pages/NotFound/NotFound";
 import "./ProductDetail.css";
 
@@ -182,9 +183,11 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
             >
               Get best quote <ArrowRight size={16} />
             </Link>
-            <a className="button button-outline" href="tel:+918047643705">
-              Call 08047643705
-            </a>
+            {siteSettings.phone && (
+              <a className="button button-outline" href={phoneHref}>
+                Call {siteSettings.phone}
+              </a>
+            )}
           </div>
           {product.brochure && (
             <a
@@ -295,9 +298,11 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
                 <ArrowUpRight size={14} />
               </Link>
             ))}
-          <p className="small">
-            Questions? Call <a href="tel:+918047643705">08047643705</a>
-          </p>
+          {siteSettings.phone && (
+            <p className="small">
+              Questions? Call <a href={phoneHref}>{siteSettings.phone}</a>
+            </p>
+          )}
         </aside>
       </section>
     </main>

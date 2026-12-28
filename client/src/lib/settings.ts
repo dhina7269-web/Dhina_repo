@@ -15,3 +15,15 @@ export const phoneHref = siteSettings.phoneIntl
   : siteSettings.phone
     ? `tel:${siteSettings.phone.replace(/[^\d]/g, "")}`
     : "";
+
+/** The main office address on one line. */
+export const mainAddress = siteSettings.address.map(l => l.trim()).filter(Boolean).join(" ");
+
+/** WhatsApp chat link; empty when no number is set. A plain 10-digit number is Indian. */
+const waDigits = (siteSettings.whatsapp || "").replace(/\D/g, "").replace(/^0+/, "");
+export const whatsappHref = waDigits
+  ? `https://wa.me/${waDigits.length === 10 ? `91${waDigits}` : waDigits}`
+  : "";
+
+/** " or call 080…" for messages; empty when no phone is set. */
+export const orCall = siteSettings.phone ? ` or call ${siteSettings.phone}` : "";

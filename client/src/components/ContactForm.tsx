@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
+import { orCall } from "@/lib/settings";
 import "./ContactForm.css";
 
 export function ContactForm({ job = false }: { job?: boolean }) {
@@ -47,11 +48,11 @@ export function ContactForm({ job = false }: { job?: boolean }) {
       } else
         setMessage(
           data.message ||
-            "Your message could not be sent. Please try again or call 08047643705."
+            `Your message could not be sent. Please try again${orCall}.`
         );
     } catch {
       setMessage(
-        "Your message could not be sent. Please check your connection and try again, or call 08047643705."
+        `Your message could not be sent. Please check your connection and try again${orCall && `,${orCall}`}.`
       );
     } finally {
       setSending(false);

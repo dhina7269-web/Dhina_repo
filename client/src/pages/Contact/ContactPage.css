@@ -23,6 +23,8 @@
   border: 1px solid rgba(255, 255, 255, .12) !important;
   box-shadow: 0 24px 50px -24px rgba(4, 16, 32, .56) !important;
   color: #d5e3f1;
+  align-self: stretch;
+  height: auto;
   display: flex;
   flex-direction: column;
 }
@@ -113,8 +115,12 @@ a.contact-meta-item:hover strong {
   color: #f6b081;
 }
 
+/* The card is as tall as the enquiry form; the offices fill what is left. */
 .other-contacts {
-  margin-top: 20px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 22px;
 }
 
 .other-contacts h3 {
@@ -128,8 +134,10 @@ a.contact-meta-item:hover strong {
 
 html body .contact-layout .contact-info.contact-info .other-contacts > .other-contacts-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 12px;
   padding: 0 !important;
   background: transparent !important;
   border: 0 !important;
@@ -137,15 +145,14 @@ html body .contact-layout .contact-info.contact-info .other-contacts > .other-co
 }
 
 html body .contact-layout .contact-info.contact-info .office-card {
-  padding: 12px 14px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16px 18px !important;
   border-radius: 12px !important;
   background: rgba(255, 255, 255, .07) !important;
   border: 1px solid rgba(158, 201, 240, .20) !important;
   box-shadow: none !important;
-}
-
-html body .contact-layout .contact-info.contact-info .office-card.is-wide {
-  grid-column: 1 / -1;
 }
 
 .office-card-head {
@@ -463,10 +470,6 @@ html body main.contact-page > .contact-support-band {
     grid-template-columns: 1fr;
     gap: 12px;
     padding: 14px 0;
-  }
-
-  html body .contact-layout .contact-info.contact-info .other-contacts > .other-contacts-list {
-    grid-template-columns: 1fr;
   }
 
   .contact-layout .contact-form-panel .button.button {

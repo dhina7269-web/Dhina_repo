@@ -6,6 +6,7 @@ import {
   Globe,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
   ShieldCheck,
   Star,
@@ -13,7 +14,7 @@ import {
 import { Link } from "wouter";
 import { ContactForm } from "@/components/ContactForm";
 import { PageIntro } from "@/components/PageIntro";
-import { phoneHref, siteSettings } from "@/lib/settings";
+import { phoneHref, siteSettings, whatsappHref } from "@/lib/settings";
 import { meta } from "@/lib/meta";
 import { ContactMap } from "./ContactMap";
 import "./ContactPage.css";
@@ -74,7 +75,24 @@ export function ContactPage() {
               </a>
             )}
 
-            {siteSettings.email ? (
+            {whatsappHref && (
+              <a
+                className="contact-meta-item"
+                href={whatsappHref}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span className="contact-icon-badge" aria-hidden="true">
+                  <MessageCircle size={16} />
+                </span>
+                <div>
+                  <small>WhatsApp</small>
+                  <strong>{siteSettings.whatsapp}</strong>
+                </div>
+              </a>
+            )}
+
+            {siteSettings.email && (
               <a
                 className="contact-meta-item"
                 href={`mailto:${siteSettings.email}`}
@@ -87,17 +105,17 @@ export function ContactPage() {
                   <strong>{siteSettings.email}</strong>
                 </div>
               </a>
-            ) : (
-              <div className="contact-meta-item">
-                <span className="contact-icon-badge" aria-hidden="true">
-                  <Award size={16} />
-                </span>
-                <div>
-                  <small>Point of Contact</small>
-                  <strong>Nagajothi · Manager</strong>
-                </div>
-              </div>
             )}
+
+            <div className="contact-meta-item">
+              <span className="contact-icon-badge" aria-hidden="true">
+                <Award size={16} />
+              </span>
+              <div>
+                <small>Point of Contact</small>
+                <strong>Nagajothi · Manager</strong>
+              </div>
+            </div>
 
             <div className="contact-meta-item is-wide">
               <span className="contact-icon-badge" aria-hidden="true">
@@ -118,7 +136,7 @@ export function ContactPage() {
           </div>
 
           <div className="other-contacts">
-            <h3>Branch & Registered Offices</h3>
+            <h3>Branch Offices</h3>
             <div className="other-contacts-list">
               <div className="office-card">
                 <div className="office-card-head">
@@ -135,15 +153,6 @@ export function ContactPage() {
                 <p>
                   25, Mas Castle, Drowpathy amman Koil street, Ullagaram,
                   Chennai, India
-                </p>
-              </div>
-              <div className="office-card is-wide">
-                <div className="office-card-head">
-                  <b>Regd. Office</b>
-                </div>
-                <p>
-                  Plot No 3, Door No 3/5, 3rd cross street, Vigneshwara Nagar,
-                  Ullagaram, Madipakkam, Chennai-600091, India
                 </p>
               </div>
             </div>

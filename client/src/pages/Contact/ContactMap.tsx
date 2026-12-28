@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Copy, MapPin, Navigation, Phone } from "lucide-react";
 import { prefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
-import { phoneHref, siteSettings } from "@/lib/settings";
+import { mainAddress, phoneHref, siteSettings } from "@/lib/settings";
 import "./ContactMap.css";
 
 const SPOT: [number, number] = [12.9703, 80.18997];
 const NAME = "Oprl Biosciences Pvt. Ltd.";
-const ADDRESS =
-  "2nd, 3/5, 3rd Cross Street, Vigneshwara Nagar, Ullagaram, Madipakkam, Chennai – 600091";
 const MAPS_URL = `https://www.google.com/maps?q=${SPOT.join(",")}`;
 const DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${SPOT.join(",")}`;
 
@@ -132,10 +130,6 @@ export function ContactMap() {
           <span className="contact-map-rating">4.9 ★ · Verified</span>
           <h2>{NAME}</h2>
           <address>
-            <p>
-              <MapPin size={18} aria-hidden="true" />
-              <span>{ADDRESS}</span>
-            </p>
             {siteSettings.phone && (
               <p>
                 <Phone size={18} aria-hidden="true" />
@@ -161,7 +155,7 @@ export function ContactMap() {
               type="button"
               className="button contact-map-ghost"
               onClick={async () =>
-                setCopied((await copyText(`${NAME}, ${ADDRESS}`)) ? "yes" : "no")
+                setCopied((await copyText(`${NAME}, ${mainAddress}`)) ? "yes" : "no")
               }
             >
               {copied === "yes" ? (
@@ -181,7 +175,7 @@ export function ContactMap() {
             <div className="contact-map-fallback">
               <MapPin size={26} aria-hidden="true" />
               <strong>{NAME}</strong>
-              <p>{ADDRESS}</p>
+              <p>{mainAddress}</p>
               <a href={MAPS_URL} target="_blank" rel="noreferrer">
                 Open Google Maps <ArrowUpRight size={16} aria-hidden="true" />
               </a>
