@@ -907,12 +907,6 @@ export function useHomeScrollEffects(
         const stackP = r3(
           clamp((stackStartTop - card2ViewTop) / Math.max(160, stackStartTop - card2StickyTop), 0, 1)
         );
-        // "Welcome to OPRL" leaves as the next card rises
-        // and comes back as that card moves down again.
-        const scatterP = r3(clamp(stackP / 0.85, 0, 1));
-        if (whyMorphRef) {
-          whyMorphRef.current = r3(fallP + morphP + scatterP);
-        }
 
         const card2Bottom = card2StickyTop + card2H;
         const hcViewTop = hcTop - y;

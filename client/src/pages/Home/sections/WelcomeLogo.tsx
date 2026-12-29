@@ -19,7 +19,7 @@ const part = (p: number, from: number, to: number) => {
  * already while that content is leaving, so the panel is never empty.
  *
  * `progressRef` comes from useHomeScrollEffects: 1..2 =
- * this builds up, 2..3 = it leaves as Browse by category arrives.
+ * this builds up. It then scrolls away with the page, with no fade.
  * `silkRef` (0..1, same source) = the wide ribbons.
  */
 export function WelcomeLogo({
@@ -36,7 +36,6 @@ export function WelcomeLogo({
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || reducedMotion) return;
-    const inner = stage.querySelector<HTMLElement>(".why-welcome-inner")!;
     const bg = stage.querySelector<HTMLElement>(".why-welcome-bg")!;
     const glow = stage.querySelector<HTMLElement>(".why-welcome-glow")!;
     const silks = stage.querySelectorAll<HTMLElement>(".why-welcome-silk");
@@ -61,11 +60,7 @@ export function WelcomeLogo({
     };
     const draw = (progress: number) => {
       const p = clamp01(progress - 1);
-      const out = part(progress, 2, 2.85);
-      inner.style.opacity = String(1 - out);
-      inner.style.transform = out ? `translate3d(0, ${-40 * out}px, 0)` : "";
-      bg.style.opacity = String(1 - out);
-      bg.style.visibility = silkShown > 0 && out < 1 ? "visible" : "hidden";
+      bg.style.visibility = silkShown > 0 ? "visible" : "hidden";
       glow.style.opacity = String(part(silkShown, 0.1, 0.9));
       silks.forEach((el, i) => {
         const q = clamp01((silkShown - i * 0.12) / 0.88);

@@ -285,7 +285,13 @@ html.js-motion .page-intro.has-banner.has-filled-banner .intro-words .word {
 
 /* The banner runs up behind a see-through glass header. */
 body:is(.on-banner, main > .page-intro.has-banner:first-child) {
-  --hdr-h: 72px;
+  --hdr-h: 76px; /* the floating header: 12px offset + 64px height */
+}
+
+@media (max-width: 900px) {
+  body:is(.on-banner, main > .page-intro.has-banner:first-child) {
+    --hdr-h: 68px; /* 10px offset + 58px height */
+  }
 }
 
 main>.page-intro.has-banner:first-child:not(.has-filled-banner) {
@@ -298,10 +304,6 @@ main>.page-intro.has-banner.has-filled-banner:first-child {
 }
 
 @media (max-width: 640px) {
-  body:is(.on-banner, main > .page-intro.has-banner:first-child) {
-    --hdr-h: 64px;
-  }
-
   .page-intro.has-banner.has-filled-banner h1 {
     font-size: 30px;
     line-height: 1.2;
