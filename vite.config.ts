@@ -4,6 +4,8 @@ import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
+import { buildHomeCatalogue } from "./client/src/lib/homeCatalogue";
+import { HOME_CATALOGUE, SITE_DATA_NAMES, saveBuildInfo, siteDataUrl, writeSiteData } from "./server/products/siteData";
 import { siteOriginFrom } from "./shared/siteOrigin";
 import { publicPlatformScript } from "./server/_core/publicConfig";
 
@@ -13,6 +15,12 @@ import { publicPlatformScript } from "./server/_core/publicConfig";
 // =============================================================================
 
 const PROJECT_ROOT = import.meta.dirname;
+/** Paths the dev server must not watch: outside the project, or not source. */
+function notOurSource(file: string) {
+  const rel = path.relative(PROJECT_ROOT, path.resolve(file));
+  return rel.startsWith("..") || path.isAbsolute(rel) || /^(dist|uploads|docs|\.(?!env)[^\\/]*)([\\/]|$)/.test(rel);
+}
+
 const LOG_DIR = path.join(PROJECT_ROOT, ".manus-logs");
 const MAX_LOG_SIZE_BYTES = 1 * 1024 * 1024; // 1MB per log file
 const TRIM_TARGET_BYTES = Math.floor(MAX_LOG_SIZE_BYTES * 0.6); // Trim to 60% to avoid constant re-trimming
@@ -169,10 +177,56 @@ function vitePluginPublicPlatformConfig(): Plugin {
   };
 }
 
-const plugins = [vitePluginPublicPlatformConfig(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
+/** "virtual:home-catalogue": what the home page shows of the catalogue (see lib/homeCatalogue.ts). */
+function vitePluginHomeCatalogue(): Plugin {
+  const id = "virtual:home-catalogue";
+  const data = (name: string) => path.join(PROJECT_ROOT, "client", "src", "data", name);
+  return {
+    name: "home-catalogue",
+    resolveId: source => (source === id ? `\0${id}` : undefined),
+    load(loaded) {
+      if (loaded !== `\0${id}`) return;
+      const read = (name: string) => {
+        this.addWatchFile(data(name));
+        return JSON.parse(fs.readFileSync(data(name), "utf8"));
+      };
+      return `export default ${JSON.stringify(buildHomeCatalogue(read("products.json"), read("home-featured.json"), read("home-content.json").mobile?.featured))}`;
+    },
+  };
+}
+
+/**
+ * Builds only: what the admin panel publishes stays out of the bundle, in
+ * /site-data/*.js, so publishing does not need a new build (see siteData.ts).
+ */
+function vitePluginSiteData(): Plugin {
+  const names = SITE_DATA_NAMES.join("|");
+  const dataFile = new RegExp(`[\\\\/]data[\\\\/](${names})\\.json$`);
+  let out = "";
+  return {
+    name: "site-data",
+    apply: "build",
+    enforce: "pre",
+    configResolved(config) {
+      out = path.resolve(config.root, config.build.outDir);
+    },
+    resolveId(source) {
+      const name = source === "virtual:home-catalogue" ? HOME_CATALOGUE : dataFile.exec(source)?.[1];
+      return name ? { id: siteDataUrl(name), external: "absolute" } : undefined;
+    },
+    closeBundle(error) {
+      if (error) return;
+      writeSiteData(PROJECT_ROOT, out);
+      saveBuildInfo(PROJECT_ROOT, out, siteUrl);
+    },
+  };
+}
+
+const plugins = [vitePluginSiteData(), vitePluginPublicPlatformConfig(), vitePluginHomeCatalogue(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
 
 // The site's public address (SITE_URL in .env), baked into the pages for canonical links.
-const siteOrigin = siteOriginFrom(process.env.SITE_URL ?? loadEnv("production", import.meta.dirname, "SITE_URL").SITE_URL);
+const siteUrl = process.env.SITE_URL ?? loadEnv("production", import.meta.dirname, "SITE_URL").SITE_URL;
+const siteOrigin = siteOriginFrom(siteUrl);
 
 export default defineConfig({
   plugins,
@@ -193,6 +247,10 @@ export default defineConfig({
   },
   server: {
     host: true,
+    // Watch the project's own source only. Watching everything (built files,
+    // even neighbouring projects) reloaded pages for no reason, and on Windows
+    // it locks the folders, so "Publish changes" could not swap the site in.
+    watch: { ignored: [notOurSource] },
     allowedHosts: [
       ".manuspre.computer",
       ".manus.computer",

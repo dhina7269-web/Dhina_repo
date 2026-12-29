@@ -6,6 +6,34 @@ import type { FeaturedItem } from "@/components/FeaturedSpotlight";
 import "./FeaturedCarousel.css";
 
 /**
+ * Displacement map for the glass edge: red bends sideways, green bends up and
+ * down, and the blurred grey middle means "leave the picture where it is".
+ */
+const LENS_MAP = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="492" viewBox="0 0 300 492" preserveAspectRatio="none">
+<defs>
+<linearGradient id="x"><stop stop-color="#f00"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="y" x2="0" y2="1"><stop stop-color="#0f0"/><stop offset="1" stop-color="#000"/></linearGradient>
+<filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect width="300" height="492" fill="#000"/>
+<rect width="300" height="492" fill="url(#x)"/>
+<rect width="300" height="492" fill="url(#y)" style="mix-blend-mode:screen"/>
+<rect x="20" y="20" width="260" height="452" rx="20" fill="#808080" filter="url(#b)"/>
+</svg>`,
+)}`;
+
+/**
+ * Only Chromium (Chrome, Edge) can bend the backdrop with an SVG filter; other
+ * browsers would drop the whole glass effect, so they get plain frosted glass.
+ */
+const canRefract = () =>
+  typeof navigator !== "undefined" &&
+  !!(
+    navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }
+  ).userAgentData?.brands.some(b => b.brand === "Chromium");
+
+/**
  * Featured products as a centred carousel: the active product sits in the
  * middle at full size, its neighbours step down in size on either side
  * (how many show depends on the screen width, set in the CSS). Arrows, dots,
@@ -17,6 +45,7 @@ export function FeaturedCarousel({ items, label }: { items: FeaturedItem[]; labe
   const [active, setActive] = useState(0);
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const swiped = useRef(false);
+  const [lens] = useState(canRefract);
 
   const go = useCallback(
     (to: number) => setActive(((to % n) + n) % n),
@@ -81,13 +110,42 @@ export function FeaturedCarousel({ items, label }: { items: FeaturedItem[]; labe
 
   return (
     <div
-      className="fc"
+      className={lens ? "fc fc-lens" : "fc"}
       role="region"
       aria-roledescription="carousel"
       aria-label={label}
       tabIndex={0}
       onKeyDown={onKeyDown}
     >
+      {lens && (
+        <svg className="fc-lens-defs" width="0" height="0" aria-hidden="true">
+          <filter
+            id="fc-lens"
+            x="0"
+            y="0"
+            width="100%"
+            height="100%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feImage href={LENS_MAP} width="100%" height="100%" preserveAspectRatio="none" result="map" />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="map"
+              scale="80"
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result="bent"
+            />
+            {/* Tone down only the bright parts of the backdrop (white text sits
+                on it); dark areas pass through unchanged. */}
+            <feComponentTransfer in="bent">
+              <feFuncR type="table" tableValues="0 .25 .42 .46 .5" />
+              <feFuncG type="table" tableValues="0 .25 .4 .44 .48" />
+              <feFuncB type="table" tableValues="0 .25 .5 .64 .7" />
+            </feComponentTransfer>
+          </filter>
+        </svg>
+      )}
       <div
         className="fc-stage"
         onPointerDown={onPointerDown}

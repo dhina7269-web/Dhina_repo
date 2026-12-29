@@ -4,6 +4,8 @@ import "@/lib/scrollMemory";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { BaseLocationHook, BaseSearchHook } from "wouter";
+import { loadCatalogue, mustLoadFor } from "@/routes/catalogueLoader";
+import { circleTransition } from "./circleTransition";
 import { MOTION } from "./tokens";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
@@ -41,7 +43,25 @@ function subscribe(fn: () => void) {
   return () => listeners.delete(fn);
 }
 
-function runTransition(applyUrl: () => void, isSameRoute: boolean) {
+/** Runs `go` once the files `pathname` needs are here; only the latest request counts. */
+let request = 0;
+function whenReady(pathname: string, go: () => void, url = pathname) {
+  const mine = ++request;
+  if (!mustLoadFor(pathname)) return go();
+  loadCatalogue().then(
+    () => {
+      if (mine === request) go();
+    },
+    // Offline, or the site was republished meanwhile: open the page the plain way.
+    () => {
+      if (mine === request) window.location.assign(url);
+    }
+  );
+}
+
+const isAdmin = (pathname: string) => /^\/admin(\/|$)/.test(pathname);
+
+function runTransition(applyUrl: () => void, isSameRoute: boolean, nextPath: string) {
   const doc = document as Document & {
     startViewTransition?: (cb: () => void) => ViewTransitionLike;
   };
@@ -52,6 +72,22 @@ function runTransition(applyUrl: () => void, isSameRoute: boolean) {
       pathname: window.location.pathname,
       search: window.location.search,
       fallbackSeq: snapshot.fallbackSeq,
+    });
+    return;
+  }
+
+  // Another page of the site: the blue circle reveal. Filters and search on the same
+  // page, and the admin panel, keep the quick fade below.
+  if (nextPath !== snapshot.pathname && !isAdmin(nextPath) && !isAdmin(snapshot.pathname)) {
+    void circleTransition(() => {
+      applyUrl();
+      flushSync(() => {
+        commit({
+          pathname: window.location.pathname,
+          search: window.location.search,
+          fallbackSeq: snapshot.fallbackSeq,
+        });
+      });
     });
     return;
   }
@@ -95,7 +131,7 @@ if (typeof window !== "undefined") {
     const nextPath = window.location.pathname;
     const nextSearch = window.location.search;
     const isSame = nextPath === snapshot.pathname && nextSearch === snapshot.search;
-    runTransition(() => {}, isSame);
+    whenReady(nextPath, () => runTransition(() => {}, isSame, nextPath), window.location.href);
   });
 
   window.addEventListener("hashchange", () => {
@@ -116,13 +152,13 @@ export function motionNavigate<S = unknown>(
   const isSameRoute =
     resolved.pathname === snapshot.pathname && resolved.search === snapshot.search;
 
-  runTransition(() => {
+  whenReady(resolved.pathname, () => runTransition(() => {
     window.history[replace ? "replaceState" : "pushState"](state, "", resolved.pathname + resolved.search + resolved.hash);
     if (isSameRoute && resolved.hash) {
       const target = document.getElementById(decodeURIComponent(resolved.hash.slice(1)));
       target?.scrollIntoView();
     }
-  }, isSameRoute);
+  }, isSameRoute, resolved.pathname), resolved.href);
 }
 
 /** Custom wouter location hook triggering <main>-scoped page transitions (Effect 2). */

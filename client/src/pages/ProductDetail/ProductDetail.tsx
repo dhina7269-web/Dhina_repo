@@ -22,12 +22,14 @@ import {
   legacyProductTarget,
 } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
+import { phoneHref, siteSettings } from "@/lib/settings";
 import { NotFound } from "@/pages/NotFound/NotFound";
 import "./ProductDetail.css";
 
 /** Badge text for the availability set in the admin panel. */
 const AVAILABILITY: Record<string, string> = {
   in_stock: "In stock",
+  out_of_stock: "Out of stock",
   made_to_order: "Made to order",
   discontinued: "Discontinued",
 };
@@ -101,7 +103,7 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
   const fields = product.specs || [];
   const extras = product.extraTables || [];
   return (
-    <main>
+    <main className="has-detail">
       {previewing && (
         <div className="preview-banner" role="status">
           Preview — this is the unpublished version from the admin panel. It is not what visitors see yet.{" "}
@@ -182,9 +184,11 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
             >
               Get best quote <ArrowRight size={16} />
             </Link>
-            <a className="button button-outline" href="tel:+918047643705">
-              Call 08047643705
-            </a>
+            {siteSettings.phone && (
+              <a className="button button-outline" href={phoneHref}>
+                Call {siteSettings.phone}
+              </a>
+            )}
           </div>
           {product.brochure && (
             <a
@@ -295,9 +299,11 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
                 <ArrowUpRight size={14} />
               </Link>
             ))}
-          <p className="small">
-            Questions? Call <a href="tel:+918047643705">08047643705</a>
-          </p>
+          {siteSettings.phone && (
+            <p className="small">
+              Questions? Call <a href={phoneHref}>{siteSettings.phone}</a>
+            </p>
+          )}
         </aside>
       </section>
     </main>

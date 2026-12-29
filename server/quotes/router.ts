@@ -116,8 +116,21 @@ export const quotesRouter = router({
       .select({ id: products.id, name: products.name, price: products.price, unit: products.unit, availability: products.availability, hidden: products.hidden })
       .from(products)
       .where(ilike(products.name, pat))
-      .orderBy(asc(products.position), asc(products.id))
+      // An exact name first, so a quote request's own product is never cut off by the limit.
+      .orderBy(desc(sql`lower(trim(${products.name})) = lower(${q})`), asc(products.position), asc(products.id))
       .limit(12);
+  }),
+
+  /** Catalogue products whose names match exactly (ignoring case), for a quote request's list. */
+  productsByName: protectedProcedure.input(z.object({ names: z.array(z.string().max(300)).max(25) })).query(async ({ input }) => {
+    const names = [...new Set(input.names.map(n => n.trim().toLowerCase()).filter(Boolean))];
+    if (!names.length) return [];
+    const db = await requireDb();
+    return db
+      .select({ id: products.id, name: products.name, price: products.price, unit: products.unit })
+      .from(products)
+      .where(sql`lower(trim(${products.name})) in (${sql.join(names.map(n => sql`${n}`), sql`, `)})`)
+      .orderBy(asc(products.position), asc(products.id));
   }),
 
   create: protectedProcedure.input(quoteInput).mutation(async ({ ctx, input }) => {

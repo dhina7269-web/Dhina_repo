@@ -134,7 +134,7 @@ export function UsersPage() {
 
       {temp && <TempPasswordNotice email={temp.email} password={temp.password} onDone={() => setTemp(null)} />}
 
-      <section className="adm-card" style={{ marginBottom: 20 }}>
+      <section className="adm-card">
         <h2>Add a login</h2>
         <p className="adm-card-sub">Leave the password empty to generate a temporary one.</p>
         <form ref={formRef} className="adm-form-grid adm-users-form" onSubmit={submitCreate}>
@@ -208,11 +208,11 @@ export function UsersPage() {
                         </select>
                       </td>
                       <td>
-                        <span className={`adm-status ${u.active ? "s-contacted" : "s-spam"}`}>{u.active ? "Active" : "Deactivated"}</span>
+                        <span className={`adm-status ${u.active ? "s-closed" : "s-spam"}`}>{u.active ? "Active" : "Deactivated"}</span>
                       </td>
                       <td className="adm-muted">{[u.totpEnabled && "App", u.smsTwoFactor && "Text"].filter(Boolean).join(" + ") || "Off"}</td>
                       <td className="adm-muted">{fmt(u.lastSignedIn)}</td>
-                      <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>
+                      <td className="adm-row-actions">
                         {!self && (
                           <button
                             type="button"

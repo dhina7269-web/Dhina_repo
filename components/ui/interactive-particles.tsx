@@ -2,9 +2,20 @@
 
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
+import type * as ThreeTypes from "three";
 import gsap from "gsap";
 import { cn } from "@/lib/utils";
+
+// three.js (~750 KB minified) is loaded on demand: only the desktop WebGL
+// modes use it, so phones, reduced motion and every other page never fetch
+// it, and the home page paints before it is parsed. `THREE` is assigned
+// before any WebGL code runs (each effect awaits loadThree() first).
+let THREE: typeof ThreeTypes;
+let threePromise: Promise<typeof ThreeTypes> | null = null;
+function loadThree() {
+  threePromise ??= import("three").then((mod) => (THREE = mod));
+  return threePromise;
+}
 
 /**
  * Interactive Particles
@@ -144,6 +155,7 @@ attribute vec3 aLabColor;
 attribute vec3 aTextPos;
 attribute vec3 aTextColor;
 attribute vec4 aMeta; // x = labSize, y = textSize, z = seed, w = ambientWeight
+attribute float aSide; // -1 = "Welcome", +1 = "to OPRL", 0.5 = OP logo, 0 = dust
 
 uniform mat4 modelViewMatrix;
 uniform mat4 projectionMatrix;
@@ -162,12 +174,21 @@ uniform vec2 uFloatCenter;
 uniform float uVisHeight;
 uniform float uShimmer;
 uniform sampler2D uTouch;
+// Welcome split: how far "Welcome" moves left and "to OPRL" moves right
+// (world units), and how much the OP logo has faded while the video grows.
+uniform float uShiftL;
+uniform float uShiftR;
+uniform float uLogoFade;
+// Welcome split, 0..1 while the film grows: the logo and words drift apart
+// into fine, small ambient particles around the video.
+uniform float uSplitScatter;
 
 varying vec2 vUv;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vShimmer;
 varying float vGlint;
+varying float vRot;
 
 ${SIMPLEX_2D}
 
@@ -189,10 +210,9 @@ void main() {
   float phase2 = clamp(uProgress - 1.0, 0.0, 1.0);
   float phase3 = clamp(uProgress - 2.0, 0.0, 1.0);
 
-  // Stage 1: particles cascade down gently from the Hero boundary into the right-side OP logo
-  float fallLocal = clamp((phase1 - seed * 0.34) / 0.66, 0.0, 1.0);
-  float fallEase = easeOutCubic(fallLocal);
-
+  // Stage 1: no entrance effect. The OP logo and the ambient dust are already
+  // in place when the section scrolls in; the particle effect is kept for the
+  // logo -> "Welcome to OPRL" transition (Stage 2) only.
   // Split particles by role (0.0 = OP emblem, 0.5 = Stage-1 full-section floaters -> Welcome text, 1.0 = permanent ambient dust)
   float isStage1Float = step(0.25, ambientW) * step(ambientW, 0.75);
   float isPermAmbient = step(0.75, ambientW);
@@ -208,21 +228,11 @@ void main() {
         aLabPos.y * uTextScaleY + uLabOffset.y,
         aLabPos.z * min(uTextScaleX, uTextScaleY) * 0.16
       );
+  vec3 stage1Pos = rightOpWorld;
 
-  vec3 fallStartWorld = vec3(
-    rightOpWorld.x + (seed - 0.5) * 170.0 + cos(angle) * 38.0,
-    rightOpWorld.y + uVisHeight * (stage1Ambient > 0.5 ? (0.18 + seed * 0.25) : (0.72 + seed * 0.42)),
-    rightOpWorld.z + sin(angle) * 75.0
-  );
-
-  vec3 stage1Pos = mix(fallStartWorld, rightOpWorld, fallEase);
-  float fallDrift = sin(fallLocal * 3.14159265);
-  stage1Pos.x += snoise(vec2(seed * 9.3, fallLocal * 2.2)) * 22.0 * fallDrift;
-  stage1Pos.z += cos(angle + fallLocal * 3.0) * 18.0 * fallDrift;
-
-  // Stage 2: centered OP logo + "Welcome to OPRL" underneath
-  float morphStagger = seed * 0.24;
-  float localP = clamp((phase2 - morphStagger) / (1.0 - 0.24), 0.0, 1.0);
+  // Stage 2: centered OP logo + "Welcome to OPRL" underneath (Depth Bloom transition)
+  float morphStagger = clamp(abs(aTextPos.x), 0.0, 1.0) * 0.18 + seed * 0.04;
+  float localP = clamp((phase2 - morphStagger) / (1.0 - 0.22), 0.0, 1.0);
   float m = easeInOutCubic(localP);
 
   vec3 centerTargetWorld = isPermAmbient > 0.5
@@ -235,70 +245,93 @@ void main() {
 
   vec3 pos = mix(stage1Pos, centerTargetWorld, m);
 
-  // Mid-transition 3D curl swirl during Stage 2
+  // Mid-transition Depth Bloom during Stage 2 (peaks smoothly at localP=0.5, exact 0 at ends)
   float swirlArc = sin(localP * 3.14159265);
   if (swirlArc > 0.001) {
-    float n1 = snoise(vec2(seed * 6.7 + pos.y * 0.012, uTime * 0.22 + localP * 2.0));
-    float n2 = snoise(vec2(pos.x * 0.012 + seed * 4.3, seed * 9.1 - localP * 1.8));
-    float swirlAmp = swirlArc * (22.0 + 32.0 * seed);
-    pos.x += cos(angle + n1 * 2.4) * swirlAmp * 0.68;
-    pos.y += sin(angle + n2 * 2.4) * swirlAmp * 0.44;
-    pos.z += (n1 * 0.6 + n2 * 0.4) * swirlAmp * 1.05;
+    vec2 rel = vec2(pos.x, pos.y - uFocusY);
+    float radialBloom = 1.0 + swirlArc * (0.12 + 0.10 * seed);
+    pos.xy = rel * radialBloom + vec2(0.0, uFocusY);
+    pos.z += swirlArc * ((seed - 0.34) * 145.0);
   }
 
+  // Welcome split: "Welcome" slides left and "to OPRL" right, opening the
+  // gap the video shows through, then clearing the way as it fills the screen.
+  float isLeftWord = step(aSide, -0.5);
+  float isRightWord = step(0.75, aSide);
+  float isLogoPart = step(0.25, aSide) * step(aSide, 0.75);
+  pos.x += (isRightWord * uShiftR - isLeftWord * uShiftL) * m;
+
   // Stage 3: as the Video card rises and centers, scatter particles softly into background field
-  float scatterLocal = clamp((phase3 - seed * 0.22) / 0.78, 0.0, 1.0);
+  float scatterLocal = clamp((max(phase3, uSplitScatter) - seed * 0.22) / 0.78, 0.0, 1.0);
   float sEase = easeInOutCubic(scatterLocal);
   if (sEase > 0.001) {
-    float sx = (fract(seed * 13.7 + pindex * 0.00017) - 0.5) * 2.35 * spreadHalf.x + spreadCenter.x;
-    float sy = (fract(seed * 19.3 + pindex * 0.00029) - 0.5) * 2.30 * spreadHalf.y + spreadCenter.y;
+    // Welcome split scatter: over the whole canvas (the full screen while
+    // pinned), so the margins around the film fill evenly, top included.
+    float splitWide = smoothstep(0.0, 0.05, uSplitScatter);
+    vec2 scHalf = mix(spreadHalf, uFullHalfSize * 0.98, splitWide);
+    vec2 scCenter = mix(spreadCenter, vec2(0.0), splitWide);
+    float sx = (fract(seed * 13.7 + pindex * 0.00017) - 0.5) * mix(2.35, 2.0, splitWide) * scHalf.x + scCenter.x;
+    float sy = (fract(seed * 19.3 + pindex * 0.00029) - 0.5) * mix(2.30, 2.0, splitWide) * scHalf.y + scCenter.y;
     float sz = (seed - 0.5) * 140.0 + sin(angle) * 45.0;
     float radialPush = sin(scatterLocal * 3.14159265) * (28.0 + 36.0 * seed);
     pos = mix(pos, vec3(sx + cos(angle) * radialPush, sy + sin(angle) * radialPush * 0.7, sz), sEase);
   }
 
-  // Active ambient float for free-floating dust; tight crisp hold on OP emblem & Welcome text
+  // Coherent laminar wave currents for floating shards (replaces random per-particle buzzing);
+  // keeps crisp hold on OP emblem & Welcome text while surrounding shards glide smoothly together.
   float activeAmbientFloat = isPermAmbient + isStage1Float * (1.0 - smoothstep(0.0, 0.6, m));
-  float driftScale = 0.06 + (activeAmbientFloat + sEase * (1.0 - isPermAmbient)) * 3.6 + (1.0 - fallEase) * 0.65;
-  float dx = snoise(vec2(pindex * 0.071, uTime * 0.16)) * 1.8 * driftScale;
-  float dy = snoise(vec2(pindex * 0.113 + 17.0, uTime * 0.14)) * 1.8 * driftScale;
-  float dz = snoise(vec2(pindex * 0.053 + 41.0, uTime * 0.12)) * 2.4 * driftScale;
+  float driftScale = 0.04 + (activeAmbientFloat + sEase * (1.0 - isPermAmbient)) * 1.35;
+  vec2 flowCoord = pos.xy * 0.0085;
+  float flowTime = uTime * 0.048;
+  float dx = snoise(vec2(flowCoord.x + flowTime, flowCoord.y - flowTime * 0.65)) * 2.1 * driftScale;
+  float dy = (snoise(vec2(flowCoord.y * 0.9 - flowTime * 0.55, flowCoord.x + seed * 0.35 + 11.0)) * 1.4
+           + sin(flowCoord.x * 2.4 + flowTime * 2.2) * 0.35) * driftScale;
+  float dz = snoise(vec2(flowCoord.x * 0.7 + flowTime * 0.4, seed * 0.6 + 41.0)) * 1.6 * driftScale;
   pos += vec3(dx, dy, dz);
 
-  // Cursor interaction via projected UV lookup into VengeanceUI TouchTexture
+  // Cursor interaction via projected UV lookup into VengeanceUI TouchTexture (smooth fluid ripple)
   vec4 clipProbe = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   vec2 screenUv = clamp(clipProbe.xy / max(abs(clipProbe.w), 0.0001) * 0.5 + 0.5, 0.0, 1.0);
   float touchForce = texture2D(uTouch, screenUv).r;
   if (touchForce > 0.002) {
-    float rndAngle = angle + seed * 6.28318;
-    float push = touchForce * (18.0 + 18.0 * seed);
-    pos.x += cos(rndAngle) * push;
-    pos.y += sin(rndAngle) * push;
-    pos.z += touchForce * 24.0 * (0.4 + seed);
+    float fluidAng = flowCoord.x * 2.2 + flowCoord.y * 1.8 + seed * 0.65;
+    float push = touchForce * (15.0 + 11.0 * seed);
+    pos.x += cos(fluidAng) * push;
+    pos.y += sin(fluidAng) * push;
+    pos.z += touchForce * 18.0 * (0.5 + seed * 0.5);
   }
 
-  // Subtle shimmer / twinkle + glossy crystal glitter glint
-  float twinkle = 0.5 + 0.5 * sin(uTime * (1.8 + seed * 2.1) + pindex * 0.37);
-  float glitterWave = sin(uTime * (2.8 + seed * 3.4) + pindex * 1.913) * cos(uTime * (1.4 + fract(seed * 7.13) * 2.3) + pindex * 0.731);
+  // Calm crystal shimmer & slow tumble (no rapid wing-flutter flicker)
+  float twinkle = 0.5 + 0.5 * sin(uTime * (0.75 + seed * 0.85) + pindex * 0.13);
+  float glitterWave = sin(uTime * (1.1 + seed * 1.3) + pindex * 0.613) * cos(uTime * (0.65 + fract(seed * 7.13) * 0.9) + pindex * 0.271);
   float glint = pow(clamp(glitterWave, 0.0, 1.0), 6.0) * uShimmer;
-  glint = clamp(glint + touchForce * 0.75, 0.0, 1.35);
+  glint = clamp(glint + touchForce * 0.65 + swirlArc * 0.20, 0.0, 1.25);
   vGlint = glint;
+  // Each crystal shard glides gently, rotating slightly as it blooms through Stage 2.
+  float dirSpin = fract(seed * 7.31) > 0.5 ? 1.0 : -1.0;
+  vRot = angle + uTime * (0.08 + seed * 0.14) * dirSpin + swirlArc * 0.65 * dirSpin;
   vShimmer = mix(0.86, 1.24, twinkle * uShimmer);
 
   // Color & alpha
   vColor = mix(aLabColor, aTextColor, m);
   vColor = clamp(vColor * (0.96 + 0.18 * twinkle * uShimmer) + vec3(0.18, 0.24, 0.30) * glint * 0.45, 0.0, 1.0);
 
-  float fallAlpha = mix(smoothstep(0.0, 0.22, fallLocal), 0.85, stage1Ambient);
+  float fallAlpha = mix(1.0, 0.85, stage1Ambient);
   float ambientAlpha = mix(1.0, mix(0.42, 1.0, m), isStage1Float) * mix(1.0, 0.74, isPermAmbient);
   float scatterAlpha = mix(1.0, 0.56, sEase * (1.0 - isPermAmbient));
-  vAlpha = clamp(fallAlpha * mix(0.92, 0.98, m) * ambientAlpha * scatterAlpha * (1.0 + glint * 0.22), 0.0, 1.0);
+  float logoAlpha = 1.0 - isLogoPart * uLogoFade * m;
+  vAlpha = clamp(fallAlpha * mix(0.92, 0.98, m) * ambientAlpha * scatterAlpha * logoAlpha * (1.0 + glint * 0.22), 0.0, 1.0);
 
-  float baseSize = mix(mix(aMeta.x, aMeta.y, m), 1.32, sEase * (1.0 - isPermAmbient));
+  float videoField = max(uSplitScatter, sEase);
+  float baseSize = mix(mix(aMeta.x, aMeta.y, m), 0.56, sEase * (1.0 - isPermAmbient));
   float psize = baseSize * uSize * (0.90 + 0.22 * twinkle) * (1.0 + touchForce * 0.35 + glint * 0.36);
+  psize *= (1.0 + swirlArc * 0.18 * (0.5 + seed)) * mix(1.12, 0.58, videoField);
 
+  float warpStretch = 1.0 + swirlArc * 0.16;
   vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-  mvPosition.xyz += position * psize;
+  mvPosition.x += position.x * psize * (1.0 + swirlArc * 0.10);
+  mvPosition.y += position.y * psize * warpStretch;
+  mvPosition.z += position.z * psize;
   gl_Position = projectionMatrix * mvPosition;
 }
 `;
@@ -311,27 +344,53 @@ varying vec3 vColor;
 varying float vAlpha;
 varying float vShimmer;
 varying float vGlint;
+varying float vRot;
+
+// Signed distance to an equilateral triangle of circumradius-ish r.
+float sdTri(vec2 p, float r) {
+  const float k = 1.7320508;
+  p.x = abs(p.x) - r;
+  p.y = p.y + r / k;
+  if (p.x + k * p.y > 0.0) p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0;
+  p.x -= clamp(p.x, -2.0 * r, 0.0);
+  return -length(p) * sign(p.y);
+}
 
 void main() {
-  float dist = distance(vUv, vec2(0.5));
-  if (dist > 0.5) discard;
+  // Tetrahedron shards with directional 3D cast drop shadow & subtle bloom glow.
+  float c = cos(vRot);
+  float s = sin(vRot);
+  vec2 raw = vUv - 0.5;
+  vec2 p = vec2(c * raw.x - s * raw.y, s * raw.x + c * raw.y);
 
-  // Glossy glass bead body + upper-left wet specular catchlight + subtle jewel rim
-  float halo = smoothstep(0.5, 0.08, dist);
-  float core = smoothstep(0.28, 0.0, dist);
-  float specDot = smoothstep(0.17, 0.015, distance(vUv, vec2(0.36, 0.34)));
-  float rim = smoothstep(0.32, 0.45, dist) * smoothstep(0.50, 0.42, dist);
+  // Screen-space lower-right drop shadow behind the crystal shard
+  vec2 rawShadow = raw - vec2(0.075, 0.085);
+  vec2 pShadow = vec2(c * rawShadow.x - s * rawShadow.y, s * rawShadow.x + c * rawShadow.y);
+  float dShadow = sdTri(pShadow, 0.31);
+  float dropShadow = smoothstep(0.09, -0.02, dShadow);
 
-  // Crisp 4-point diffraction glint when a particle catches light
+  float d = sdTri(p, 0.32);
+  float glow = exp(-max(d, 0.0) * 16.0) * 0.32;
+  float body = 1.0 - smoothstep(-0.012, 0.012, d);
+  if (body < 0.01 && glow < 0.02 && dropShadow < 0.02) discard;
+
+  float face = floor((atan(p.y, p.x) + 3.14159265) / 2.0943951);
+  float facet = face < 0.5 ? 1.05 : (face < 1.5 ? 0.78 : 0.56);
+  float edge = smoothstep(-0.05, -0.004, d) * body;
+
+  vec3 shard = vColor * facet * mix(0.92, 1.12, vShimmer - 0.86);
+  shard = mix(shard, vec3(0.96, 0.98, 1.0), edge * 0.28);
+
   vec2 dUv = abs(vUv - vec2(0.5));
-  float starCross = (exp(-dUv.x * 24.0) * exp(-dUv.y * 4.5) + exp(-dUv.y * 24.0) * exp(-dUv.x * 4.5)) * halo;
-  float flash = vGlint * (core * 0.55 + starCross * 0.85);
+  float starCross = exp(-dUv.x * 24.0) * exp(-dUv.y * 4.5) + exp(-dUv.y * 24.0) * exp(-dUv.x * 4.5);
+  float flash = vGlint * (body * 0.5 + starCross * 0.85);
 
-  vec3 glossColor = mix(vColor, vec3(0.96, 0.99, 1.0), clamp(core * 0.28 * vShimmer + specDot * 0.62 + rim * 0.22, 0.0, 1.0));
-  vec3 tint = mix(glossColor, vec3(1.0), clamp(flash * 0.82, 0.0, 1.0));
-  float alpha = clamp((halo * 0.72 + core * 0.28 + specDot * 0.16 + flash * 0.25) * vAlpha, 0.0, 1.0);
-
-  gl_FragColor = vec4(tint, alpha);
+  vec3 shadowCol = vec3(0.012, 0.055, 0.125);
+  vec3 outerTint = mix(vColor, shadowCol, clamp(dropShadow * 0.92, 0.0, 1.0));
+  vec3 col = mix(mix(outerTint, shard, body), vec3(1.0), clamp(flash * 0.8, 0.0, 1.0));
+  float outerAlpha = max(glow * (1.0 - dropShadow * 0.45), dropShadow * 0.56);
+  float alpha = clamp((body * 0.96 + (1.0 - body) * outerAlpha + flash * 0.25) * vAlpha, 0.0, 1.0);
+  gl_FragColor = vec4(col, alpha);
 }
 `;
 
@@ -346,7 +405,7 @@ class TouchTexture {
   trail: { x: number; y: number; age: number; force: number }[] = [];
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
-  texture: THREE.Texture;
+  texture: ThreeTypes.Texture;
 
   constructor(radius: number) {
     this.radius = radius;
@@ -373,7 +432,18 @@ class TouchTexture {
     this.trail.push({ x, y, age: 0, force: Math.max(force, 0.18) });
   }
 
+  /** True once the canvas has been cleared with no trail left to draw. */
+  private idle = false;
+
   update() {
+    // Nothing to draw and already cleared: skip the redraw and, above all,
+    // the texture re-upload to the GPU (most frames, when the cursor is away).
+    if (this.trail.length === 0) {
+      if (this.idle) return;
+      this.idle = true;
+    } else {
+      this.idle = false;
+    }
     this.ctx.fillStyle = "black";
     this.ctx.fillRect(0, 0, this.size, this.size);
 
@@ -416,6 +486,10 @@ function createRng(seed = 201204) {
     return s / 4294967296;
   };
 }
+
+// Corner offsets of the mobile shards (same angles as before: 2.0944, 4.1888 rad).
+const COS_120 = Math.cos(2.0944), SIN_120 = Math.sin(2.0944);
+const COS_240 = Math.cos(4.1888), SIN_240 = Math.sin(4.1888);
 
 function clamp(v: number, min: number, max: number) {
   return v < min ? min : v > max ? max : v;
@@ -506,19 +580,28 @@ function sampleCroppedOpPixels(
   centerY: number,
   logoImg: HTMLImageElement | null,
 ): number[] {
+  // Same inputs give the same points (callers only read them); the datasets
+  // ask for the same crops more than once while building.
+  const key = `${canvasW}|${canvasH}|${drawWidth}|${centerX}|${centerY}|${logoImg ? logoImg.src : ""}`;
+  const cached = opPixelCache.get(key);
+  if (cached) return cached;
   const c = document.createElement("canvas");
   c.width = canvasW;
   c.height = canvasH;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
   ctx.clearRect(0, 0, canvasW, canvasH);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
 
+  // Only the drawn mark can hold pixels: read and scan just its box (plus a
+  // margin for smoothing) instead of the whole canvas. Same points, same order.
+  let halfH = drawWidth * 0.25;
   if (logoImg) {
     // Source PNG is 120x72; rows 2..40 contain strictly the intertwined OP mark
     const srcW = logoImg.naturalWidth || 120;
     const srcH = Math.round((logoImg.naturalHeight || 72) * (38 / 72));
     const drawH = drawWidth * (srcH / srcW);
+    halfH = Math.max(halfH, drawH * 0.5);
     ctx.drawImage(
       logoImg,
       0,
@@ -542,11 +625,20 @@ function sampleCroppedOpPixels(
     ctx.stroke();
   }
 
-  const data = ctx.getImageData(0, 0, canvasW, canvasH).data;
+  const x0 = Math.max(2, Math.floor(centerX - drawWidth * 0.5) - 4);
+  const x1 = Math.min(canvasW - 2, Math.ceil(centerX + drawWidth * 0.5) + 4);
+  const y0 = Math.max(2, Math.floor(centerY - halfH) - 4);
+  const y1 = Math.min(canvasH - 2, Math.ceil(centerY + halfH) + 4);
   const pts: number[] = [];
-  for (let y = 2; y < canvasH - 2; y++) {
-    for (let x = 2; x < canvasW - 2; x++) {
-      const idx = (y * canvasW + x) * 4;
+  if (x1 <= x0 || y1 <= y0) {
+    opPixelCache.set(key, pts);
+    return pts;
+  }
+  const boxW = x1 - x0;
+  const data = ctx.getImageData(x0, y0, boxW, y1 - y0).data;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const idx = ((y - y0) * boxW + (x - x0)) * 4;
       const a = data[idx + 3];
       if (a < 30) continue;
       const lum = 0.2126 * data[idx] + 0.7152 * data[idx + 1] + 0.0722 * data[idx + 2];
@@ -557,8 +649,10 @@ function sampleCroppedOpPixels(
       }
     }
   }
+  opPixelCache.set(key, pts);
   return pts;
 }
+const opPixelCache = new Map<string, number[]>();
 
 /**
  * 1st-version OPRL particle palette: ice-white (#ecf7ff), sky-blue (#7dc8f5),
@@ -590,15 +684,11 @@ function pickOriginalPaletteColor(
 }
 
 /**
- * Samples volumetric 3D particles forming ONLY the intertwined "OP" logo emblem
- * in place of the flask, matching the EXACT particle count, world scale,
- * colors, and crisp silhouette of the Welcome state's OP emblem.
+ * Where the particles rest beside Why OPRL, before "Welcome to OPRL" forms:
+ * spread over the section as faint dust. The ones that later draw the OP logo
+ * start at size 0 and grow as they gather, so no logo shows until then.
  */
-function buildRightOpGeometryData(
-  count: number,
-  stacked: boolean,
-  logoImg: HTMLImageElement | null,
-): LabDataset {
+function buildRestingDustData(count: number): LabDataset {
   const rand = createRng(782914);
   const labPos = new Float32Array(count * 3);
   const labColor = new Float32Array(count * 3);
@@ -606,51 +696,17 @@ function buildRightOpGeometryData(
   const seeds = new Float32Array(count);
   const ambientWeight = new Float32Array(count);
 
-  const w = stacked ? 920 : 1440;
-  const h = stacked ? 760 : 680;
-  const opPixels = sampleCroppedOpPixels(
-    w,
-    h,
-    stacked ? 520 : 660,
-    w * 0.5,
-    h * 0.5,
-    logoImg,
-  );
-  const total = opPixels.length / 3;
   const ambientBudget = Math.round(count * 0.12);
   const coreCount = count - ambientBudget;
-  const logoBudget = total > 0 ? Math.round(coreCount * 0.34) : 0;
+  // Same share as the OP logo in buildWelcomeTargetData.
+  const logoBudget = Math.round(coreCount * 0.34);
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
     const s = rand();
     seeds[i] = s;
 
-    if (i < logoBudget && total > 0) {
-      // Exact 1:1 particle count, normalized scale, size & color with Welcome's OP emblem
-      ambientWeight[i] = 0.0;
-      const stride = total / Math.max(1, logoBudget);
-      const pIdx = Math.floor((i * stride + rand() * Math.max(1, stride * 0.78)) % total);
-      const px = opPixels[pIdx * 3] + (rand() - 0.5) * 0.4;
-      const py = opPixels[pIdx * 3 + 1] + (rand() - 0.5) * 0.4;
-      const alpha = opPixels[pIdx * 3 + 2] / 255;
-
-      const nx = (px / w) * 2 - 1;
-      const ny = 1 - (py / h) * 2;
-      const nz = (rand() - 0.5) * 0.12 + alpha * 0.08;
-
-      labPos[i3] = nx;
-      labPos[i3 + 1] = ny;
-      labPos[i3 + 2] = nz;
-
-      const shade = clamp(0.32 + alpha * 0.44 + (ny + 0.44) * 0.16 + (rand() - 0.5) * 0.22, 0, 1);
-      const copperBias = nx > 0.02 ? 0.20 : 0.10;
-      const col = pickOriginalPaletteColor(nx, ny, shade, copperBias, rand);
-      labColor[i3] = col[0];
-      labColor[i3 + 1] = col[1];
-      labColor[i3 + 2] = col[2];
-      labSize[i] = (stacked ? 1.44 : 1.54) * (0.84 + rand() * 0.30);
-    } else if (i < coreCount) {
+    if (i < coreCount) {
       // Stage-1 gentle floating background dust across full WHY OPRL (condenses into "Welcome to OPRL" on scroll)
       ambientWeight[i] = 0.5;
       labPos[i3] = (rand() - 0.5) * 2.08;
@@ -660,7 +716,7 @@ function buildRightOpGeometryData(
       labColor[i3] = col[0];
       labColor[i3 + 1] = col[1];
       labColor[i3 + 2] = col[2];
-      labSize[i] = 1.02 * (0.65 + rand() * 0.55);
+      labSize[i] = i < logoBudget ? 0 : 1.02 * (0.65 + rand() * 0.55);
     } else {
       // Permanent ambient floating particles across full section
       ambientWeight[i] = 1.0;
@@ -682,13 +738,22 @@ interface TextDataset {
   textPos: Float32Array;
   textColor: Float32Array;
   textSize: Float32Array;
+  /** Per particle: -1 = "Welcome", +1 = "to OPRL", 0.5 = OP logo, 0 = floating dust. */
+  textSide: Float32Array;
   canvasAspect: number;
+  /** The space between "Welcome" and "to", in the same -1..1 units as textPos. */
+  gap: { nx: number; halfNx: number; ny: number; halfNy: number };
 }
 
 /**
  * Samples ONLY the cropped intertwined "OP" logo emblem in the upper center
  * and crisp "Welcome to OPRL" lettering directly beneath it (without `oprl` or `BIOSCIENCES`).
  */
+// Same family and weight as the film's "Curious" title, so the line reads
+// as one design while the film sits in the gap.
+const WELCOME_FONT = (px: number) =>
+  `600 ${px}px "Inter", "SF Pro Display", system-ui, -apple-system, sans-serif`;
+
 function buildWelcomeTargetData(
   count: number,
   stacked: boolean,
@@ -702,6 +767,7 @@ function buildWelcomeTargetData(
   const textPos = new Float32Array(count * 3);
   const textColor = new Float32Array(count * 3);
   const textSize = new Float32Array(count);
+  const textSide = new Float32Array(count);
 
   const logoPixels = sampleCroppedOpPixels(
     w,
@@ -722,21 +788,67 @@ function buildWelcomeTargetData(
   ctx.fillStyle = "#ffffff";
   ctx.strokeStyle = "#ffffff";
   ctx.lineJoin = "round";
+  // Where the space between "Welcome" and "to" sits (canvas px), so the text
+  // can split there and the video can open in the gap. Pixels left of it
+  // belong to "Welcome"; the rest (and the "OPRL" line when stacked) to
+  // "to OPRL".
+  let gapX = w * 0.5;
+  let gapHalfW = 10;
+  let lineY = h * 0.67;
+  let lineHalfH = 50;
+  let line1Bottom = h;
+  const measureGap = (line: string, cy: number) => {
+    const full = ctx.measureText(line);
+    const left = w * 0.5 - full.width / 2;
+    const welcomeW = ctx.measureText("Welcome").width;
+    const spaceW = ctx.measureText("Welcome t").width - welcomeW - ctx.measureText("t").width;
+    gapX = left + welcomeW + spaceW / 2;
+    gapHalfW = Math.max(4, spaceW / 2);
+    const asc = full.actualBoundingBoxAscent || 0;
+    const desc = full.actualBoundingBoxDescent || 0;
+    lineHalfH = Math.max(20, (asc + desc) / 2);
+    lineY = cy - asc + lineHalfH;
+  };
   if (stacked) {
-    ctx.font = '800 106px "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif';
-    ctx.lineWidth = 2.5;
+    ctx.font = WELCOME_FONT(112);
+    ctx.lineWidth = 1;
     ctx.strokeText("Welcome to", w * 0.5, h * 0.56);
     ctx.fillText("Welcome to", w * 0.5, h * 0.56);
-    ctx.font = '800 138px "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif';
-    ctx.lineWidth = 3;
+    measureGap("Welcome to", h * 0.56);
+    line1Bottom = h * 0.665;
+    ctx.font = WELCOME_FONT(144);
+    ctx.lineWidth = 1;
     ctx.strokeText("OPRL", w * 0.5, h * 0.77);
     ctx.fillText("OPRL", w * 0.5, h * 0.77);
   } else {
-    ctx.font = '800 138px "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif';
-    ctx.lineWidth = 3;
+    ctx.font = WELCOME_FONT(144);
+    ctx.lineWidth = 1;
     ctx.strokeText("Welcome to OPRL", w * 0.5, h * 0.67);
     ctx.fillText("Welcome to OPRL", w * 0.5, h * 0.67);
+    measureGap("Welcome to OPRL", h * 0.67);
   }
+  // Vertical extent of each text line (canvas px), for the silver gradient.
+  const lines: Array<[number, number]> = [];
+  const addLine = (text: string, cy: number) => {
+    const m = ctx.measureText(text);
+    lines.push([cy - (m.actualBoundingBoxAscent || 50), cy + (m.actualBoundingBoxDescent || 10)]);
+  };
+  if (stacked) {
+    ctx.font = WELCOME_FONT(112);
+    addLine("Welcome to", h * 0.56);
+    ctx.font = WELCOME_FONT(144);
+    addLine("OPRL", h * 0.77);
+  } else {
+    addLine("Welcome to OPRL", h * 0.67);
+  }
+  const silverOf = (py: number, rnd: () => number): [number, number, number] => {
+    const line = lines.find(([a, b]) => py >= a - 4 && py <= b + 4) ?? lines[0];
+    const t = clamp((py - line[0]) / Math.max(1, line[1] - line[0]), 0, 1);
+    const k = clamp(t * 0.9 + (rnd() - 0.5) * 0.16, 0, 1);
+    // #f4f7fb at the top -> #a7b6c8 at the bottom
+    return [lerp(0.957, 0.655, k), lerp(0.969, 0.714, k), lerp(0.984, 0.784, k)];
+  };
+  const sideOf = (px: number, py: number) => (py < line1Bottom && px < gapX ? -1 : 1);
 
   const textImgData = ctx.getImageData(0, 0, w, h).data;
   const textPixels: number[] = [];
@@ -780,6 +892,7 @@ function buildWelcomeTargetData(
     textPos[i3] = nx;
     textPos[i3 + 1] = ny;
     textPos[i3 + 2] = nz;
+    textSide[particleIdx] = isLogoPart ? 0.5 : sideOf(px, py);
 
     const shade = clamp(0.32 + alpha * 0.44 + ny * 0.16 + (rand() - 0.5) * 0.22, 0, 1);
     if (isLogoPart) {
@@ -790,13 +903,13 @@ function buildWelcomeTargetData(
       textColor[i3 + 2] = col[2];
       textSize[particleIdx] = (stacked ? 1.44 : 1.54) * (0.84 + rand() * 0.30);
     } else {
-      const highlightBrand = stacked ? ny < -0.45 : nx > 0.26;
-      const copperBias = highlightBrand ? 0.22 : 0.08;
-      const col = pickOriginalPaletteColor(nx, ny, shade, copperBias, rand);
+      // Silver-white like the film's "Curious" title: bright at the top of
+      // each line, cooler grey-blue toward the bottom, no copper.
+      const col = silverOf(py, rand);
       textColor[i3] = col[0];
       textColor[i3 + 1] = col[1];
       textColor[i3 + 2] = col[2];
-      textSize[particleIdx] = (stacked ? 1.66 : 1.76) * (0.85 + rand() * 0.30);
+      textSize[particleIdx] = (stacked ? 1.36 : 1.42) * (0.88 + rand() * 0.24);
     }
   };
 
@@ -819,7 +932,19 @@ function buildWelcomeTargetData(
     textSize[i] = 1.34 * (0.65 + rand() * 0.72);
   }
 
-  return { textPos, textColor, textSize, canvasAspect };
+  return {
+    textPos,
+    textColor,
+    textSize,
+    textSide,
+    canvasAspect,
+    gap: {
+      nx: (gapX / w) * 2 - 1,
+      halfNx: (gapHalfW / w) * 2,
+      ny: 1 - (lineY / h) * 2,
+      halfNy: (lineHalfH / h) * 2,
+    },
+  };
 }
 
 export interface InteractiveParticlesProps {
@@ -857,7 +982,29 @@ export interface InteractiveParticlesProps {
   touchRadius?: number;
   /** Brightness threshold (0–255) below which pixels are discarded. Defaults to 34. */
   threshold?: number;
+  /**
+   * Morph mode, wider than 640px: scroll progress (`0..1`) of the Welcome
+   * split. 0..0.25 opens a gap between "Welcome" and "to" with the video in
+   * it, 0.25..0.45 holds, 0.45..1 moves the words out and grows the video to
+   * fill the screen. At 1 the video plays.
+   */
+  splitProgressRef?: React.MutableRefObject<number>;
+  /** Video shown in the Welcome split (paused on its first frame until it fills the screen). */
+  splitVideoSrc?: string;
+  /** Accessible label for the split video. */
+  splitVideoLabel?: string;
 }
+
+// Welcome split phases, as fractions of splitProgressRef.
+// open 0.40 + hold 0.18 + zoom 0.45 screens (useHomeScrollEffects).
+const SPLIT_OPEN_END = 0.388;
+const SPLIT_ZOOM_START = 0.563;
+// Margin around the film once it has grown (same on all four sides).
+const splitFrameMargin = () =>
+  Math.round(clamp(Math.min(document.documentElement.clientWidth, window.innerHeight) * 0.07, 24, 72));
+// The film's first frame is blank navy; "Curious" is fully in by 0.5 s, so
+// the paused video waits there.
+const SPLIT_HOLD_TIME = 0.5;
 
 export function InteractiveParticles({
   mode = "image",
@@ -877,11 +1024,15 @@ export function InteractiveParticles({
   depth = 3.0,
   touchRadius = 0.15,
   threshold = 34,
+  splitProgressRef,
+  splitVideoSrc,
+  splitVideoLabel,
 }: InteractiveParticlesProps) {
   const isMorphMode = mode === "lab-morph" || mode === "dna-morph";
   const showUpload = allowUpload ?? !isMorphMode;
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const splitVideoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const objectUrlRef = useRef<string | null>(null);
@@ -916,269 +1067,6 @@ export function InteractiveParticles({
     };
   }, []);
 
-  // ── Mode A-Mobile (<= 640px): Falling orange/cyan DNA-gel lanes into OP logo + "Welcome to OPRL" ──
-  useEffect(() => {
-    if (!isMorphMode || !isMobileView) return;
-    const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return;
-
-    let disposed = false;
-    let rafId = 0;
-    let isInViewport = true;
-    let smoothS = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 0, 0, 1);
-
-    interface MobileBar {
-      tx: number;
-      ty: number;
-      y0: number;
-      dl: number;
-      c: string;
-      phase: number;
-      spd: number;
-    }
-
-    let bars: MobileBar[] = [];
-    let g = 4;
-    let W = 360;
-    let H = 580;
-    let loadedImg: HTMLImageElement | null = null;
-
-    const buildMobileBars = () => {
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const cs = window.getComputedStyle(container);
-      const extendTop = Math.max(0, parseFloat(cs.getPropertyValue("--particle-extend-top")) || 0);
-      const baseH = container.clientHeight || 300;
-      W = container.clientWidth || 360;
-      H = baseH + extendTop;
-
-      if (extendTop > 0) {
-        canvas.style.position = "absolute";
-        canvas.style.top = `${-extendTop}px`;
-        canvas.style.left = "0px";
-        canvas.style.height = `${H}px`;
-      } else {
-        canvas.style.position = "";
-        canvas.style.top = "";
-        canvas.style.left = "";
-        canvas.style.height = "";
-      }
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // Build binary mask canvas combining ONLY cropped OP logo + "Welcome to OPRL" below it
-      const mask = document.createElement("canvas");
-      mask.width = W;
-      mask.height = H;
-      const mctx = mask.getContext("2d")!;
-      mctx.clearRect(0, 0, W, H);
-
-      // 1. Cropped OP mark (upper section inside the 300px card; 120x38 source has horizontal margin so draw wide)
-      const logoW = Math.min(W * 0.72, 268);
-      if (loadedImg) {
-        const srcW = loadedImg.naturalWidth || 120;
-        const srcH = Math.round((loadedImg.naturalHeight || 72) * (38 / 72));
-        const logoH = logoW * (srcH / srcW);
-        const tmp = document.createElement("canvas");
-        tmp.width = W;
-        tmp.height = H;
-        const tctx = tmp.getContext("2d")!;
-        tctx.imageSmoothingEnabled = true;
-        tctx.imageSmoothingQuality = "high";
-        tctx.drawImage(
-          loadedImg,
-          0,
-          2,
-          srcW,
-          srcH,
-          (W - logoW) * 0.5,
-          extendTop + baseH * 0.24 - logoH * 0.5,
-          logoW,
-          logoH,
-        );
-        const id = tctx.getImageData(0, 0, W, H);
-        const md = mctx.getImageData(0, 0, W, H);
-        for (let i = 0; i < id.data.length; i += 4) {
-          const a = id.data[i + 3];
-          if (a < 30) continue;
-          const lum = 0.2126 * id.data[i] + 0.7152 * id.data[i + 1] + 0.0722 * id.data[i + 2];
-          const darkness = clamp((232 - lum) / 160, 0, 1);
-          const alphaOut = Math.round((a / 255) * darkness * 255);
-          if (alphaOut > 105) {
-            md.data[i] = 255;
-            md.data[i + 1] = 255;
-            md.data[i + 2] = 255;
-            md.data[i + 3] = 255;
-          }
-        }
-        mctx.putImageData(md, 0, 0);
-      }
-
-      // 2. "Welcome to OPRL" directly beneath the OP logo (no separate standalone logo step)
-      const subFs = clamp(Math.round(W * 0.090), 28, 36);
-      const brandFs = clamp(Math.round(W * 0.135), 40, 54);
-      mctx.textAlign = "center";
-      mctx.textBaseline = "middle";
-      mctx.fillStyle = "#ffffff";
-      mctx.font = `800 ${subFs}px "Manrope", "Plus Jakarta Sans", system-ui, sans-serif`;
-      mctx.fillText("Welcome to", W * 0.5, extendTop + baseH * 0.56);
-      mctx.font = `800 ${brandFs}px "Manrope", "Plus Jakarta Sans", system-ui, sans-serif`;
-      mctx.fillText("OPRL", W * 0.5, extendTop + baseH * 0.78);
-
-      const data = mctx.getImageData(0, 0, W, H).data;
-      const sampleGrid = (cell: number) => {
-        const rng = createRng(20120419);
-        const out: MobileBar[] = [];
-        for (let yy = extendTop; yy < H; yy += cell) {
-          for (let xx = 0; xx < W; xx += cell) {
-            if (data[(yy * W + xx) * 4 + 3] > 128) {
-              out.push({
-                tx: xx,
-                ty: yy,
-                y0: extendTop - rng() * (extendTop + baseH * 0.9) - 20,
-                dl: rng() * 0.55 + (xx / Math.max(1, W)) * 0.15,
-                c: rng() > 0.4 ? "#F28C28" : "#5fe0ff",
-                phase: rng() * Math.PI * 2,
-                spd: 1.9 + rng() * 2.9,
-              });
-            }
-          }
-        }
-        return out;
-      };
-
-      g = Math.max(3, Math.round(brandFs / 16));
-      do {
-        bars = sampleGrid(g);
-        g++;
-      } while (bars.length > 3800);
-      g--;
-    };
-
-    const drawMobileFrame = () => {
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const targetS = reducedMotion ? 1 : clamp(progressRef ? progressRef.current : 1, 0, 1);
-      smoothS += (targetS - smoothS) * (reducedMotion ? 1 : 0.36);
-      if (Math.abs(targetS - smoothS) < 0.004) smoothS = targetS;
-
-      ctx.clearRect(0, 0, W, H);
-      if (smoothS <= 0.004) return;
-
-      const visFade = clamp(smoothS / 0.08, 0, 1);
-      const tSec = reducedMotion ? 0 : performance.now() * 0.001;
-      const bandW = g * 0.8;
-      const bandH = g * 0.46;
-      const glossH = Math.max(1, g * 0.14);
-
-      for (const p of bars) {
-        const l = clamp((smoothS - p.dl) / Math.max(0.01, 1 - p.dl), 0, 1);
-        const e = 1 - Math.pow(1 - l, 3);
-        const y = p.y0 + (p.ty - p.y0) * e;
-        const baseOp = (0.3 + 0.7 * l) * visFade;
-
-        ctx.fillStyle = p.c;
-        ctx.globalAlpha = baseOp;
-        ctx.fillRect(p.tx - bandW * 0.5, y - bandH * 0.5, bandW, bandH);
-
-        // Top glossy specular bevel across each gel band
-        if (l > 0.15) {
-          ctx.fillStyle = "#ffffff";
-          ctx.globalAlpha = baseOp * 0.36;
-          ctx.fillRect(p.tx - bandW * 0.45, y - bandH * 0.44, bandW * 0.9, glossH);
-        }
-
-        // Travelling falling tail
-        if (l > 0 && l < 1) {
-          ctx.fillStyle = p.c;
-          ctx.globalAlpha = 0.16 * visFade;
-          ctx.fillRect(p.tx - g * 0.1, y - g * 4, g * 0.2, g * 4);
-        }
-
-        // Crystal glitter sparkle bursts
-        if (!reducedMotion && l > 0.25) {
-          const gWave = Math.sin(tSec * p.spd + p.phase) * Math.cos(tSec * (p.spd * 0.61) + p.phase * 1.7);
-          if (gWave > 0.78) {
-            const glint = Math.pow((gWave - 0.78) / 0.22, 1.7);
-            ctx.fillStyle = "#ffffff";
-            ctx.globalAlpha = clamp(0.88 * glint * visFade, 0, 1);
-            ctx.fillRect(p.tx - bandW * 0.55, y - bandH * 0.55, bandW * 1.1, bandH * 1.1);
-            const flare = g * (0.9 + 0.9 * glint);
-            ctx.globalAlpha = clamp(0.75 * glint * visFade, 0, 1);
-            ctx.fillRect(p.tx - flare, y - 0.6, flare * 2, 1.2);
-            ctx.fillRect(p.tx - 0.6, y - flare, 1.2, flare * 2);
-          }
-        }
-      }
-      ctx.globalAlpha = 1;
-    };
-
-    const tick = () => {
-      rafId = 0;
-      if (disposed || !isInViewport || document.hidden) return;
-      drawMobileFrame();
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const startOrStop = () => {
-      if (reducedMotion) {
-        drawMobileFrame();
-        return;
-      }
-      if (!disposed && isInViewport && !document.hidden) {
-        if (!rafId) rafId = requestAnimationFrame(tick);
-      } else if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    };
-
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      if (disposed) return;
-      loadedImg = img;
-      buildMobileBars();
-      drawMobileFrame();
-    };
-    img.src = "/images/oprl-logo.png";
-
-    buildMobileBars();
-    drawMobileFrame();
-
-    const ro = new ResizeObserver(() => {
-      buildMobileBars();
-      drawMobileFrame();
-    });
-    ro.observe(container);
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        isInViewport = entry.isIntersecting;
-        startOrStop();
-      },
-      { rootMargin: "280px" },
-    );
-    io.observe(container);
-    const onVis = () => startOrStop();
-    document.addEventListener("visibilitychange", onVis);
-    startOrStop();
-
-    return () => {
-      disposed = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      io.disconnect();
-      document.removeEventListener("visibilitychange", onVis);
-      ro.disconnect();
-    };
-  }, [isMorphMode, isMobileView, reducedMotion, progressRef]);
-
   // ── Mode A-Desktop (> 640px): Scroll-Driven WebGL OP Emblem -> "Welcome to OPRL" ──
   useEffect(() => {
     if (!isMorphMode || isMobileView) return;
@@ -1205,21 +1093,38 @@ export function InteractiveParticles({
     let clipTop = -1;
     // Clips the canvas at the bottom edge of hideAboveEl (checked each frame,
     // since both move while scrolling).
+    // Optional element (--particle-hide-below) whose bottom edge the
+    // particles must never draw below: Browse by category, so the canvas
+    // (which reaches the bottom of the screen) does not poke out under it
+    // over the next section once the Welcome card scrolls away.
+    let hideBelowEl: HTMLElement | null = null;
+    let clipBottom = -1;
     const updateHideAboveClip = () => {
-      if (!hideAboveEl) {
-        if (clipTop !== -1) {
+      if (!hideAboveEl && !hideBelowEl) {
+        if (clipTop !== -1 || clipBottom !== -1) {
           canvas.style.clipPath = "";
           clipTop = -1;
+          clipBottom = -1;
         }
         return;
       }
-      const cut = Math.max(
-        0,
-        Math.ceil(hideAboveEl.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top),
-      );
-      if (cut !== clipTop) {
+      const cr = canvas.getBoundingClientRect();
+      let cut = 0;
+      if (hideAboveEl) {
+        // Scaled by the element's own opacity (set inline by the scroll
+        // engine): once it has faded out, e.g. the hero while the Welcome
+        // split film grows, the particles may fill the space above it again.
+        const inlineOp = parseFloat(hideAboveEl.style.opacity);
+        const visible = Number.isFinite(inlineOp) ? clamp(inlineOp, 0, 1) : 1;
+        cut = Math.max(0, Math.ceil((hideAboveEl.getBoundingClientRect().bottom - cr.top) * visible));
+      }
+      const cutB = hideBelowEl
+        ? Math.max(0, Math.ceil(cr.bottom - hideBelowEl.getBoundingClientRect().bottom))
+        : 0;
+      if (cut !== clipTop || cutB !== clipBottom) {
         clipTop = cut;
-        canvas.style.clipPath = cut > 0 ? `inset(${cut}px 0 0 0)` : "";
+        clipBottom = cutB;
+        canvas.style.clipPath = cut > 0 || cutB > 0 ? `inset(${cut}px 0 ${cutB}px 0)` : "";
       }
     };
     let extendX = 0;
@@ -1264,6 +1169,15 @@ export function InteractiveParticles({
           hideAboveEl = null;
         }
       }
+      const hideBelowSel = cs.getPropertyValue("--particle-hide-below").trim().replace(/^["']|["']$/g, "");
+      hideBelowEl = null;
+      if (hideBelowSel) {
+        try {
+          hideBelowEl = document.querySelector<HTMLElement>(hideBelowSel);
+        } catch {
+          hideBelowEl = null;
+        }
+      }
       const bleed = parseFloat(cs.getPropertyValue("--particle-bleed-x")) > 0;
       extendX = bleed
         ? Math.max(0, Math.floor((document.documentElement.clientWidth - container.clientWidth) / 2))
@@ -1300,20 +1214,18 @@ export function InteractiveParticles({
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, view.width, view.height);
 
-        const lab = buildRightOpGeometryData(Math.min(particleCount, 7000), false, null);
-        const labScalePx = Math.min(view.width * 0.34, view.height * 0.44);
-        const cx = view.width < 900 ? view.width * 0.5 : view.width * 0.72;
-        const cy = view.height * 0.46;
+        const lab = buildRestingDustData(Math.min(particleCount, 7000));
         const count = lab.labSize.length;
 
         for (let i = 0; i < count; i++) {
-          const x = cx + lab.labPos[i * 3] * labScalePx;
-          const y = cy - lab.labPos[i * 3 + 1] * labScalePx;
+          if (!lab.labSize[i]) continue;
+          const x = view.width * (0.5 + lab.labPos[i * 3] * 0.5);
+          const y = view.height * (0.5 - lab.labPos[i * 3 + 1] * 0.5);
           const r = Math.round(lab.labColor[i * 3] * 255);
           const g = Math.round(lab.labColor[i * 3 + 1] * 255);
           const b = Math.round(lab.labColor[i * 3 + 2] * 255);
           const rad = Math.max(0.75, lab.labSize[i] * 0.62);
-          ctx.fillStyle = `rgba(${r},${g},${b},0.85)`;
+          ctx.fillStyle = `rgba(${r},${g},${b},0.45)`;
           ctx.beginPath();
           ctx.arc(x, y, rad, 0, Math.PI * 2);
           ctx.fill();
@@ -1322,6 +1234,46 @@ export function InteractiveParticles({
       return;
     }
 
+    // Give the canvas its final CSS size now (renderer.setSize() sets the same
+    // later): it used to change size when the renderer was created, which
+    // showed up as a layout shift.
+    canvas.style.width = `${view.width}px`;
+    canvas.style.height = `${view.height}px`;
+
+    // Load three.js, the logo and the lettering font together, then build the
+    // particle datasets once (they used to be built three times: with a
+    // placeholder, again when the logo arrived, again when the font did).
+    // The stage sits below the fold, so the short wait is never seen.
+    let preloadedLogo: HTMLImageElement | null = null;
+    let fontReady = false;
+    const logoReady = new Promise<void>((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        preloadedLogo = img;
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = "/images/oprl-logo.png";
+    });
+    const fontLoad = document.fonts?.load
+      ? document.fonts.load(WELCOME_FONT(144)).then(() => { fontReady = true; }, () => { })
+      : Promise.resolve();
+    const assetsOrTimeout = Promise.race([
+      Promise.all([logoReady, fontLoad]),
+      new Promise((resolve) => window.setTimeout(resolve, 2500)),
+    ]);
+    let teardown: (() => void) | null = null;
+    void Promise.all([loadThree(), assetsOrTimeout]).then(() => {
+      if (!disposed) teardown = startWebGL(container, canvas);
+    });
+    return () => {
+      disposed = true;
+      teardown?.();
+    };
+
+    // Hoisted (runs after the await above); parameters keep the narrowed types.
+    function startWebGL(container: HTMLDivElement, canvas: HTMLCanvasElement): () => void {
     const scene = new THREE.Scene();
     const BASE_FOV = 42;
     const camera = new THREE.PerspectiveCamera(BASE_FOV, view.width / view.height, 1, 3000);
@@ -1333,15 +1285,26 @@ export function InteractiveParticles({
     // half rate (see renderFrame).
     const lowPower = focusWidth() < 640;
     const maxPixelRatio = lowPower ? 1.5 : 2;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, alpha: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
+    // No MSAA: every shard is antialiased in the fragment shader (smoothstep
+    // on its SDF) and each quad's edge is fully transparent, so MSAA only
+    // multiplied the fill cost of a near full-screen transparent canvas.
+    // The drawing buffer is also held to a pixel budget: on large or
+    // high-DPI screens a 2x buffer of the bled canvas reached 10+ million
+    // pixels redrawn every frame; the soft, sub-4px shards look the same.
+    const PIXEL_BUDGET = 4_500_000;
+    const pixelRatioFor = (v: { width: number; height: number }) =>
+      Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.max(1, Math.sqrt(PIXEL_BUDGET / Math.max(1, v.width * v.height))));
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(pixelRatioFor(view));
     renderer.setSize(view.width, view.height);
     renderer.setClearColor(0x000000, 0);
 
-    const activeCount = focusWidth() < 640 ? Math.min(particleCount, 11000) : particleCount;
+    // Fewer particles on smaller stages so the logo and "Welcome" stay clear:
+    // full count from 1280px wide, down to half at 640px.
+    const activeCount = Math.round(particleCount * clamp(focusWidth() / 1280, 0.5, 1));
     let stackedMode = isNarrow();
-    let loadedLogoImg: HTMLImageElement | null = null;
-    let labData = buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg);
+    let loadedLogoImg: HTMLImageElement | null = preloadedLogo;
+    let labData = buildRestingDustData(activeCount);
     let textData = buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg);
 
     const geometry = new THREE.InstancedBufferGeometry();
@@ -1385,11 +1348,13 @@ export function InteractiveParticles({
     geometry.setAttribute("aTextPos", textPosAttr);
     geometry.setAttribute("aTextColor", textColAttr);
     geometry.setAttribute("aMeta", metaAttr);
+    const sideAttr = new THREE.InstancedBufferAttribute(textData.textSide, 1);
+    geometry.setAttribute("aSide", sideAttr);
     geometry.instanceCount = activeCount;
 
     const touch = new TouchTexture(touchRadius);
 
-    const uniforms: Record<string, THREE.IUniform> = {
+    const uniforms: Record<string, ThreeTypes.IUniform> = {
       uTime: { value: 0 },
       uProgress: { value: progressRef ? progressRef.current : 0 },
       uSize: { value: size },
@@ -1404,6 +1369,10 @@ export function InteractiveParticles({
       uVisHeight: { value: 320 },
       uShimmer: { value: 1.0 },
       uTouch: { value: touch.texture },
+      uShiftL: { value: 0 },
+      uShiftR: { value: 0 },
+      uLogoFade: { value: 0 },
+      uSplitScatter: { value: 0 },
     };
 
     const material = new THREE.RawShaderMaterial({
@@ -1426,13 +1395,15 @@ export function InteractiveParticles({
       textPosAttr.needsUpdate = true;
       textColAttr.set(textData.textColor);
       textColAttr.needsUpdate = true;
+      sideAttr.set(textData.textSide);
+      sideAttr.needsUpdate = true;
       for (let i = 0; i < activeCount; i++) {
         meta[i * 4 + 1] = textData.textSize[i];
       }
       metaAttr.needsUpdate = true;
     };
 
-    const applyRightOpDataset = (nextLab: LabDataset) => {
+    const applyRestingDataset = (nextLab: LabDataset) => {
       labData = nextLab;
       labPosAttr.set(labData.labPos);
       labPosAttr.needsUpdate = true;
@@ -1445,17 +1416,28 @@ export function InteractiveParticles({
       metaAttr.needsUpdate = true;
     };
 
-    const logoLoader = new Image();
-    logoLoader.crossOrigin = "anonymous";
-    logoLoader.onload = () => {
-      if (disposed) return;
-      loadedLogoImg = logoLoader;
-      applyRightOpDataset(buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg));
-      applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
-      updateStageMetrics();
-    };
-    logoLoader.src = "/images/oprl-logo.png";
+    // Only if the logo or the font was still loading when the wait timed out:
+    // rebuild once it arrives (the first build used a placeholder / fallback).
+    if (!loadedLogoImg) {
+      void logoReady.then(() => {
+        if (disposed || !preloadedLogo) return;
+        loadedLogoImg = preloadedLogo;
+        applyRestingDataset(buildRestingDustData(activeCount));
+        applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
+        updateStageMetrics();
+      });
+    }
+    if (!fontReady) {
+      void fontLoad.then(() => {
+        if (disposed || !fontReady) return;
+        applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
+        updateStageMetrics();
+      });
+    }
 
+    let worldPerPxNow = 1;
+    // Stage top on screen while its sticky card is pinned (see applySplit).
+    let pinnedStageTop: number | null = null;
     const updateStageMetrics = () => {
       view = getSize();
       camera.aspect = view.width / view.height;
@@ -1468,7 +1450,7 @@ export function InteractiveParticles({
         2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV) * 0.5) * fillRatio),
       );
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
+      renderer.setPixelRatio(pixelRatioFor(view));
       renderer.setSize(view.width, view.height);
 
       const fullVisH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5) * camera.position.z;
@@ -1484,31 +1466,37 @@ export function InteractiveParticles({
       uniforms.uVisHeight.value = visH;
       // Permanent floating dust uses the whole canvas; the floaters that form
       // the text and the scatter use the stage plus its CSS extension only.
-      (uniforms.uFullHalfSize.value as THREE.Vector2).set(fullVisW * 0.50, fullVisH * 0.52);
+      (uniforms.uFullHalfSize.value as ThreeTypes.Vector2).set(fullVisW * 0.50, fullVisH * 0.52);
       const worldPerPx = fullVisH / view.height;
+      worldPerPxNow = worldPerPx;
+      pinnedStageTop = pinnedStageBox()?.top ?? null;
       const floatPxH = view.height - extendBottom - (extendTop - baseExtendTop);
       const floatCenterPx = extendTop - baseExtendTop + floatPxH / 2;
-      (uniforms.uFloatHalfSize.value as THREE.Vector2).set(fullVisW * 0.50, floatPxH * worldPerPx * 0.52);
-      (uniforms.uFloatCenter.value as THREE.Vector2).set(0, -(floatCenterPx - view.height / 2) * worldPerPx);
+      (uniforms.uFloatHalfSize.value as ThreeTypes.Vector2).set(fullVisW * 0.50, floatPxH * worldPerPx * 0.52);
+      (uniforms.uFloatCenter.value as ThreeTypes.Vector2).set(0, -(floatCenterPx - view.height / 2) * worldPerPx);
 
       const wantStacked = isNarrow();
       if (wantStacked !== stackedMode) {
         stackedMode = wantStacked;
-        applyRightOpDataset(buildRightOpGeometryData(activeCount, stackedMode, loadedLogoImg));
+        applyRestingDataset(buildRestingDustData(activeCount));
         applyTargetDataset(buildWelcomeTargetData(activeCount, stackedMode, loadedLogoImg));
       }
 
       if (focusWidth() < 900) {
         uniforms.uLabScale.value = Math.min(visW * 0.40, visH * 0.44);
-        (uniforms.uLabOffset.value as THREE.Vector2).set(0, focusY);
+        (uniforms.uLabOffset.value as ThreeTypes.Vector2).set(0, focusY);
       } else {
         uniforms.uLabScale.value = Math.min(visW * 0.23, visH * 0.42);
-        (uniforms.uLabOffset.value as THREE.Vector2).set(visW * 0.21, visH * 0.14 + focusY);
+        (uniforms.uLabOffset.value as ThreeTypes.Vector2).set(visW * 0.21, visH * 0.14 + focusY);
       }
 
       const halfY = Math.min(visH * 0.44, (visW * 0.44) / textData.canvasAspect);
       uniforms.uTextScaleY.value = halfY;
       uniforms.uTextScaleX.value = halfY * textData.canvasAspect;
+      // Particle size is in world units but the text shrinks with a narrow
+      // stage, so shrink the particles with it (down to 70%).
+      const textFit = clamp(halfY / Math.max(1, visH * 0.44), 0, 1);
+      uniforms.uSize.value = size * (0.7 + 0.3 * textFit);
     };
 
     updateStageMetrics();
@@ -1517,18 +1505,31 @@ export function InteractiveParticles({
     resizeObserver.observe(container);
     window.addEventListener("resize", updateStageMetrics);
 
-    // Track pointer globally so links & cards beneath stay clickable while particles react
+    // Track pointer globally so links & cards beneath stay clickable while particles react.
+    // Moves are only recorded here and applied once per drawn frame (see
+    // applyPointer): reading the canvas box on every event (up to 1000/s with
+    // some mice) forced extra layouts mid-scroll.
+    let pointerX = 0;
+    let pointerY = 0;
+    let pointerPending = false;
     const onPointerMove = (e: PointerEvent) => {
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      pointerPending = true;
+    };
+    const applyPointer = () => {
+      if (!pointerPending) return;
+      pointerPending = false;
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       if (
-        e.clientX >= rect.left &&
-        e.clientX <= rect.right &&
-        e.clientY >= rect.top &&
-        e.clientY <= rect.bottom
+        pointerX >= rect.left &&
+        pointerX <= rect.right &&
+        pointerY >= rect.top &&
+        pointerY <= rect.bottom
       ) {
-        const uvx = (e.clientX - rect.left) / rect.width;
-        const uvy = 1 - (e.clientY - rect.top) / rect.height;
+        const uvx = (pointerX - rect.left) / rect.width;
+        const uvy = 1 - (pointerY - rect.top) / rect.height;
         touch.addTouch(uvx, uvy);
       }
     };
@@ -1537,6 +1538,147 @@ export function InteractiveParticles({
     const clock = new THREE.Clock(true);
     let smoothProgress = progressRef ? progressRef.current : 0;
     let isInViewport = true;
+
+    // Welcome split: the video opens in the gap between "Welcome" and "to",
+    // holds on its first frame, then grows to fill the screen while the
+    // words move out to the sides; it plays once it fills the screen.
+    const splitVideo = splitVideoRef.current;
+    let smoothSplit = splitProgressRef ? splitProgressRef.current : 0;
+    let splitShown = false;
+    let splitW = 0;
+    let splitH = 0;
+    let splitScatter = 0;
+    let videoPrimed = false;
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const applySplit = (delta: number) => {
+      if (!splitVideo || !splitProgressRef) return;
+      // Start buffering the video once the text has formed.
+      if (!videoPrimed && smoothProgress > 1.4) {
+        videoPrimed = true;
+        splitVideo.preload = "auto";
+      }
+      const target = splitProgressRef.current;
+      // Frame-rate independent easing toward the scroll position (Lenis
+      // already smooths the scroll; this only removes the last steps).
+      smoothSplit += (target - smoothSplit) * (1 - Math.exp(-delta * 7));
+      if (Math.abs(target - smoothSplit) < 0.0005) smoothSplit = target;
+      const s = smoothSplit;
+
+      if (s <= 0.001) {
+        if (splitShown) {
+          splitShown = false;
+          splitVideo.style.visibility = "hidden";
+          uniforms.uShiftL.value = 0;
+          uniforms.uShiftR.value = 0;
+          uniforms.uLogoFade.value = 0;
+          uniforms.uSplitScatter.value = 0;
+          splitScatter = 0;
+        }
+        if (!splitVideo.paused) splitVideo.pause();
+        holdOnCurious();
+        return;
+      }
+
+      const openE = ease(clamp(s / SPLIT_OPEN_END, 0, 1));
+      const zoomE = ease(clamp((s - SPLIT_ZOOM_START) / (1 - SPLIT_ZOOM_START), 0, 1));
+      const wpp = worldPerPxNow;
+      const sx = uniforms.uTextScaleX.value as number;
+      const sy = uniforms.uTextScaleY.value as number;
+      const g = textData.gap;
+      const gx = g.nx * sx;
+      const gy = g.ny * sy + (uniforms.uFocusY.value as number);
+      const lineHalf = g.halfNy * sy;
+      const spaceHalf = g.halfNx * sx;
+      const toLocalX = (xw: number) => view.width / 2 + xw / wpp - extendX;
+      const toLocalY = (yw: number) => view.height / 2 - yw / wpp - extendTop;
+
+      // The window in the gap: as tall as the letters, opening sideways.
+      const winHalfH = lineHalf * 1.18;
+      const winHalfW = lineHalf * 1.75 * openE;
+      const x0 = toLocalX(gx - winHalfW);
+      const y0 = toLocalY(gy + winHalfH);
+      const w0 = (winHalfW * 2) / wpp;
+      const h0 = (winHalfH * 2) / wpp;
+      // Final frame: centred on the screen with the same margin on all four
+      // sides, in the stage's own coordinates (it is pinned).
+      const box = container.getBoundingClientRect();
+      const fm = splitFrameMargin();
+      const x1 = -box.left + fm;
+      // From where the stage sits while it is pinned, not where it is now:
+      // once the card scrolls away after Browse by category, the film must
+      // go with it (re-centring on the live position kept it on screen,
+      // over the next section).
+      const y1 = -(pinnedStageTop ?? box.top) + fm;
+      const w1 = document.documentElement.clientWidth - fm * 2;
+      const h1 = window.innerHeight - fm * 2;
+      const left = lerp(x0, x1, zoomE);
+      const top = lerp(y0, y1, zoomE);
+      const width = lerp(w0, w1, zoomE);
+      const height = lerp(h0, h1, zoomE);
+
+      splitShown = true;
+      // Smooth on the GPU: the video always has the screen's size and is
+      // scaled down with a transform, then cropped to the window with a
+      // clip-path (the same crop object-fit: cover would give). No layout
+      // work per frame, so no stepping or jitter while it grows.
+      const vs = splitVideo.style;
+      if (w1 !== splitW || h1 !== splitH) {
+        splitW = w1;
+        splitH = h1;
+        vs.width = `${w1}px`;
+        vs.height = `${h1}px`;
+      }
+      // While small, crop in closer (x1.5) so the film's "Curious" is about
+      // the size of the particle words; back to a plain cover at full screen.
+      const focus = 1 + 0.5 * (1 - zoomE);
+      const k = Math.max(width / w1, height / h1, 0.0001) * focus;
+      const tx = left + width / 2 - (w1 * k) / 2;
+      const ty = top + height / 2 - (h1 * k) / 2;
+      const insetX = Math.max(0, (w1 * k - width) / 2 / k);
+      const insetY = Math.max(0, (h1 * k - height) / 2 / k);
+      const radius = lerp(14, 22, zoomE) / k;
+      vs.visibility = width > 1 ? "visible" : "hidden";
+      vs.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${k.toFixed(5)})`;
+      vs.clipPath =
+        `inset(${insetY.toFixed(2)}px ${insetX.toFixed(2)}px round ${radius.toFixed(2)}px)`;
+      vs.opacity = String(Math.min(1, openE * 3).toFixed(3));
+
+      // Keep each word just outside the window's edge.
+      const margin = 18 * wpp * openE;
+      const edgeL = (left + extendX - view.width / 2) * wpp;
+      const edgeR = (left + width + extendX - view.width / 2) * wpp;
+      uniforms.uShiftL.value = Math.max(0, gx - spaceHalf - (edgeL - margin));
+      uniforms.uShiftR.value = Math.max(0, edgeR + margin - (gx + spaceHalf));
+      uniforms.uLogoFade.value = 0;
+      // Eased toward the zoom at its own slow pace, so the particles drift
+      // apart gently rather than jumping with each scroll step.
+      splitScatter += (zoomE - splitScatter) * (1 - Math.exp(-delta * 2.2));
+      if (Math.abs(zoomE - splitScatter) < 0.001) splitScatter = zoomE;
+      uniforms.uSplitScatter.value = splitScatter;
+
+      // Paused on the "Curious" frame until it fills the screen; then it
+      // plays from there. Scrolling back rewinds it to that frame.
+      if (s >= 0.995) {
+        // Stop it once the card has scrolled off the screen.
+        const offScreen = top + box.top + height < 0 || top + box.top > window.innerHeight;
+        if (offScreen) {
+          if (!splitVideo.paused) splitVideo.pause();
+        } else if (splitVideo.paused) {
+          void splitVideo.play().catch(() => { });
+        }
+      } else {
+        if (!splitVideo.paused) splitVideo.pause();
+        if (s < 0.98) holdOnCurious();
+      }
+    };
+    function holdOnCurious() {
+      if (!splitVideo || splitVideo.readyState < 1 || splitVideo.seeking) return;
+      if (Math.abs(splitVideo.currentTime - SPLIT_HOLD_TIME) > 0.04) {
+        splitVideo.currentTime = SPLIT_HOLD_TIME;
+      }
+    }
+    // Show the "Curious" frame as soon as the video knows its length.
+    splitVideo?.addEventListener("loadedmetadata", holdOnCurious, { once: true });
 
     let skipThisFrame = false;
     const renderFrame = () => {
@@ -1555,7 +1697,9 @@ export function InteractiveParticles({
       smoothProgress += (targetP - smoothProgress) * Math.min(1, delta * 8.5 + 0.08);
       if (Math.abs(targetP - smoothProgress) < 0.0005) smoothProgress = targetP;
       uniforms.uProgress.value = smoothProgress;
+      applySplit(delta);
 
+      applyPointer();
       touch.update();
       updateHideAboveClip();
       renderer.render(scene, camera);
@@ -1592,7 +1736,8 @@ export function InteractiveParticles({
       touch.texture.dispose();
       renderer.dispose();
     };
-  }, [isMorphMode, isMobileView, particleCount, reducedMotion, size, touchRadius, progressRef]);
+    }
+  }, [isMorphMode, isMobileView, particleCount, reducedMotion, size, touchRadius, progressRef, splitProgressRef, splitVideoSrc]);
 
   // ── Mode B: Original VengeanceUI Image Particle Field ─────────────────────
   useEffect(() => {
@@ -1608,6 +1753,16 @@ export function InteractiveParticles({
     });
     let view = getSize();
 
+    let teardown: (() => void) | null = null;
+    void loadThree().then(() => {
+      if (!disposed) teardown = startImageField(container, canvas, effectiveSrc);
+    });
+    return () => {
+      disposed = true;
+      teardown?.();
+    };
+
+    function startImageField(container: HTMLDivElement, canvas: HTMLCanvasElement, effectiveSrc: string): () => void {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, view.width / view.height, 1, 10000);
     camera.position.z = 300;
@@ -1627,10 +1782,10 @@ export function InteractiveParticles({
     const mouseNDC = new THREE.Vector2();
     let rect = canvas.getBoundingClientRect();
 
-    let object3D: THREE.Mesh | null = null;
-    let hitArea: THREE.Mesh | null = null;
+    let object3D: ThreeTypes.Mesh | null = null;
+    let hitArea: ThreeTypes.Mesh | null = null;
     let touch: TouchTexture | null = null;
-    let uniforms: Record<string, THREE.IUniform> | null = null;
+    let uniforms: Record<string, ThreeTypes.IUniform> | null = null;
     let imgWidth = 0;
     let imgHeight = 0;
 
@@ -1806,16 +1961,20 @@ export function InteractiveParticles({
       if (uniforms) gsap.killTweensOf([uniforms.uSize, uniforms.uRandom, uniforms.uDepth]);
       if (object3D) {
         object3D.geometry.dispose();
-        (object3D.material as THREE.Material).dispose();
+        (object3D.material as ThreeTypes.Material).dispose();
       }
       if (hitArea) {
         hitArea.geometry.dispose();
-        (hitArea.material as THREE.Material).dispose();
+        (hitArea.material as ThreeTypes.Material).dispose();
       }
       if (touch) touch.texture.dispose();
       renderer.dispose();
     };
+    }
   }, [isMorphMode, effectiveSrc, color, size, randomness, depth, touchRadius, threshold, maxDimension]);
+
+  // Phones have no "Welcome to OPRL" section.
+  if (isMorphMode && isMobileView) return null;
 
   return (
     <div
@@ -1829,10 +1988,39 @@ export function InteractiveParticles({
     >
       {isMorphMode && <div className="m-stack-dim" aria-hidden="true" />}
       <canvas
-        key={isMorphMode && isMobileView ? "mobile-lanes" : "webgl"}
         ref={canvasRef}
         className={cn("block h-full w-full", isMorphMode && "why-particle-canvas")}
       />
+
+      {isMorphMode && splitVideoSrc && !isMobileView && !reducedMotion && (
+        <video
+          ref={splitVideoRef}
+          className="why-split-video"
+          src={splitVideoSrc}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          aria-label={splitVideoLabel}
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: 0,
+            height: 0,
+            // global.css caps videos at 100% of their container; this one
+            // has to grow past the stage to fill the whole screen.
+            maxWidth: "none",
+            maxHeight: "none",
+            transformOrigin: "0 0",
+            willChange: "transform, clip-path",
+            zIndex: 2,
+            objectFit: "cover",
+            visibility: "hidden",
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
       {isMorphMode && reducedMotion && (
         <div className="why-particle-reduced-caption" aria-hidden="true">

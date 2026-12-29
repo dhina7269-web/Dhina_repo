@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "wouter";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import {
-  AlarmClock, ArrowUpRight, CalendarDays, CalendarRange, FilePen, Hourglass, Inbox, Send, Trophy, TimerReset, type LucideIcon,
+  AlarmClock, ArrowUpRight, Briefcase, CalendarDays, CalendarRange, FilePen, Hourglass, Inbox, Send, Trophy, TimerReset, type LucideIcon,
 } from "lucide-react";
 import { PublishProgress, usePublishJob } from "./publishing";
 import { useUi } from "./ui";
@@ -18,6 +18,8 @@ const PUBLISH_LABEL: Record<string, string> = {
   rollback: "Rolled back",
 };
 
+const PUBLISH_CLASS: Record<string, string> = { running: "s-contacted", success: "s-closed", failed: "s-bad", rollback: "s-new" };
+
 /** Tiny CSS bar chart: one bar per day, height scaled to the busiest day. */
 function EnquiryTrend({ trend }: { trend: { day: string; n: number }[] }) {
   const max = Math.max(1, ...trend.map(t => t.n));
@@ -26,8 +28,9 @@ function EnquiryTrend({ trend }: { trend: { day: string; n: number }[] }) {
     <>
       <div className="adm-trend" role="img" aria-label={`${total} enquiries in the last 14 days`}>
         {trend.map(t => (
-          <div key={t.day} className="adm-trend-col" title={`${t.day}: ${t.n} enquiry${t.n === 1 ? "" : "ies"}`}>
-            <div className="adm-trend-bar" style={{ height: `${Math.max(t.n ? 6 : 2, (t.n / max) * 100)}%` }} />
+          <div key={t.day} className="adm-trend-col" title={`${t.day}: ${t.n} ${t.n === 1 ? "enquiry" : "enquiries"}`}>
+            {t.n > 0 && <span className="adm-trend-n" aria-hidden="true">{t.n}</span>}
+            <div className={`adm-trend-bar${t.n ? "" : " is-zero"}`} style={{ height: `${Math.max(t.n ? 6 : 2, (t.n / max) * 82)}%` }} />
           </div>
         ))}
       </div>
@@ -97,26 +100,24 @@ function SourceBreakdown({ rows }: { rows: { source: string; kind: string; count
   );
 }
 
-const KIND_TEXT = { changed: "Edited", added: "New on the site", removed: "Removed or hidden" } as const;
+const KIND_TEXT = { changed: "Edited", added: "New on the site", removed: "Removed or disabled" } as const;
 
-/** The products the next publish will change, opened on demand. */
-function PendingList() {
-  const [open, setOpen] = useState(false);
-  const q = trpc.products.pendingChanges.useQuery(undefined, { enabled: open });
+type Changes = NonNullable<RouterOutputs["products"]["pendingChanges"]>;
+
+/** Every change of a publish: products in a table, then the website sections. */
+function ChangeList({ changes }: { changes: Changes }) {
+  const { products, content } = changes;
+  if (!products.length && !content.length) return <p className="adm-muted adm-small">Nothing on the website changed in this publish.</p>;
   return (
-    <div style={{ margin: "0 0 12px" }}>
-      <button type="button" className="adm-linklike" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        {open ? "Hide the list" : "See which products change"}
-      </button>
-      {open && q.isLoading && <p className="adm-muted adm-small">Comparing with the live site…</p>}
-      {open && q.data && (
-        <div className="adm-users-table-wrap" style={{ maxHeight: 360, overflow: "auto", marginTop: 8 }}>
+    <div className="adm-changes">
+      {products.length > 0 && (
+        <div className="adm-changes-scroll">
           <table className="adm-table">
             <thead>
               <tr><th>Product</th><th>Change</th><th>What</th></tr>
             </thead>
             <tbody>
-              {q.data.map((c, i) => (
+              {products.map((c, i) => (
                 <tr key={`${c.id}-${i}`}>
                   <td>{c.id && c.kind !== "removed" ? <Link href={`/admin/products/${c.id}`}>{c.name}</Link> : c.name}</td>
                   <td className="adm-small">{KIND_TEXT[c.kind]}</td>
@@ -131,6 +132,42 @@ function PendingList() {
           </table>
         </div>
       )}
+      {content.map(s => (
+        <div key={s.section}>
+          <b>{s.section}</b>
+          <ul>
+            {s.changes.slice(0, 40).map((line, i) => <li key={i}>{line}</li>)}
+            {s.changes.length > 40 && <li>and {s.changes.length - 40} more</li>}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One past publish, opened from the history. */
+function PublishDetails({ id }: { id: number }) {
+  const q = trpc.products.publishChanges.useQuery({ id }, { staleTime: Infinity, retry: false });
+  if (q.isLoading) return <p className="adm-muted adm-small">Comparing with the version before it…</p>;
+  if (q.error) return <p className="adm-error">{q.error.message}</p>;
+  if (!q.data) return <p className="adm-muted adm-small">The copies needed to compare this version are no longer kept (only the newest 15 are).</p>;
+  if (q.data.first) return <p className="adm-muted adm-small">This was the first publish from the admin panel, so there is no earlier version to compare it with.</p>;
+  return <ChangeList changes={q.data} />;
+}
+
+/** The products and sections the next publish will change, opened on demand. */
+function PendingList() {
+  const [open, setOpen] = useState(false);
+  const q = trpc.products.pendingChanges.useQuery(undefined, { enabled: open });
+  return (
+    <div style={{ margin: "8px 0 12px" }}>
+      <button type="button" className="adm-linklike" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        {open ? "Hide the list" : "See what will change"}
+      </button>
+      {open && q.isLoading && <p className="adm-muted adm-small">Comparing with the live site…</p>}
+      {open && q.data && (
+        <div style={{ marginTop: 8 }}><ChangeList changes={q.data} /></div>
+      )}
     </div>
   );
 }
@@ -141,6 +178,7 @@ export default function Dashboard() {
   const isAdmin = me.data?.role === "admin";
   const { confirm } = useUi();
   const job = usePublishJob();
+  const [openPublish, setOpenPublish] = useState<number | null>(null);
 
   async function onPublish(productCount: number | null, content: string[]) {
     const parts = [
@@ -210,11 +248,12 @@ export default function Dashboard() {
       )}
 
       <div className="adm-stats">
-        <Stat icon={Inbox} n={d.enquiries.unread} label="Unread enquiries" href="/admin/enquiries" warn />
+        <Stat icon={Inbox} n={d.enquiries.new} label={`New enquiries${d.enquiries.unread ? ` · ${d.enquiries.unread} not opened yet` : ""}`} href="/admin/enquiries?status=new" warn />
         <Stat icon={TimerReset} n={d.enquiries.unansweredOver24h} label="Waiting over 24 hours" href="/admin/enquiries?status=new" warn />
         <Stat icon={AlarmClock} n={d.enquiries.followUpsDue} label="Follow-ups due" href="/admin/enquiries?followUp=true" warn />
         <Stat icon={CalendarDays} n={d.enquiries.today} label="Enquiries today" />
-        <Stat icon={CalendarRange} n={d.enquiries.week} label="Last 7 days" />
+        <Stat icon={CalendarRange} n={d.enquiries.week} label="Enquiries, last 7 days" />
+        <Stat icon={Briefcase} n={d.enquiries.newJobs} label="New job applications" href="/admin/applications?status=new" warn />
       </div>
 
       <h2 className="adm-stats-title">Quotations</h2>
@@ -239,14 +278,14 @@ export default function Dashboard() {
                 <td>Failed, last 7 days</td>
                 <td className={`adm-num${email.weekFailed > 0 ? " adm-stat-warn" : ""}`}>{email.weekFailed}</td>
               </tr>
-              <tr><td>Last successful send</td><td>{when(email.lastSuccessAt)}</td></tr>
+              <tr><td>Last successful send</td><td className="adm-num">{when(email.lastSuccessAt)}</td></tr>
             </tbody>
           </table>
           {!email.configured && <p className="adm-muted adm-small" style={{ marginTop: 10 }}>SMTP is not configured — no email leaves the server.</p>}
         </section>
       </div>
 
-      <section className="adm-card" style={{ marginBottom: 14 }}>
+      <section className="adm-card">
         <h2>Publishing</h2>
         {pendingCount === null ? (
           <p className="adm-muted">The site has not been published from the admin panel yet. Changes made here are not on the site.</p>
@@ -258,7 +297,7 @@ export default function Dashboard() {
               <p>
                 <strong>{productCount} unpublished product change{productCount === 1 ? "" : "s"}</strong>{" "}
                 <span className="adm-muted">
-                  ({d.pending!.changed} edited, {d.pending!.added} new, {d.pending!.removed} removed or hidden)
+                  ({d.pending!.changed} edited, {d.pending!.added} new, {d.pending!.removed} removed or disabled)
                 </span>
               </p>
             )}
@@ -267,7 +306,7 @@ export default function Dashboard() {
                 <strong>Unpublished content:</strong> <span className="adm-muted">{contentChanged.join(", ")}</span>
               </p>
             )}
-            {productCount! > 0 && <PendingList />}
+            <PendingList />
           </>
         )}
         {lastPublish && (
@@ -277,7 +316,7 @@ export default function Dashboard() {
           </p>
         )}
         <PublishProgress running={job.running} />
-        <p style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <p className="adm-form-actions">
           {isAdmin && (
             <button className="adm-btn" type="button" onClick={() => void onPublish(productCount, contentChanged)} disabled={job.running || pendingCount === 0}>
               {job.running ? "Publishing…" : "Publish changes"}
@@ -288,13 +327,13 @@ export default function Dashboard() {
         {!isAdmin && <p className="adm-muted adm-small">An admin publishes changes to the site.</p>}
       </section>
 
-      <div className="adm-grid-2">
+      <div className="adm-grid-2 is-3">
         <section className="adm-card">
           <h2>Catalogue health</h2>
           <table className="adm-table">
             <tbody>
               <tr><td>Live products</td><td className="adm-num"><Link href="/admin/products?vis=live">{d.catalogue.live}</Link></td></tr>
-              <tr><td>Hidden</td><td className="adm-num"><Link href="/admin/products?vis=hidden">{d.catalogue.hidden}</Link></td></tr>
+              <tr><td>Disabled (hidden from the website)</td><td className="adm-num"><Link href="/admin/products?vis=hidden">{d.catalogue.hidden}</Link></td></tr>
               <tr>
                 <td>Live products without a picture</td>
                 <td className="adm-num">{d.catalogue.missingImages ? <Link href="/admin/products?vis=live&missing=images">{d.catalogue.missingImages}</Link> : 0}</td>
@@ -316,7 +355,10 @@ export default function Dashboard() {
         <section className="adm-card">
           <h2>Where enquiries come from — 30 days</h2>
           <SourceBreakdown rows={d.sources} />
-          <h2 className="adm-sub">Most requested products</h2>
+        </section>
+
+        <section className="adm-card">
+          <h2>Most requested products</h2>
           {d.topProducts.length === 0 ? (
             <p className="adm-muted">No quote requests with a product yet.</p>
           ) : (
@@ -336,23 +378,42 @@ export default function Dashboard() {
 
       <section className="adm-card">
         <h2>Publish history</h2>
+        <p className="adm-muted adm-card-sub">Every time the website was updated, and what changed on it.</p>
         {d.publishes.length === 0 ? (
           <p className="adm-muted">No publishes yet.</p>
         ) : (
           <div className="adm-users-table-wrap">
             <table className="adm-table">
               <thead>
-                <tr><th>#</th><th>When</th><th>By</th><th>Result</th><th className="adm-num">Products</th><th></th></tr>
+                <tr><th>#</th><th>When</th><th>By</th><th>Result</th><th>What changed</th><th className="adm-num">Products on site</th><th></th></tr>
               </thead>
               <tbody>
-                {d.publishes.map(p => (
-                  <tr key={p.id}>
+                {d.publishes.map(p => {
+                  const live = p.status === "success" || p.status === "rollback";
+                  const open = openPublish === p.id;
+                  return (
+                  <Fragment key={p.id}>
+                  <tr>
                     <td>{p.id}</td>
-                    <td>{when(p.finishedAt ?? p.createdAt)}</td>
+                    <td className="adm-nowrap">{when(p.finishedAt ?? p.createdAt)}</td>
                     <td>{p.userName || p.userEmail || "—"}</td>
                     <td>
-                      {PUBLISH_LABEL[p.status] ?? p.status}
-                      {p.status === "failed" && p.error && <div className="adm-muted adm-small" title={p.error}>{p.error.split("\n")[0].slice(0, 160)}</div>}
+                      <span className={`adm-status ${PUBLISH_CLASS[p.status] ?? "s-spam"}`}>{PUBLISH_LABEL[p.status] ?? p.status}</span>
+                      {p.status === "failed" && p.error && <div className="adm-muted adm-small adm-publish-error" title={p.error}>{p.error.split("\n")[0].slice(0, 160)}</div>}
+                    </td>
+                    <td className="adm-small">
+                      {!live ? (
+                        <span className="adm-muted">{p.status === "failed" ? "Nothing, the website stayed as it was" : "—"}</span>
+                      ) : (
+                        <>
+                          {p.summary && <div>{p.summary}</div>}
+                          {p.hasSnapshot && (
+                            <button type="button" className="adm-linklike" aria-expanded={open} onClick={() => setOpenPublish(open ? null : p.id)}>
+                              {open ? "Hide the changes" : "See the changes"}
+                            </button>
+                          )}
+                        </>
+                      )}
                     </td>
                     <td className="adm-num">{p.productCount ?? "—"}</td>
                     <td style={{ textAlign: "right" }}>
@@ -363,7 +424,14 @@ export default function Dashboard() {
                       )}
                     </td>
                   </tr>
-                ))}
+                  {open && (
+                    <tr className="adm-open-row">
+                      <td colSpan={7}><PublishDetails id={p.id} /></td>
+                    </tr>
+                  )}
+                  </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>

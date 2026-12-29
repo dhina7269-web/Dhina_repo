@@ -19,7 +19,10 @@ function setup(nav: HTMLElement) {
 
   let target: HTMLAnchorElement | null = null;
 
-  const current = () => links(nav).find((a) => a.getAttribute("aria-current") === "page") || null;
+  // The link just clicked, until its page is open: the pill goes there at once.
+  let clicked: HTMLAnchorElement | null = null;
+
+  const current = () => clicked || links(nav).find((a) => a.getAttribute("aria-current") === "page") || null;
 
   const move = (a: HTMLAnchorElement | null, instant = false) => {
     links(nav).forEach((l) => l.classList.toggle("pill-on", l === a));
@@ -41,13 +44,20 @@ function setup(nav: HTMLElement) {
     const a = e.target as Element;
     if (a.tagName === "A" && a.parentElement === nav) move(a as HTMLAnchorElement);
   });
+  nav.addEventListener("click", (e) => {
+    const a = (e.target as Element).closest?.("a");
+    if (!a || a.parentElement !== nav || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.getAttribute("aria-current") === "page") clicked = null;
+    else clicked = a as HTMLAnchorElement;
+    move(a as HTMLAnchorElement);
+  }, true);
   nav.addEventListener("pointerleave", () => move(current()));
   nav.addEventListener("focusout", (e) => {
     if (!nav.contains(e.relatedTarget as Node)) move(current());
   });
 
   // Follow route changes (aria-current moves) and size changes.
-  new MutationObserver(() => move(current())).observe(nav, {
+  new MutationObserver(() => { clicked = null; move(current()); }).observe(nav, {
     subtree: true, attributes: true, attributeFilter: ["aria-current"],
   });
   const ro = new ResizeObserver(() => move(target ?? current(), true));

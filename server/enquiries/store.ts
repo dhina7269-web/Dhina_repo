@@ -16,6 +16,8 @@ async function removeFiles(keys: (string | null)[]) {
 }
 
 export type EnquiryFilter = {
+  /** sales = everything except job applications, which have their own page. */
+  area?: "sales" | "jobs";
   kind?: Enquiry["kind"];
   status?: Enquiry["status"];
   assignedTo?: number;
@@ -23,17 +25,23 @@ export type EnquiryFilter = {
   q?: string;
 };
 
-function where(f: EnquiryFilter): SQL | undefined {
+/** withStatus false leaves the status out, for counting each status. */
+function where(f: EnquiryFilter, withStatus = true): SQL | undefined {
   const parts: SQL[] = [];
+  if (f.area === "jobs") parts.push(eq(enquiries.kind, "job"));
+  else if (f.area === "sales") parts.push(ne(enquiries.kind, "job"));
   if (f.kind) parts.push(eq(enquiries.kind, f.kind));
-  if (f.status) parts.push(eq(enquiries.status, f.status));
-  else parts.push(sql`${enquiries.status} <> 'spam'`);
+  if (withStatus) {
+    if (f.status) parts.push(eq(enquiries.status, f.status));
+    else parts.push(ne(enquiries.status, "spam"));
+  }
   if (f.assignedTo !== undefined) {
     if (f.assignedTo === -1) parts.push(sql`${enquiries.assignedTo} is null`);
     else parts.push(eq(enquiries.assignedTo, f.assignedTo));
   }
   if (f.followUp) {
-    parts.push(and(sql`${enquiries.followUpDate} is not null`, lt(enquiries.followUpDate, new Date()))!);
+    // Closed and spam ones need no follow-up any more (same rule as the dashboard).
+    parts.push(isNotNull(enquiries.followUpDate), lt(enquiries.followUpDate, new Date()), inArray(enquiries.status, ["new", "contacted"]));
   }
   const q = f.q?.trim();
   if (q) {
@@ -44,6 +52,7 @@ function where(f: EnquiryFilter): SQL | undefined {
         ilike(enquiries.email, pat),
         ilike(enquiries.phone, pat),
         ilike(enquiries.product, pat),
+        ilike(enquiries.position, pat),
         ilike(enquiries.message, pat)
       )!
     );
@@ -145,12 +154,26 @@ export async function exportEnquiries(f: EnquiryFilter, max = 20000) {
   return db.select().from(enquiries).where(where(f)).orderBy(desc(enquiries.createdAt)).limit(max);
 }
 
-export async function countByStatus() {
+/** How many of each status match the other filters: the numbers on the tabs. */
+export async function countByStatus(f: EnquiryFilter = {}) {
   const db = await requireDb();
-  const rows = await db.select({ status: enquiries.status, n: sql<number>`count(*)` }).from(enquiries).groupBy(enquiries.status);
+  const rows = await db.select({ status: enquiries.status, n: sql<number>`count(*)` }).from(enquiries).where(where(f, false)).groupBy(enquiries.status);
   const out: Record<Enquiry["status"], number> = { new: 0, contacted: 0, closed: 0, spam: 0 };
   for (const r of rows) out[r.status] = Number(r.n);
   return out;
+}
+
+/** Still marked "new": the badges beside Enquiries and Job applications. */
+export async function countNew() {
+  const db = await requireDb();
+  const [r] = await db
+    .select({
+      enquiries: sql<number>`count(*) filter (where ${enquiries.kind} <> 'job')`,
+      jobs: sql<number>`count(*) filter (where ${enquiries.kind} = 'job')`,
+    })
+    .from(enquiries)
+    .where(eq(enquiries.status, "new"));
+  return { enquiries: Number(r?.enquiries ?? 0), jobs: Number(r?.jobs ?? 0) };
 }
 
 export async function updateEnquiry(

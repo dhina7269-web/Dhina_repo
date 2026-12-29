@@ -1,15 +1,17 @@
 import { useState } from "react";
+import { homeContent, useDevice } from "@/lib/homeContent";
 import { siteSettings } from "@/lib/settings";
 import "./Announcement.css";
 
 const KEY = "oprl-announcement-dismissed";
 
 /**
- * The banner set under Admin → Content → Settings. Closing it hides this
+ * The banner set under Admin → Content → Settings, for desktop and mobile apart. Closing it hides this
  * message for the rest of the visit; a new message shows again.
  */
 export function Announcement() {
-  const text = (siteSettings.announcement || "").trim();
+  const own = useDevice() === "mobile" ? homeContent.mobile?.announcement : undefined;
+  const text = (own ?? siteSettings.announcement ?? "").trim();
   const [hidden, setHidden] = useState(() => {
     try {
       return typeof window !== "undefined" && window.sessionStorage.getItem(KEY) === text;

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -12,23 +12,31 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link } from "wouter";
-import { HeroCarousel, heroSlides } from "@/components/HeroCarousel";
+import { HeroCarousel, heroSlidesFor } from "@/components/HeroCarousel";
 import { Words } from "@/components/Words";
-import { InteractiveParticles } from "../../../../components/ui/interactive-particles";
+import { WelcomeLogo } from "./sections/WelcomeLogo";
 import { DotField, MoleculeField } from "@/lib/dotField";
 import { meta } from "@/lib/meta";
 import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
-import { usePlayInView } from "@/lib/motion/usePlayInView";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
-import { facts } from "@/lib/site";
+import { useDevice, useHome, type Home } from "@/lib/homeContent";
+import { PhoneFilmCard } from "@/pages/Home/sections/PhoneFilmCard";
+import { BrandStorySection } from "@/pages/Home/sections/BrandStorySection";
 import { FeaturedGallery } from "@/pages/Home/sections/FeaturedGallery";
 import { HomeCategories } from "@/pages/Home/sections/HomeCategories";
 import { HomeIntro } from "@/pages/Home/sections/HomeIntro";
-import { HomeReviews } from "@/pages/Home/sections/HomeReviews";
+import { ReviewPhone } from "@/pages/Home/sections/ReviewPhone";
 import { SearchHero } from "@/pages/Home/sections/SearchHero";
-import { SourceBackdrop } from "@/pages/Home/sections/SourceBackdrop";
+import { SourceBackdrop, SourceSky } from "@/pages/Home/sections/SourceBackdrop";
+import type { Movable } from "@shared/homeContent";
 import "./HomePage.css";
 
+const videosOf = ({ ht, isOriginal }: Home) =>
+  ["1", "2", "3"]
+    .map(n => ({ key: `videos.${n}.image`, id: ht(`videos.${n}.id`), name: ht(`videos.${n}.title`), originalVideo: isOriginal(`videos.${n}.id`) }))
+    .filter(v => v.id)
+    // A new video without its own picture shows YouTube's still, not the old video's picture.
+    .map(v => ({ ...v, thumb: isOriginal(v.key) && !v.originalVideo ? `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` : ht(v.key) }));
 const FACT_ICONS = [Calendar, LayoutGrid, ShieldCheck, Globe] as const;
 
 // The facts stay still: a year or a count ticking up looked wrong ("1870").
@@ -36,7 +44,26 @@ function FactValue({ label }: { label: string }) {
   return <b>{label}</b>;
 }
 
+/**
+ * The page has a desktop and a mobile version with their own texts, pictures
+ * and layout (Admin → Site content → Home page). Going from one to the other
+ * draws the page anew, so every scroll effect is set up for what is there.
+ */
 export function HomePage() {
+  const device = useDevice();
+  return (
+    <>
+      <HomeIntro />
+      <HomeVersion key={device} />
+    </>
+  );
+}
+
+function HomeVersion() {
+  const home = useHome();
+  const { device, ht, isOriginal, order, shows, spaceCss } = home;
+  const heroSlides = useMemo(() => heroSlidesFor(device), [device]);
+  const videos = useMemo(() => videosOf(home), [home]);
   meta(
     "Biotech kits, ELISA kits & lab equipment",
     "Browse biotech kits, ELISA kits, reagents and electrophoresis equipment from Oprl Biosciences, Chennai."
@@ -45,19 +72,16 @@ export function HomePage() {
   const [slide, setSlide] = useState(0);
   const [sweepOnce, setSweepOnce] = useState(true);
   const didLeaveFirstSlide = useRef(false);
-  const [starsReady, setStarsReady] = useState(reduced);
   const [stepsIn, setStepsIn] = useState(reduced);
   const stepsRef = useRef<HTMLElement>(null);
   const stepsGridRef = useRef<HTMLDivElement>(null);
-  const filmRef = useRef<HTMLVideoElement>(null);
-  usePlayInView(filmRef, { disabled: reduced });
   const [lineStyle, setLineStyle] = useState<CSSProperties>({});
-  const whyParticleProgressRef = useRef(0);
-  useHomeScrollEffects(whyParticleProgressRef);
+  const whyMorphRef = useRef(0);
+  const welcomeSilkRef = useRef(0);
+  useHomeScrollEffects(whyMorphRef, undefined, welcomeSilkRef);
 
   useEffect(() => {
     if (reduced) {
-      setStarsReady(true);
       setStepsIn(true);
     }
   }, [reduced]);
@@ -132,156 +156,17 @@ export function HomePage() {
 
   const copy = heroSlides[slide];
   const titleWords = copy.title.split(" ").length;
-  return (
-    <>
-      <HomeIntro />
-      <div className="m-scroll-progress" aria-hidden="true" />
-      <main>
-        <SourceBackdrop />
-        <section className="hero home-hero">
-          <HeroCarousel onChange={handleSlideChange} />
-          <MoleculeField />
-          <div className="wrap hero-center">
-            <div className="eyebrow">
-              <span />
-              CHENNAI · INDIA · EST. 2012
-            </div>
-            <h1 key={`h-${slide}`} className={sweepOnce && !reduced ? "is-sweeping" : undefined}>
-              <Words text={copy.title} />{" "}
-              <em>
-                <Words text={copy.em} start={titleWords} />
-              </em>
-            </h1>
-            <p key={`p-${slide}`} className={`hero-rise${slide ? " hero-swap" : ""}`}>
-              {copy.subtitle}
-            </p>
-            <div className="hero-rise hero-rise-2">
-              <SearchHero />
-            </div>
-          </div>
-        </section>
-        <section className="facts wrap home-facts">
-          {facts.map((f, i) => {
-            const Icon = FACT_ICONS[i % FACT_ICONS.length];
-            return (
-              <div className="fact" key={f}>
-                <span aria-hidden="true">
-                  <Icon size={17} strokeWidth={2.1} />
-                </span>
-                <FactValue label={f} />
-              </div>
-            );
-          })}
-        </section>
+  // The sections under the opening, in the order chosen for this version. The
+  // four steps and Featured products are one block: they share the backdrop.
+  const sections: Record<Movable, ReactNode> = {
+    categories: shows("categories") && <HomeCategories />,
+    range: shows("range") && <BrandStorySection />,
+    steps: (shows("steps") || shows("featured")) && (
         <div className="steps-pin-stage">
+          <SourceSky />
           <div className="steps-pin-frame">
-            {/* Cards stack: Card 1 (Why OPRL) pins, Card 2 (Video) stacks over it,
-                then Browse by category slides over the stacked cards. */}
-            <div className="why-cat-stack">
-              <section className="section why-section stack-card stack-card-why">
-                <div className="wrap">
-                  <div className="why-panel" data-tint="sky">
-                    <div className="stack-card-dim" aria-hidden="true" />
-                    <DotField variant="panel" ambient />
-                    <InteractiveParticles
-                      mode="lab-morph"
-                      progressRef={whyParticleProgressRef}
-                      particleCount={17500}
-                      reducedMotion={reduced}
-                      background="transparent"
-                      size={0.88}
-                      touchRadius={0.14}
-                      className="why-particle-stage overflow-visible"
-                    />
-                    <span className="sr-only">
-                      Volumetric sky-blue and white particles falling on scroll into the OP emblem, then transitioning into the OP logo and Welcome to OPRL.
-                    </span>
-                    <div className="why-top">
-                      <div className="why-intro-card">
-                        <div className="m-stack-dim" aria-hidden="true" />
-                        <div className="panel-head">
-                          <div className="eyebrow">
-                            <span />
-                            WHY OPRL
-                          </div>
-                          <h2 className="scroll-words">
-                            <Words text="Built around your" />
-                            <br />
-                            <Words text="laboratory needs." start={3} />
-                          </h2>
-                          <p>
-                            Oprl Biosciences supplies research and laboratory products to
-                            institutional buyers. The catalogue brings together teaching
-                            kits, assay kits, reagents and lab equipment.
-                          </p>
-                          <Link className="text-link" href="/about">
-                            About the company <ArrowRight size={16} />
-                          </Link>
-                        </div>
-                      </div>
-                      <div className="why-showcase-wrap">
-                        <div className="m-stack-dim" aria-hidden="true" />
-                        <div className="why-trust-pill">
-                          <ShieldCheck size={14} aria-hidden="true" />
-                          <span>IndiaMART TrustSeal Verified · Est. 2012</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="why-list-card">
-                      <div className="m-stack-dim" aria-hidden="true" />
-                      <div className="why-list">
-                        <div>
-                          <span aria-hidden="true">
-                            <Layers size={19} strokeWidth={2} />
-                          </span>
-                          <b>Product range</b>
-                          <p>
-                            46 categories, from molecular biology to electrophoresis
-                            equipment.
-                          </p>
-                        </div>
-                        <div>
-                          <span aria-hidden="true">
-                            <Award size={19} strokeWidth={2} />
-                          </span>
-                          <b>Made in India</b>
-                          <p>
-                            Country of origin is shown in product data where supplied.
-                          </p>
-                        </div>
-                        <div>
-                          <span aria-hidden="true">
-                            <FileText size={19} strokeWidth={2} />
-                          </span>
-                          <b>Quote-led supply</b>
-                          <p>
-                            Share the product and requirements to request a quotation.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </section>
-              <section className="after-why-video stack-card stack-card-video" aria-label="Oprl Biosciences film">
-                <div className="wrap">
-                  <div className="video-stack-panel">
-                    <div className="stack-card-dim" aria-hidden="true" />
-                    <video
-                      className="after-why-video-media"
-                      src="/videos/home-after-why.mp4"
-                      ref={filmRef}
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
-                      aria-label="Oprl Biosciences film"
-                    />
-                  </div>
-                </div>
-              </section>
-              <HomeCategories />
-            </div>
+            <SourceBackdrop />
+            {shows("steps") && (
             <section
               ref={stepsRef}
               className={stepsIn ? "section steps-section is-steps-in" : "section steps-section"}
@@ -290,36 +175,29 @@ export function HomePage() {
               <div className="wrap">
                 <div className="panel-head">
                   <div className="eyebrow">
-                    <span />A CLEARER WAY TO SOURCE
+                    <span />
+                    {ht("steps.eyebrow")}
                   </div>
                   <h2 className="scroll-words">
-                    <Words text="Search. Compare. Connect. Quote." />
+                    <Words text={ht("steps.heading")} />
                   </h2>
                 </div>
                 <div ref={stepsGridRef} className="steps-grid">
-                  {[
-                    [
-                      "01",
-                      "Search",
-                      "Find products by name, category or catalogue number.",
-                    ],
-                    [
-                      "02",
-                      "Compare",
-                      "Review the specifications and available product information.",
-                    ],
-                    ["03", "Connect", "Tell us your application and requirements."],
-                    [
-                      "04",
-                      "Quote",
-                      "Request pricing and supply details from our team.",
-                    ],
-                  ].map(s => (
+                  {["1", "2", "3", "4"].map(n => [`0${n}`, ht(`steps.${n}.title`), ht(`steps.${n}.text`)]).map(s => (
                     <div className="step" key={s[0]}>
                       <span>{s[0]}</span>
                       <div className="step-circle">
                         <h3>{s[1]}</h3>
                         <p>{s[2]}</p>
+                        {/* Shown while the four circles are still one (this
+                            one is on top); fades as they split. */}
+                        {s[0] === "01" && (
+                          <div className="steps-core" aria-hidden="true">
+                            <img src="/images/oprl-logo-white.png" alt="" />
+                            <b>From search to quote</b>
+                            <small>in four steps</small>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -327,66 +205,63 @@ export function HomePage() {
                 </div>
               </div>
             </section>
+            )}
+            {shows("featured") && (
+            <section className="section wrap open-section featured-open">
+              <div className="section-head">
+                <div>
+                  <div className="eyebrow">
+                    <span />
+                    {ht("featured.eyebrow")}
+                  </div>
+                  <h2 className="scroll-words">
+                    <Words text={ht("featured.heading")} />
+                  </h2>
+                </div>
+                <Link className="text-link pill-link" href="/products">
+                  Browse all products <ArrowRight size={16} />
+                </Link>
+              </div>
+              <FeaturedGallery />
+            </section>
+            )}
           </div>
           <div className="steps-pin-runway" aria-hidden="true" />
         </div>
-        <section className="section wrap open-section featured-open">
-          <div className="section-head">
-            <div>
-              <div className="eyebrow">
-                <span />
-                SELECTED PRODUCTS
-              </div>
-              <h2 className="scroll-words">
-                <Words text="Featured products" />
-              </h2>
-            </div>
-            <Link className="text-link pill-link" href="/products">
-              Browse all products <ArrowRight size={16} />
-            </Link>
-          </div>
-          <FeaturedGallery />
-        </section>
+    ),
+    videos: shows("videos") && videos.length > 0 && (
         <section className="watch-band">
           <div className="wrap">
             <div className="section-head">
               <div>
                 <div className="eyebrow light">
                   <span />
-                  WATCH · PRODUCT VIDEOS
+                  {ht("videos.eyebrow")}
                 </div>
                 <h2 className="scroll-words">
-                  <Words text="See selected products" />
+                  <Words text={ht("videos.heading")} />
                 </h2>
               </div>
             </div>
             <div className="video-grid">
-              {[
-                [
-                  "oRfK85gPAVA",
-                  "Pro TechEx-Genomic DNA Extraction from Plant Teaching Kit",
-                  "/images/video-plant-dna.jpg",
-                ],
-                [
-                  "G-H0NQVkXig",
-                  "Pro TechEx-Genomic DNA Extraction from Plant Using CTAB Method Teaching Kit",
-                  "/images/video-ctab-dna.jpg",
-                ],
-                [
-                  "n7Z5-mRB_gI",
-                  "Pro TechEx-Study of Calf Intestine Alkaline Phosphatase Activity Teaching Kit",
-                  "/images/video-alkaline-phosphatase.jpg",
-                ],
-              ].map(([id, name, thumb]) => (
+              {videos.map(({ key, id, name, thumb }) => (
                 <a
                   href={`https://www.youtube.com/watch?v=${id}`}
                   target="_blank"
                   rel="noreferrer"
                   className="video-card"
-                  key={id}
+                  key={key}
                 >
                   <div className="video-thumb">
-                    <img src={thumb} alt={name} loading="lazy" decoding="async" />
+                    <picture>
+                      {isOriginal(key) && thumb.startsWith("/images/") && (
+                        <source
+                          media="(max-width: 640px)"
+                          srcSet={thumb.replace("/images/", "/images/phone/").replace(".jpg", ".webp")}
+                        />
+                      )}
+                      <img src={thumb} alt={name} loading="lazy" decoding="async" />
+                    </picture>
                     <div className="video-badge" aria-hidden="true">
                       YouTube Demo
                     </div>
@@ -403,27 +278,156 @@ export function HomePage() {
             </div>
           </div>
         </section>
-        <HomeReviews starsReady={starsReady} onCounted={() => setStarsReady(true)} />
+    ),
+    reviews: shows("reviews") && <ReviewPhone />,
+    cta: shows("cta") && (
         <section className="cta-band">
           <div className="wrap cta-content home-cta-card">
             <div>
               <div className="eyebrow light">
                 <span />
-                TELL US WHAT YOU NEED
+                {ht("cta.eyebrow")}
               </div>
               <h2 className="scroll-words">
-                <Words text="Looking for a product" />
+                <Words text={ht("cta.heading1")} />
                 <br />
-                <Words text="or a supply quote?" start={4} />
+                <Words text={ht("cta.heading2")} start={ht("cta.heading1").split(" ").length} />
               </h2>
-              <p>Share your requirements with Oprl Biosciences.</p>
+              <p>{ht("cta.text")}</p>
             </div>
             <Link className="button button-light" href="/contact#enquiry">
-              Request a quote <ArrowRight size={16} />
+              {ht("cta.button")} <ArrowRight size={16} />
             </Link>
           </div>
         </section>
-      </main >
+    ),
+  };
+
+  return (
+    <>
+      {spaceCss && <style>{spaceCss}</style>}
+      <div className="m-scroll-progress" aria-hidden="true" />
+      <main>
+        {/* Phones: the stats stay pinned under the header, with the foot of the hero
+            photo behind them, while the cards below stack up; this box is the
+            stretch they are pinned for. */}
+        <div className={`facts-deck${shows("facts") ? "" : " no-facts"}${shows("why") ? "" : " no-why"}`}>
+          <section className="hero home-hero">
+            <HeroCarousel slides={heroSlides} onChange={handleSlideChange} />
+            <MoleculeField />
+            <div className="wrap hero-center">
+              <div className="eyebrow">
+                <span />
+                {ht("hero.eyebrow")}
+              </div>
+              <h1 key={`h-${slide}`} className={sweepOnce && !reduced ? "is-sweeping" : undefined}>
+                <Words text={copy.title} />{" "}
+                <em>
+                  <Words text={copy.em} start={titleWords} />
+                </em>
+              </h1>
+              <p key={`p-${slide}`} className={`hero-rise${slide ? " hero-swap" : ""}`}>
+                {copy.subtitle}
+              </p>
+              <div className="hero-rise hero-rise-2">
+                <SearchHero />
+              </div>
+            </div>
+          </section>
+          {shows("facts") && (
+          <section className="facts wrap home-facts">
+            {["1", "2", "3", "4"].map(n => ht(`facts.${n}`)).map((f, i) => {
+              const Icon = FACT_ICONS[i % FACT_ICONS.length];
+              return (
+                <div className="fact" key={i}>
+                  <span aria-hidden="true">
+                    <Icon size={17} strokeWidth={2.1} />
+                  </span>
+                  <FactValue label={f} />
+                </div>
+              );
+            })}
+          </section>
+          )}
+          {/* Welcome to OPRL / Why OPRL deck (sticky card + runway) */}
+          {shows("why") && (
+          <div className="why-cat-stack">
+            <section className="section why-section stack-card stack-card-why">
+              <div className="wrap">
+                <div className="why-panel" data-tint="sky">
+                  <div className="stack-card-dim" aria-hidden="true" />
+                  <DotField variant="panel" ambient />
+                  <WelcomeLogo progressRef={whyMorphRef} silkRef={welcomeSilkRef} reducedMotion={reduced} />
+                  <div className="why-top">
+                    <div className="why-intro-card">
+                      <div className="m-stack-dim" aria-hidden="true" />
+                      <div className="panel-head">
+                        <div className="why-lab-bg" aria-hidden="true">
+                          {/* lazy: hidden on phones, which then never download it */}
+                          <img src={ht("why.image")} alt="" loading="lazy" decoding="async" />
+                        </div>
+                        <div className="eyebrow">
+                          <span />
+                          {ht("why.eyebrow")}
+                        </div>
+                        <h2 className="scroll-words">
+                          <Words text={ht("why.heading1")} />
+                          <br />
+                          <Words text={ht("why.heading2")} start={ht("why.heading1").split(" ").length} />
+                        </h2>
+                        <p>
+                          {ht("why.text")}
+                        </p>
+                        <Link className="text-link" href="/about">
+                          About the company <ArrowRight size={16} />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="why-list-card">
+                    <div className="m-stack-dim" aria-hidden="true" />
+                    <div className="why-list">
+                      <div>
+                        <span aria-hidden="true">
+                          <Layers size={19} strokeWidth={2} />
+                        </span>
+                        <b>{ht("why.1.title")}</b>
+                        <p>
+                          {ht("why.1.text")}
+                        </p>
+                      </div>
+                      <div>
+                        <span aria-hidden="true">
+                          <Award size={19} strokeWidth={2} />
+                        </span>
+                        <b>{ht("why.2.title")}</b>
+                        <p>
+                          {ht("why.2.text")}
+                        </p>
+                      </div>
+                      <div>
+                        <span aria-hidden="true">
+                          <FileText size={19} strokeWidth={2} />
+                        </span>
+                        <b>{ht("why.3.title")}</b>
+                        <p>
+                          {ht("why.3.text")}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <PhoneFilmCard />
+            <div className="why-video-runway" aria-hidden="true" />
+          </div>
+          )}
+        </div>
+        {order.map(id => (
+          <Fragment key={id}>{sections[id]}</Fragment>
+        ))}
+      </main>
     </>
   );
 }

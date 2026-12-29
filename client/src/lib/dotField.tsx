@@ -61,38 +61,59 @@ export function DotField({ variant, ambient = false }: { variant: DotVariant; am
       w = box.width; h = box.height;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      paintRest();
       draw();
     };
 
-    const draw = () => {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const { gap, size, grow, push, radius, base, accent, offset, fade } = cfg;
+    const { gap, size, grow, push, radius, base, accent, offset, fade } = cfg;
+    const dotX = (row: number, col: number) =>
+      col * gap + gap / 2 + (offset && row % 2 ? gap / 2 : 0) - (offset ? gap / 4 : 0);
+    const dotY = (row: number) => row * gap + gap / 2;
+    const dot = (c: CanvasRenderingContext2D, x0: number, y0: number, x: number, y: number, r: number, t: number) => {
+      let alpha = mix(base[3], accent[3], t);
+      if (fade === "edges") {
+        const ex = Math.min(x0, w - x0) / (w * 0.18), ey = Math.min(y0, h - y0) / (h * 0.25);
+        alpha *= Math.max(0.15, Math.min(1, ex, ey));
+      }
+      c.fillStyle = `rgba(${Math.round(mix(base[0], accent[0], t))},${Math.round(mix(base[1], accent[1], t))},${Math.round(mix(base[2], accent[2], t))},${alpha.toFixed(3)})`;
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    };
+
+    // The resting grid is painted once per size and then copied; each frame
+    // only redraws the dots within reach of the pointer.
+    const rest = document.createElement("canvas");
+    const restCtx = rest.getContext("2d");
+    const paintRest = () => {
+      if (!restCtx) return;
+      rest.width = canvas.width; rest.height = canvas.height;
+      restCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const cols = Math.ceil(w / gap) + 1, rows = Math.ceil(h / gap) + 1;
-      const r2 = radius * radius;
       for (let row = 0; row < rows; row++) {
-        const y0 = row * gap + gap / 2;
-        const shift = offset && row % 2 ? gap / 2 : 0;
-        for (let col = 0; col < cols; col++) {
-          const x0 = col * gap + gap / 2 + shift - (offset ? gap / 4 : 0);
-          let x = x0, y = y0, r = size, t = 0;
-          if (strength > 0.001) {
-            const dx = x0 - pos.x, dy = y0 - pos.y, d2 = dx * dx + dy * dy;
-            if (d2 < r2) {
-              const d = Math.sqrt(d2) || 1;
-              t = (1 - d / radius); t = t * t * (3 - 2 * t) * strength; // smoothstep
-              x += (dx / d) * push * t; y += (dy / d) * push * t;
-              r += grow * t;
-            }
-          }
-          let alpha = mix(base[3], accent[3], t);
-          if (fade === "edges") {
-            const ex = Math.min(x0, w - x0) / (w * 0.18), ey = Math.min(y0, h - y0) / (h * 0.25);
-            alpha *= Math.max(0.15, Math.min(1, ex, ey));
-          }
-          ctx.fillStyle = `rgba(${Math.round(mix(base[0], accent[0], t))},${Math.round(mix(base[1], accent[1], t))},${Math.round(mix(base[2], accent[2], t))},${alpha.toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        for (let col = 0; col < cols; col++) dot(restCtx, dotX(row, col), dotY(row), dotX(row, col), dotY(row), size, 0);
+      }
+    };
+
+    const draw = () => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (rest.width && rest.height) ctx.drawImage(rest, 0, 0);
+      if (strength <= 0.001) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const near: [number, number, number][] = [];
+      const cols = Math.ceil(w / gap) + 1, rows = Math.ceil(h / gap) + 1;
+      const r0 = Math.max(0, Math.floor((pos.y - radius) / gap) - 1), r1 = Math.min(rows, Math.ceil((pos.y + radius) / gap) + 1);
+      const c0 = Math.max(0, Math.floor((pos.x - radius) / gap) - 2), c1 = Math.min(cols, Math.ceil((pos.x + radius) / gap) + 2);
+      for (let row = r0; row < r1; row++) {
+        for (let col = c0; col < c1; col++) {
+          const x0 = dotX(row, col), y0 = dotY(row), d2 = (x0 - pos.x) ** 2 + (y0 - pos.y) ** 2;
+          if (d2 >= radius * radius) continue;
+          near.push([x0, y0, Math.sqrt(d2) || 1]);
+          ctx.clearRect(x0 - size - 1, y0 - size - 1, size * 2 + 2, size * 2 + 2);
         }
+      }
+      for (const [x0, y0, d] of near) {
+        let t = 1 - d / radius; t = t * t * (3 - 2 * t) * strength; // smoothstep
+        dot(ctx, x0, y0, x0 + ((x0 - pos.x) / d) * push * t, y0 + ((y0 - pos.y) / d) * push * t, size + grow * t, t);
       }
     };
 

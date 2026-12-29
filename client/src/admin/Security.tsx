@@ -44,7 +44,7 @@ export function Devices() {
   return (
     <div className="adm-card adm-panel">
       <h2>Signed-in devices</h2>
-      <p className="adm-muted" style={{ marginBottom: 14 }}>
+      <p className="adm-muted">
         Everywhere this login is currently signed in. If you do not recognise a device, sign out everywhere and change your password.
       </p>
       {sessions.isLoading && <p className="adm-muted">Loading…</p>}
@@ -67,7 +67,7 @@ export function Devices() {
           ))}
         </ul>
       )}
-      <div className="adm-form-actions" style={{ marginTop: 14 }}>
+      <div className="adm-form-actions">
         <button className="adm-btn adm-btn-ghost" type="button" disabled={endAll.isPending} onClick={() => void onEndAll(true)}>
           Sign out other devices
         </button>
@@ -124,7 +124,7 @@ export function TwoFactor() {
       {enabled ? (
         <>
           <p className="adm-ok">On — you will need a code from your authenticator app each time you sign in.</p>
-          <form onSubmit={onDisable} className="adm-form-grid">
+          <form onSubmit={onDisable}>
             <label className="adm-field">
               <span>Code from your app</span>
               <input className="adm-input" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={e => setCode(e.target.value)} required />
@@ -144,7 +144,7 @@ export function TwoFactor() {
             <li>Type the 6-digit code the app shows to finish.</li>
           </ol>
           <img className="adm-tfa-qr" src={setup.qr} alt="Two-factor QR code" width={180} height={180} />
-          <form onSubmit={onEnable} className="adm-form-grid">
+          <form onSubmit={onEnable}>
             <label className="adm-field">
               <span>6-digit code</span>
               <input className="adm-input" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={e => setCode(e.target.value)} required autoFocus />
@@ -239,7 +239,7 @@ export function TextCodes() {
       )}
 
       {pending ? (
-        <form onSubmit={onConfirm} className="adm-form-grid">
+        <form onSubmit={onConfirm}>
           <label className="adm-field">
             <span>Code texted to {pending}</span>
             <input className="adm-input" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={e => setCode(e.target.value)} required autoFocus />
@@ -252,7 +252,7 @@ export function TextCodes() {
           </div>
         </form>
       ) : askPassword ? (
-        <form onSubmit={onPassword} className="adm-form-grid">
+        <form onSubmit={onPassword}>
           <label className="adm-field">
             <span>Your password, to confirm</span>
             <input className="adm-input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required autoFocus />
@@ -267,7 +267,7 @@ export function TextCodes() {
       ) : (
         <>
           {configured && (
-            <form onSubmit={onStart} className="adm-form-grid">
+            <form onSubmit={onStart}>
               <label className="adm-field">
                 <span>{number ? "Change mobile number" : "Mobile number"}</span>
                 <input className="adm-input" type="tel" autoComplete="tel" placeholder="+91 98765 43210" value={phone} onChange={e => setPhone(e.target.value)} required />
@@ -280,7 +280,7 @@ export function TextCodes() {
             </form>
           )}
           {number && (
-            <div className="adm-form-actions" style={{ marginTop: 14 }}>
+            <div className="adm-form-actions">
               {me.data.smsTwoFactor ? (
                 <button className="adm-btn adm-btn-ghost" type="button" onClick={() => setAskPassword("off")}>Turn off text codes</button>
               ) : (
@@ -307,7 +307,7 @@ export function Backup() {
   return (
     <div className="adm-card adm-panel">
       <h2>Database backup</h2>
-      <p className="adm-muted" style={{ marginBottom: 14 }}>
+      <p className="adm-muted">
         Downloads the whole database (products, enquiries, settings, accounts) as a file you can keep safe.
         {fmt ? ` Last downloaded ${fmt}.` : " No backup has been downloaded from this panel yet."}
       </p>

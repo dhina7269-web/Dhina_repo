@@ -7,20 +7,23 @@ import { useUi } from "./ui";
 type Visibility = "all" | "live" | "hidden";
 type Sort = "site" | "updated" | "name" | "price";
 type Missing = "images" | "price" | "seo";
-type Availability = "" | "in_stock" | "made_to_order" | "discontinued";
+type Availability = "" | "in_stock" | "out_of_stock" | "made_to_order" | "discontinued";
 const AVAILABILITY_LABEL: Record<Availability, string> = {
   "": "Not shown",
   in_stock: "In stock",
+  out_of_stock: "Out of stock",
   made_to_order: "Made to order",
   discontinued: "Discontinued",
 };
+type Stock = Exclude<Availability, "">;
+const STOCKS = (Object.keys(AVAILABILITY_LABEL) as Availability[]).filter((a): a is Stock => a !== "");
 const SOURCE_LABEL: Record<string, string> = { edit: "edited", bulk: "bulk price change", import: "spreadsheet import" };
 
 /** Same filename → /images/*.webp mapping the public catalogue uses. */
 const imgUrl = (name: string) =>
   name ? `/images/${name.replace(/\.[^.]+$/, "").trim()}.webp` : "";
 
-const VIS_LABEL: Record<Visibility, string> = { all: "All", live: "On site", hidden: "Hidden" };
+const VIS_LABEL: Record<Visibility, string> = { all: "All", live: "On site", hidden: "Disabled" };
 const VISITABS: Visibility[] = ["all", "live", "hidden"];
 const SORT_LABEL: Record<Sort, string> = { site: "Site order", updated: "Recently edited", name: "Name A–Z", price: "Price, low to high" };
 const MISSING_LABEL: Record<Missing, string> = { images: "Without a picture", price: "Without a price", seo: "Weak search text" };
@@ -36,25 +39,27 @@ function useFilters() {
   const q = p.get("q") || "";
   const sort = (Object.keys(SORT_LABEL) as string[]).includes(p.get("sort") || "") ? (p.get("sort") as Sort) : "site";
   const missing = (Object.keys(MISSING_LABEL) as string[]).includes(p.get("missing") ?? "") ? (p.get("missing") as Missing) : undefined;
+  const stock = STOCKS.find(s => s === p.get("stock"));
   const page = Math.max(1, Number(p.get("page")) || 1);
-  type F = { vis: Visibility; cat: number | undefined; q: string; sort: Sort; missing: Missing | undefined; page: number };
+  type F = { stock: Stock | undefined; vis: Visibility; cat: number | undefined; q: string; sort: Sort; missing: Missing | undefined; page: number };
   function set(next: Partial<F>) {
-    const merged: F = { vis: visibility, cat: categoryId, q, sort, missing, page: 1, ...next };
+    const merged: F = { stock, vis: visibility, cat: categoryId, q, sort, missing, page: 1, ...next };
     const out = new URLSearchParams();
     if (merged.vis !== "all") out.set("vis", merged.vis);
     if (merged.cat) out.set("cat", String(merged.cat));
     if (merged.q) out.set("q", merged.q);
     if (merged.sort !== "site") out.set("sort", merged.sort);
     if (merged.missing) out.set("missing", merged.missing);
+    if (merged.stock) out.set("stock", merged.stock);
     if (merged.page > 1) out.set("page", String(merged.page));
     const qs = out.toString();
     navigate(`/admin/products${qs ? `?${qs}` : ""}`);
   }
-  return { visibility, categoryId, q, sort, missing, page, set };
+  return { visibility, categoryId, q, sort, missing, stock, page, set };
 }
 
 export function ProductList() {
-  const { visibility, categoryId, q, sort, missing, page, set } = useFilters();
+  const { visibility, categoryId, q, sort, missing, stock, page, set } = useFilters();
   const { toast, confirm } = useUi();
   const utils = trpc.useUtils();
   const [text, setText] = useState(q);
@@ -67,7 +72,7 @@ export function ProductList() {
   const cats = trpc.products.categories.useQuery();
   const counts = trpc.products.counts.useQuery();
   const list = trpc.products.list.useQuery(
-    { visibility, categoryId, q: q || undefined, sort, missing, page },
+    { visibility, categoryId, q: q || undefined, sort, missing, stock, page },
     { placeholderData: prev => prev }
   );
   const job = usePublishJob();
@@ -81,7 +86,7 @@ export function ProductList() {
 
   // Bulk selection (rows on this page only).
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const viewKey = `${visibility}|${categoryId}|${q}|${sort}|${missing}|${page}`;
+  const viewKey = `${visibility}|${categoryId}|${q}|${sort}|${missing}|${stock}|${page}`;
   useEffect(() => setSelected(new Set()), [viewKey]);
   const [moveTo, setMoveTo] = useState("");
   const [pricePct, setPricePct] = useState("");
@@ -91,7 +96,12 @@ export function ProductList() {
       setMoveTo("");
       void utils.products.list.invalidate();
       void utils.products.counts.invalidate();
-      const what = vars.categoryId ? "moved" : vars.hidden ? "hidden" : "put back on the site";
+      void utils.products.get.invalidate();
+      void utils.dashboard.overview.invalidate();
+      const what =
+        vars.categoryId !== undefined ? "moved"
+        : vars.availability !== undefined ? (vars.availability ? `marked “${AVAILABILITY_LABEL[vars.availability]}”` : "shown without a stock badge")
+        : vars.hidden ? "disabled" : "enabled";
       toast(`${r.count} product${r.count === 1 ? "" : "s"} ${what}. Publish to update the site.`);
     },
     onError: e => toast(e.message, "error"),
@@ -270,7 +280,7 @@ export function ProductList() {
                   onMouseDown={() => onSelectSuggestion(s)}
                 >
                   {s.name}
-                  {s.hidden && <span className="adm-muted"> · hidden</span>}
+                  {s.hidden && <span className="adm-muted"> · disabled</span>}
                 </div>
               ))}
             </div>
@@ -293,17 +303,32 @@ export function ProductList() {
           <option value="price">{MISSING_LABEL.price}</option>
           <option value="seo">{MISSING_LABEL.seo}</option>
         </select>
+        <select className="adm-select" value={stock ?? ""} onChange={e => set({ stock: (e.target.value || undefined) as Stock | undefined })} aria-label="Stock">
+          <option value="">Any stock</option>
+          {STOCKS.map(s => <option key={s} value={s}>{AVAILABILITY_LABEL[s]}</option>)}
+        </select>
       </div>
 
       {selected.size > 0 && (
         <div className="adm-bulkbar" role="region" aria-label="Bulk actions">
           <strong>{selected.size} selected</strong>
           <button className="adm-btn adm-btn-sm adm-btn-ghost" type="button" disabled={bulk.isPending} onClick={() => bulk.mutate({ ids, hidden: true })}>
-            Hide from site
+            Disable
           </button>
           <button className="adm-btn adm-btn-sm adm-btn-ghost" type="button" disabled={bulk.isPending} onClick={() => bulk.mutate({ ids, hidden: false })}>
-            Show on site
+            Enable
           </button>
+          <select
+            className="adm-select"
+            value=""
+            disabled={bulk.isPending}
+            onChange={e => e.target.value && bulk.mutate({ ids, availability: e.target.value === "none" ? "" : (e.target.value as Stock) })}
+            aria-label="Set stock"
+          >
+            <option value="">Set stock…</option>
+            {STOCKS.map(s => <option key={s} value={s}>{AVAILABILITY_LABEL[s]}</option>)}
+            <option value="none">No stock badge</option>
+          </select>
           <select className="adm-select" value={moveTo} onChange={e => setMoveTo(e.target.value)} aria-label="Move to category">
             <option value="">Move to category…</option>
             {cats.data?.map(cat => (
@@ -368,10 +393,11 @@ export function ProductList() {
                   <div className="adm-prod-thumb">
                     {thumb ? <img src={imgUrl(thumb)} alt="" loading="lazy" onError={e => ((e.target as HTMLImageElement).style.display = "none")} /> : <span />}
                   </div>
-                  <div className="adm-row-main" style={{ flex: 1 }}>
+                  <div className="adm-row-main">
                     <div className="adm-row-top">
                       <b>{p.name}</b>
-                      {p.hidden && <span className="adm-badge k-hidden">Hidden</span>}
+                      {p.hidden && <span className="adm-badge k-hidden">Disabled</span>}
+                      {p.availability === "out_of_stock" && <span className="adm-badge k-overdue">Out of stock</span>}
                     </div>
                     <div className="adm-row-about">{p.categoryName}</div>
                     <div className="adm-row-contact">
@@ -382,6 +408,17 @@ export function ProductList() {
                     <time title="Last edited">{dateFmt.format(new Date(p.updatedAt))}</time>
                   </div>
                 </Link>
+                <div className="adm-srow-actions">
+                  <button
+                    className="adm-btn adm-btn-ghost adm-btn-sm"
+                    type="button"
+                    disabled={bulk.isPending}
+                    title={p.hidden ? "Show this product on the website again" : "Hide this product from the website for now; nothing is deleted"}
+                    onClick={() => bulk.mutate({ ids: [p.id], hidden: !p.hidden })}
+                  >
+                    {p.hidden ? "Enable" : "Disable"}
+                  </button>
+                </div>
               </div>
             );
           })}
@@ -519,7 +556,7 @@ function PriceHistory({ id }: { id: number }) {
   const q = trpc.products.priceHistory.useQuery({ id }, { enabled: open && id > 0 });
   const show = (price: string | null, unit: string | null) => (price ? `Rs ${price}${unit ? ` / ${unit}` : ""}` : "no price");
   return (
-    <div style={{ marginTop: 12 }}>
+    <div className="adm-more">
       <button type="button" className="adm-linklike" onClick={() => setOpen(o => !o)} aria-expanded={open}>
         {open ? "Hide price history" : "Price history"}
       </button>
@@ -578,7 +615,7 @@ export function useLeaveGuard(dirty: boolean) {
       e.stopPropagation();
       void confirm({
         title: "Leave without saving?",
-        body: "Your changes to this product have not been saved.",
+        body: "Your changes have not been saved.",
         confirmLabel: "Leave",
         cancelLabel: "Stay",
         danger: true,
@@ -669,10 +706,18 @@ export function ProductEdit({ id }: { id: string }) {
     },
     onError: e => toast(e.message, "error"),
   });
+  const setHidden = trpc.products.bulkUpdate.useMutation({
+    onSuccess: (_r, v) => {
+      void utils.products.get.invalidate({ id: dbId });
+      afterChange();
+      toast(v.hidden ? "Product disabled. It leaves the website at the next publish." : "Product enabled. It is back on the website after the next publish.");
+    },
+    onError: e => toast(e.message, "error"),
+  });
   const duplicate = trpc.products.duplicate.useMutation({
     onSuccess: d => {
       afterChange();
-      toast("Copied as a new product (hidden until you publish).");
+      toast("Copied as a new, disabled product. Enable it when it is ready.");
       busyNav.current = true;
       setBaseline(JSON.stringify(data));
       navigate(`/admin/products/${d.id}`, { replace: true });
@@ -702,7 +747,7 @@ export function ProductEdit({ id }: { id: string }) {
   async function onDelete() {
     const ok = await confirm({
       title: `Delete “${form.name}”?`,
-      body: "It is removed from the admin panel for good, and from the site at the next publish. To take it off the site but keep it, tick “Hide this product” instead.",
+      body: "It is removed from the admin panel for good, and from the site at the next publish. To take it off the site but keep it, choose “Disable product” instead.",
       confirmLabel: "Delete product",
       danger: true,
     });
@@ -754,6 +799,12 @@ export function ProductEdit({ id }: { id: string }) {
       <div className="adm-head">
         <div>
           <h1>{isNew ? "New product" : form.name || "Product"}</h1>
+          {!isNew && (form.hidden || form.availability === "out_of_stock") && (
+            <p className="adm-row-top" style={{ margin: "6px 0" }}>
+              {form.hidden && <span className="adm-badge k-hidden">Disabled, not on the website</span>}
+              {form.availability === "out_of_stock" && <span className="adm-badge k-overdue">Out of stock</span>}
+            </p>
+          )}
           <p className="adm-muted">
             {isNew ? "Fill in the details and create the product; pictures can be added next." : `#${dbId} · changes go live after Publish changes`}
             {!isNew && q.data && ` · last saved ${dateFmt.format(new Date(q.data.updatedAt))}`}
@@ -822,17 +873,17 @@ export function ProductEdit({ id }: { id: string }) {
             <Field label="Source URL" hint="Original catalogue page">
               <input className="adm-input" value={form.url} onChange={e => set("url", e.target.value)} maxLength={500} type="url" />
             </Field>
-          </div>
-          <Field label="Availability" hint="Badge on the product page">
+          <Field label="Stock" hint="Shown as a badge on the product page. “Out of stock” also shows on the product's card.">
             <select className="adm-input" value={form.availability} onChange={e => set("availability", e.target.value as Availability)}>
               {(Object.keys(AVAILABILITY_LABEL) as Availability[]).map(a => (
                 <option key={a} value={a}>{AVAILABILITY_LABEL[a]}</option>
               ))}
             </select>
           </Field>
+          </div>
           <label className="adm-check">
             <input type="checkbox" checked={form.hidden} onChange={e => set("hidden", e.target.checked)} />
-            Hide this product from the site (kept here, can be shown again)
+            Disabled: hide this product from the website (it stays here and can be enabled again)
           </label>
           {!isNew && <PriceHistory id={dbId} />}
         </section>
@@ -964,10 +1015,23 @@ export function ProductEdit({ id }: { id: string }) {
             </>
           )}
           {dirty && <span className="adm-muted adm-small">Unsaved changes</span>}
-          {!isNew && isAdmin && (
-            <button className="adm-btn adm-btn-danger" type="button" disabled={remove.isPending} onClick={() => void onDelete()} style={{ marginLeft: "auto" }}>
-              Delete product
-            </button>
+          {!isNew && (
+            <span className="adm-push adm-danger-pair">
+              <button
+                className="adm-btn adm-btn-ghost"
+                type="button"
+                disabled={setHidden.isPending || dirty}
+                title={dirty ? "Save or discard your changes first" : form.hidden ? "Show this product on the website again" : "Hide this product from the website for now; nothing is deleted"}
+                onClick={() => setHidden.mutate({ ids: [dbId], hidden: !form.hidden })}
+              >
+                {form.hidden ? "Enable product" : "Disable product"}
+              </button>
+              {isAdmin && (
+                <button className="adm-btn adm-btn-danger" type="button" disabled={remove.isPending} onClick={() => void onDelete()}>
+                  Delete product
+                </button>
+              )}
+            </span>
           )}
         </div>
       </form>

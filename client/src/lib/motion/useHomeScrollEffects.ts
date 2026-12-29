@@ -1,17 +1,13 @@
 import { useEffect, type MutableRefObject } from "react";
 import Lenis from "lenis";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { refreshScroll } from "./refreshScroll";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
+import { checkFinished, resetFinished } from "./pageFinish";
+import { releasedAbove, releasedTotal, releasePassed } from "./pinRelease";
 
-type SectionKind = "whySlot" | "rating" | "cta";
-
-type CachedEntry = {
-  el: HTMLElement;
-  top: number;
-  height: number;
-  kind: SectionKind;
-  lastA: number;
-  lastB: number;
-};
+gsap.registerPlugin(ScrollTrigger);
 
 type StepOffset = {
   dx: number;
@@ -32,10 +28,22 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
  * 4. Four Sourcing steps unstack from one central scaled circle before the progress line draws.
  * 5. Why OPRL showcase / Reviews `4.9` score subtle drift & CTA finale scale settle.
  *
+ * Animations follow the scroll in both directions, always. Only the review
+ * section (ReviewPhone.tsx) stays finished once the very bottom of the page
+ * has been reached (pageFinish.ts); the stretch it was held for is then taken
+ * out of the page here (pinRelease.ts).
+ *
  * Uses cached layout geometry, writes only compositor-friendly transforms/opacities,
  * pauses work when sections are off-screen, and restores cleanly on unmount.
  */
-export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
+export function useHomeScrollEffects(
+  whyMorphRef?: MutableRefObject<number>,
+  /** Welcome split (wider than 640px): 0..1 while the video opens between
+   * "Welcome" and "to", holds, then grows to fill the screen. */
+  welcomeSplitRef?: MutableRefObject<number>,
+  /** 0..1: the wide ribbons behind "Welcome to OPRL" running in. */
+  welcomeSilkRef?: MutableRefObject<number>
+) {
   useEffect(() => {
     if (typeof window === "undefined" || prefersReducedMotion()) return;
 
@@ -46,16 +54,20 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     const hcSlides = main.querySelector<HTMLElement>(".home-hero .hc-slides");
     const heroCenter = main.querySelector<HTMLElement>(".home-hero .hero-center");
     // Hero and facts row: held in place while the Why OPRL photo zooms.
-    const heroSection = main.querySelector<HTMLElement>(":scope > .home-hero");
+    const heroSection = main.querySelector<HTMLElement>(".facts-deck > .home-hero");
     const heroHoldTargets = Array.from(
-      main.querySelectorAll<HTMLElement>(":scope > .home-hero, :scope > .home-facts")
+      main.querySelectorAll<HTMLElement>(".facts-deck > :is(.home-hero, .home-facts)")
     );
 
-    // Cards stack: Why OPRL (Card 1 with DNA -> "Welcome to OPRL" particle stage), Video (Card 2), and Browse by category sheet
+    // Cards stack: Why OPRL (Card 1, which turns into "Welcome to OPRL"), Video (Card 2), and Browse by category sheet
     const whyCatStack = main.querySelector<HTMLElement>(".why-cat-stack");
     const stackWhyCard = whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-why") ?? null;
+    // Phones: pinned just under the header (its top is in HomePage.css).
+    const facts = main.querySelector<HTMLElement>(".facts-deck > .home-facts");
+    const factsTop = () => (facts ? parseFloat(getComputedStyle(facts).top) || 0 : 0);
     const whyPanel = stackWhyCard?.querySelector<HTMLElement>(".why-panel") ?? null;
     const whyDim = whyPanel?.querySelector<HTMLElement>(":scope > .stack-card-dim") ?? null;
+    const whyVideoRunway = whyCatStack?.querySelector<HTMLElement>(":scope > .why-video-runway") ?? null;
 
     const stackVideoCard = whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-video") ?? null;
     const videoPanel = stackVideoCard?.querySelector<HTMLElement>(".video-stack-panel") ?? null;
@@ -63,8 +75,11 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
     // Mobile Skiper-16 split Why OPRL + Video cards stack targets
     const whyIntroCard = whyPanel?.querySelector<HTMLElement>(".why-intro-card") ?? null;
-    const whyParticleStage = whyPanel?.querySelector<HTMLElement>(":scope > .why-particle-stage") ?? null;
     const whyPanelHead = whyPanel?.querySelector<HTMLElement>(".panel-head") ?? null;
+    const whyLabImg = whyPanelHead?.querySelector<HTMLElement>(".why-lab-bg > img") ?? null;
+    const whyTextLayers = Array.from(
+      whyPanelHead?.querySelectorAll<HTMLElement>(":scope > :not(.why-lab-bg)") ?? []
+    );
     const whyShowcaseCard = whyPanel?.querySelector<HTMLElement>(".why-showcase-wrap") ?? null;
     const whyListCard = whyPanel?.querySelector<HTMLElement>(".why-list-card") ?? null;
     const whyList = whyPanel?.querySelector<HTMLElement>(".why-list") ?? null;
@@ -72,15 +87,27 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     const whyFadeTargets = [whyPanelHead, whyShowcaseCard, whyList].filter(
       (el): el is HTMLElement => Boolean(el)
     );
-    const mobileCards = [whyParticleStage ?? whyShowcaseCard, whyIntroCard, whyListCard, videoPanel].filter(
+    // Phones: the film is the 3rd card of the deck (wider screens show it in
+    // the Welcome split instead; this card is hidden there by CSS).
+    const phoneFilmPanel =
+      whyCatStack?.querySelector<HTMLElement>(":scope > .stack-card-film-m .video-stack-panel") ?? null;
+    const mobileCards = [
+      whyIntroCard,
+      whyListCard,
+      videoPanel ?? phoneFilmPanel,
+    ].filter(
       (el): el is HTMLElement => Boolean(el)
     );
     const mobileDims = mobileCards.map(card =>
       card.querySelector<HTMLElement>(":scope > .m-stack-dim, :scope > .stack-card-dim")
     );
 
-    // Categories parallax targets
-    const hcSection = main.querySelector<HTMLElement>(".home-categories-section");
+    // The section that follows the deck and rises over it: Browse by category,
+    // unless another one was moved there (Admin → Home page). Only Browse by
+    // category has the parallax of its heading and tiles.
+    const hcSection =
+      (main.querySelector(".facts-deck")?.nextElementSibling as HTMLElement | null) ??
+      main.querySelector<HTMLElement>(".home-categories-section");
     const hcHead = hcSection?.querySelector<HTMLElement>(".hc-parallax-head") ?? null;
     const hcBody = hcSection?.querySelector<HTMLElement>(".hc-parallax-body") ?? null;
 
@@ -89,11 +116,22 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     let card2StickyTop = 110;
     let card2FlowTop = 0;
     let card2H = 480;
+    let videoRunwayPx = 0;
     let expandPinStartY = 0;
     let expandPreHold = 160;
     let expandAnimSpan = 400;
+    // Distance the Why OPRL content scrolls up to leave the screen.
+    let whyLiftSpan = 800;
+    // Welcome split: where (scrollY) it starts and how long it runs.
+    const hasWelcomeSplit = Boolean(welcomeSplitRef && whyPanel?.querySelector(".why-split-video"));
+    let splitStartY = 0;
+    let splitSpan = 1;
     let fadeWhyBehindVideo = false;
     let lastMorphP = -1;
+    let lastWhyParallax = -99;
+    // Top of the photo area inside Card 1, and the photo's last offset.
+    let whyLabOffset = 0;
+    let lastLabY = NaN;
     let lastHeroHold = -1;
     let lastStackP = -1;
     let lastCoverP = -1;
@@ -101,9 +139,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     let mStickyTops: number[] = [];
     let mFlowTops: number[] = [];
     let mLockY: number[] = [];
-    // Phone: where the Welcome particle card sits in the page (1st in mobileCards).
-    let mParticleFlowTop = 0;
-    let lastMobileP = -1;
+        let lastMobileP = -1;
     let lastMobileCoverP = -1;
 
     // Steps pin stage + unstack + sequential circle completion targets
@@ -112,19 +148,20 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     const stepsSection = stepsStage?.querySelector<HTMLElement>(".steps-section") ?? main.querySelector<HTMLElement>(".steps-section");
     const stepsGrid = stepsSection?.querySelector<HTMLElement>(".steps-grid") ?? null;
     const stepsLine = stepsSection?.querySelector<HTMLElement>(".steps-line") ?? null;
-    const stepNodes = Array.from(stepsSection?.querySelectorAll<HTMLElement>(".step") ?? []);
     const stepCircles = Array.from(stepsSection?.querySelectorAll<HTMLElement>(".step-circle") ?? []);
+    const stepsCore = stepsSection?.querySelector<HTMLElement>(".steps-core") ?? null;
     const stepCopyGroups = stepCircles.map(c =>
       Array.from(c.querySelectorAll<HTMLElement>("h3, p"))
     );
 
-    let entries: CachedEntry[] = [];
     let viewH = window.innerHeight || 900;
     let docMaxY = 1;
     let isPhone = window.matchMedia("(max-width: 640px)").matches;
     let isDesktopSteps = window.matchMedia("(min-width: 1081px)").matches;
 
     let heroH = 700;
+    // Phones: where the hero photo's lower edge stops (px from the screen top).
+    let heroPinBottom = 92;
 
     let hcTop = 0;
     let hcH = 600;
@@ -132,6 +169,8 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     let stepsStageTopY = 0;
     let stepsStickyTop = 108;
     let stepsRunwayPx = 880;
+    // Part of the runway in which the one circle splits into four.
+    let stepsSplitShare = 0.34;
     let stepsTop = 0;
     let stepsH = 400;
     let stepsGridTop = 0;
@@ -143,8 +182,41 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     let lastHeroP = -1;
     let lastHcP = -1;
     let lastSplitP = -1;
+    let lastSettled = false;
     let lastCopyOp = -1;
     let lastStepP = -1;
+
+    // Phones: the address bar hides and shows while scrolling, changing
+    // innerHeight (and firing resize). Everything pinned here (the card deck,
+    // "A clearer way to source") is placed from the screen height, so using
+    // the live value made those pinned parts jump: the shake. Use the
+    // smallest height seen at this width instead (the screen with the bar
+    // showing), which stays the same while the bar moves.
+    let stableW = 0;
+    let stableH = 0;
+    const stableViewH = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight || 900;
+      if (!isPhone || w !== stableW || stableH === 0 || Math.abs(h - stableH) > 220) {
+        stableW = w;
+        stableH = h;
+      } else {
+        stableH = Math.min(stableH, h);
+      }
+      return stableH;
+    };
+    // Resize events that are only the address bar moving (phones, same width,
+    // small height change) need no re-measure.
+    let lastResizeW = window.innerWidth;
+    let lastResizeH = window.innerHeight;
+    const isBarOnlyResize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const barOnly = isPhone && w === lastResizeW && Math.abs(h - lastResizeH) < 220;
+      lastResizeW = w;
+      lastResizeH = h;
+      return barOnly;
+    };
 
     const layoutCenterIn = (el: HTMLElement, ancestor: HTMLElement) => {
       let x = el.offsetWidth * 0.5;
@@ -160,8 +232,8 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
     const collect = () => {
       const y = window.scrollY;
-      viewH = window.innerHeight || 900;
       isPhone = window.matchMedia("(max-width: 640px)").matches;
+      viewH = stableViewH();
       isDesktopSteps = window.matchMedia("(min-width: 1081px)").matches;
 
       const heroEl = main.querySelector<HTMLElement>(".home-hero");
@@ -169,7 +241,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
       // Configure cards stack inside .why-cat-stack (mobile 4-card Skiper-16 split OR desktop 2-card zoom+video stack)
       // before computing Category & Steps coordinates below it.
-      if (isPhone && whyCatStack && mobileCards.length === 4) {
+      if (isPhone && whyCatStack && mobileCards.length >= 3) {
         // Clear desktop expand/stack properties if resized down from desktop
         whyCatStack.style.removeProperty("--stack-why-top");
         whyCatStack.style.removeProperty("--stack-video-top");
@@ -180,22 +252,36 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           whyPanel.style.opacity = "";
         }
         whyFadeTargets.forEach(el => {
+          el.style.transition = "";
           el.style.willChange = "";
           el.style.opacity = "";
           el.style.transform = "";
         });
         videoPanel?.style.removeProperty("--stack-video-min-h");
+        whyVideoRunway?.style.removeProperty("height");
+        hcSection?.style.removeProperty("margin-top");
 
         mCardH = Math.max(240, mobileCards[0].offsetHeight || 300);
         const stepPx = 16;
-        const baseTop = Math.round(clamp((viewH - mCardH - 3 * stepPx) * 0.34, 82, 126));
+        const stepCount = Math.max(1, mobileCards.length - 1);
+        // The four stats stay pinned under the header for the whole deck and
+        // the cards stop below them. Short screens get a tighter row.
+        const deckRoom = () => viewH - (factsTop() + (facts?.offsetHeight ?? 0) + 14 + mCardH + stepCount * stepPx);
+        facts?.classList.remove("is-tight");
+        if (deckRoom() < 12) facts?.classList.add("is-tight");
+        const baseTop = factsTop() + (facts?.offsetHeight ?? 0) + 14;
+        // The hero photo stops together with the stats, so the two stay exactly as
+        // they sit on the page: the photo ends 16px into the first row.
+        heroPinBottom = factsTop() + 16;
+        heroSection?.style.setProperty("--hero-pin-top", `${heroPinBottom - heroH}px`);
+        heroSection?.parentElement?.style.setProperty("--facts-h", `${facts?.offsetHeight ?? 0}px`);
         mStickyTops = mobileCards.map((_, i) => baseTop + i * stepPx);
         mStickyTops.forEach((topPx, i) => {
           whyCatStack.style.setProperty(`--m-stack-top-${i}`, `${topPx}px`);
         });
 
         const baseTopY =
-          stepsStage && stepsFrame
+          stepsStage && stepsFrame && stepsFrame.contains(whyCatStack)
             ? stepsStage.getBoundingClientRect().top +
               y +
               (whyCatStack.getBoundingClientRect().top - stepsFrame.getBoundingClientRect().top)
@@ -214,12 +300,10 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           cursorY += card.offsetHeight || mCardH;
         }
 
-        // Mobile cards stack visually in [Particle Stage, Intro, 3 Pillars, Film] order via CSS `order`
-        mParticleFlowTop = mFlowTops[0] ?? 0;
-
         if (hcSection) {
           const hcMarginTop = parseFloat(window.getComputedStyle(hcSection).marginTop) || 0;
-          hcTop = cursorY + hcMarginTop;
+          // The section is pulled up into the runway at the end of the deck.
+          hcTop = cursorY + (whyVideoRunway?.offsetHeight ?? 0) + hcMarginTop;
           hcH = hcSection.getBoundingClientRect().height;
         }
       } else if (whyCatStack && stackWhyCard && whyPanel) {
@@ -254,16 +338,57 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         whyCatStack.style.setProperty("--stack-why-top", `${card1StickyTop}px`);
         whyCatStack.style.setProperty("--stack-video-top", `${card2StickyTop}px`);
 
-        expandPreHold = isPhone
-          ? Math.round(clamp(viewH * 0.20, 120, 170))
-          : Math.round(clamp(viewH * 0.28, 220, 300));
-        expandAnimSpan = isPhone
-          ? Math.round(clamp(viewH * 0.54, 340, 460))
-          : Math.round(clamp(viewH * 0.90, 740, 940));
+        // Pinned: first the Why OPRL content scrolls up and away (whyLiftSpan),
+        // then "Welcome to OPRL" forms, starting as the last of it leaves.
+        whyLiftSpan = card1StickyTop + card1H;
+        expandPreHold = Math.round(whyLiftSpan * 0.56);
+        expandAnimSpan = Math.round(clamp(viewH * 0.74, 560, 780));
+        // "Welcome to OPRL" sits in the middle of the screen, inside its panel.
+        const welcomeRoom = Math.max(0, card1H / 2 - 170);
+        whyPanel.style.setProperty(
+          "--welcome-shift",
+          `${Math.round(clamp(viewH / 2 - (card1StickyTop + card1H / 2), -welcomeRoom, welcomeRoom))}px`
+        );
         const expandPostHold = isPhone ? 120 : 260;
         const gapBelowCard1 = Math.max(0, viewH - (card1StickyTop + card1H));
-        const videoRunway = expandPreHold + expandAnimSpan + Math.max(expandPostHold, gapBelowCard1 + 48);
-        whyCatStack.style.setProperty("--stack-video-runway", `${videoRunway}px`);
+        // Welcome split, after "Welcome to OPRL" has formed: the video opens
+        // in the gap (open), holds on its first frame (hold), grows to fill
+        // the screen as the words move out (zoom), then plays for a while
+        // (watch) before Browse by category rises over it.
+        let splitRunway = 0;
+        if (hasWelcomeSplit) {
+          // About 40% less scrolling than before (open+hold+zoom was 1.75
+          // screens, now 1.03).
+          // settle: "Welcome to OPRL" rests fully formed before the gap opens.
+          const settle = Math.round(viewH * 0.35);
+          const open = Math.round(viewH * 0.4);
+          const hold = Math.round(viewH * 0.18);
+          const zoom = Math.round(viewH * 0.45);
+          // watch: the film rests at its full size (shorter than settle) before
+          // Browse by category rises over it.
+          const watch = Math.round(viewH * 0.3);
+          splitSpan = open + hold + zoom;
+          splitRunway = settle + splitSpan + watch;
+          // Set below, once the pin start is known.
+          splitStartY = settle;
+        }
+        const videoRunway =
+          expandPreHold + expandAnimSpan + Math.max(expandPostHold, gapBelowCard1 + 48) + splitRunway;
+        videoRunwayPx = Math.max(0, videoRunway);
+        whyCatStack.style.setProperty("--stack-video-runway", `${videoRunwayPx}px`);
+        if (!stackVideoCard) {
+          // Run the video pin inside .why-cat-stack via .why-video-runway so
+          // the Video card unpins naturally right before Browse by category,
+          // instead of Browse by category sliding over the pinned video.
+          if (whyVideoRunway) whyVideoRunway.style.height = `${videoRunwayPx}px`;
+          if (hcSection) {
+            const splitOverhang = hasWelcomeSplit
+              ? Math.max(0, Math.round(viewH - 24 - (card1StickyTop + card1H)))
+              : 0;
+            hcSection.style.marginTop = splitOverhang > 0 ? `${splitOverhang}px` : "";
+          }
+          card2StickyTop = card1StickyTop;
+        }
 
         if (videoPanel) {
           const coverWhyH = Math.max(
@@ -276,7 +401,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         }
 
         const baseTop =
-          stepsStage && stepsFrame
+          stepsStage && stepsFrame && stepsFrame.contains(whyCatStack)
             ? stepsStage.getBoundingClientRect().top +
               y +
               (whyCatStack.getBoundingClientRect().top - stepsFrame.getBoundingClientRect().top)
@@ -284,24 +409,40 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         const stackPadTop = parseFloat(window.getComputedStyle(whyCatStack).paddingTop) || 0;
         const card1FlowTop = baseTop + stackPadTop;
         expandPinStartY = card1FlowTop - card1StickyTop;
+        if (hasWelcomeSplit) {
+          // splitStartY holds the settle distance here (set above).
+          splitStartY = expandPinStartY + expandPreHold + expandAnimSpan + splitStartY;
+        }
+        if (whyPanelHead) {
+          whyLabOffset =
+            layoutCenterIn(whyPanelHead, stackWhyCard).y -
+            whyPanelHead.offsetHeight / 2 +
+            whyPanelHead.clientTop;
+        }
         const card2MarginTop = stackVideoCard
           ? parseFloat(window.getComputedStyle(stackVideoCard).marginTop) || 0
           : 0;
         card2FlowTop = card1FlowTop + stackWhyCard.offsetHeight + card2MarginTop;
-        card2H = Math.max(200, videoPanel?.offsetHeight || stackVideoCard?.offsetHeight || 420);
+        card2H = stackVideoCard
+          ? Math.max(200, videoPanel?.offsetHeight || stackVideoCard.offsetHeight || 420)
+          : card1H;
         // On narrow screens where Video card is shorter than Why OPRL, fade Card 1 out cleanly as Card 2 docks over it
         // so Card 1 never overhangs awkwardly above/below the shorter video card.
         fadeWhyBehindVideo = card2H + 24 < card1H * 0.92 || card1StickyTop < hdrClear - 8;
 
         if (hcSection) {
-          const hcMarginTop = parseFloat(window.getComputedStyle(hcSection).marginTop) || 0;
-          hcTop = card2FlowTop + (stackVideoCard?.offsetHeight || card2H) + hcMarginTop;
-          hcH = hcSection.getBoundingClientRect().height;
+          const cr = hcSection.getBoundingClientRect();
+          hcTop =
+            stepsStage && stepsFrame && stepsFrame.contains(hcSection)
+              ? stepsStage.getBoundingClientRect().top + y + (cr.top - stepsFrame.getBoundingClientRect().top)
+              : cr.top + y;
+          if (!stackVideoCard) card2FlowTop = hcTop;
+          hcH = cr.height;
         }
       } else if (hcSection) {
         const cr = hcSection.getBoundingClientRect();
         hcTop =
-          stepsStage && stepsFrame
+          stepsStage && stepsFrame && stepsFrame.contains(hcSection)
             ? stepsStage.getBoundingClientRect().top + y + (cr.top - stepsFrame.getBoundingClientRect().top)
             : cr.top + y;
         hcH = cr.height;
@@ -321,17 +462,19 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           stepsTop = stepsStageTopY + stepsOffsetInFrame;
           stepsGridTop = stepsTop + (gr.top - sr.top);
 
-          // Pin the combined Browse-bottom + Steps frame once Steps sits in the lower
-          // half below the Browse by category bottom bar, leaving no empty void.
-          const desiredBottomPad = isPhone ? 12 : 20;
-          const bottomAnchoredTop = viewH - frameH - desiredBottomPad;
-          const minSafeFrameTop = (isPhone ? 68 : 84) - stepsOffsetInFrame;
-          stepsStickyTop = Math.round(Math.max(minSafeFrameTop, bottomAnchoredTop));
-          stepsFrame.style.setProperty("--steps-frame-top", `${stepsStickyTop}px`);
+          // .steps-pin-frame now combines "A clearer way to source" and
+          // "Featured products" in one frame. Pin flush to top (0) so the
+          // brand-blue feather meets the viewport edge and the Steps circles
+          // stay visible at the top with Featured products filling below.
+          stepsStickyTop = 0;
+          stepsFrame.style.setProperty("--steps-frame-top", "0px");
 
-          // Runway keeps that exact frame pinned while all 4 circles finish (by pinP = 0.78)
-          // before releasing smoothly into Featured products.
-          stepsRunwayPx = isPhone ? 760 : 980;
+          // Runway keeps the combined frame pinned while all 4 circles finish (by pinP = 0.78)
+          // before releasing smoothly into the Watch band.
+          // Phones and tablets have no line to draw after the split, so the
+          // hold is just the split plus a short rest.
+          stepsRunwayPx = isPhone ? 310 : isDesktopSteps ? 860 : 390;
+          stepsSplitShare = isDesktopSteps ? 0.34 : 0.75;
           const runwayStr = `${stepsRunwayPx}px`;
           if (stepsStage.style.getPropertyValue("--steps-pin-runway") !== runwayStr) {
             stepsStage.style.setProperty("--steps-pin-runway", runwayStr);
@@ -351,29 +494,12 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
       docMaxY = Math.max(1, document.documentElement.scrollHeight - viewH);
 
-      // (no Why OPRL image drift: that section stays still)
-      const specs: Array<[HTMLElement | null, SectionKind]> = [
-        [main.querySelector<HTMLElement>(".review-open .rating-big"), "rating"],
-        [main.querySelector<HTMLElement>(".cta-band .cta-content"), "cta"],
-      ];
-
-      const next: CachedEntry[] = [];
-      for (const [el, kind] of specs) {
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        next.push({
-          el,
-          top: rect.top + y,
-          height: rect.height,
-          kind,
-          lastA: 99,
-          lastB: 99,
-        });
-      }
-      entries = next;
       document.documentElement.classList.toggle("has-scroll-steps", Boolean(stepsSection));
 
       lastMorphP = -1;
+      lastWhyParallax = -99;
+      lastLabY = NaN;
+      lastHeroP = -1;
       lastStackP = -1;
       lastCoverP = -1;
       lastMobileP = -1;
@@ -385,34 +511,48 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       lastStepP = -1;
     };
 
-    // Smoothly fade all surrounding Why OPRL content together (eyebrow, heading, copy,
-    // About link, TrustSeal badge, and 3 bottom cards) as particles flow into "Welcome to OPRL".
-    const applyWhyContentFade = (p: number) => {
-      if (!whyPanel || Math.abs(p - lastMorphP) <= 0.002) return;
+    // Why OPRL content (card and the 3 boxes under it) carries on scrolling up
+    // while its blue panel stays pinned; "Welcome to OPRL" (WelcomeLogo.tsx)
+    // then forms on the empty panel. p: 0 = in place, 1 = above the screen.
+    const applyWhyLift = (p: number) => {
+      if (!whyPanel || p === lastMorphP) return;
       lastMorphP = p;
-
-      if (p <= 0.002) {
-        whyPanel.classList.remove("is-why-morphed");
-        whyFadeTargets.forEach(el => {
-          el.style.willChange = "";
-          el.style.opacity = "";
-          el.style.transform = "";
-        });
-        return;
-      }
-
-      whyPanel.classList.toggle("is-why-morphed", p > 0.35);
-
-      const fadeT = clamp(p / 0.56, 0, 1);
-      const fadeEase = 1 - (1 - fadeT) * (1 - fadeT);
-      const op = fadeT >= 0.998 ? 0 : r3(1 - fadeEase);
-      const dy = r1(-14 * fadeEase);
-
+      whyPanel.classList.toggle("is-why-morphed", p > 0.5);
+      const y = Math.round(-p * whyLiftSpan);
       whyFadeTargets.forEach(el => {
-        el.style.willChange = fadeT < 0.998 ? "opacity, transform" : "";
-        el.style.opacity = String(op);
-        el.style.transform =
-          op <= 0.001 ? "translate3d(0, -14px, 0)" : `translate3d(0, ${dy}px, 0)`;
+        // The card's entrance transition (.m-reveal) would make it lag behind
+        // the boxes under it, so it is off from the first move on.
+        if (p > 0) el.style.transition = "none";
+        el.style.willChange = p > 0 && p < 1 ? "transform" : "";
+        el.style.transform = p > 0 ? `translate3d(0, ${y}px, 0)` : "";
+        el.style.opacity = p >= 1 ? "0" : "";
+      });
+    };
+
+    // The lab photo inside the WHY OPRL card is fixed to the screen: the card
+    // moves as usual and shows the part of the photo it is passing over (the
+    // photo is one screen high, HomePage.css). cardTop: the card's place on
+    // screen. (background-attachment: fixed does not work here, as the card is
+    // moved with a transform.)
+    const applyWhyLabFixed = (cardTop: number) => {
+      if (!whyLabImg) return;
+      const labY = r1(clamp(-cardTop, -viewH, viewH));
+      if (labY === lastLabY) return;
+      lastLabY = labY;
+      whyLabImg.style.willChange = Math.abs(labY) < viewH ? "transform" : "";
+      whyLabImg.style.transform = `translate3d(0, ${labY}px, 0)`;
+    };
+
+    // Each text line of the WHY OPRL box glides at a stepped speed as the
+    // panel enters and exits.
+    const applyWhyLabParallax = (shift: number) => {
+      if (Math.abs(shift - lastWhyParallax) <= 0.003) return;
+      lastWhyParallax = shift;
+      const speeds = [8, 15, 22, 28];
+      whyTextLayers.forEach((el, idx) => {
+        // Whole pixels and no layer of its own, so the text stays sharp.
+        const dy = Math.round(shift * (speeds[idx] ?? 20));
+        el.style.transform = dy ? `translateY(${dy}px)` : "";
       });
     };
 
@@ -421,10 +561,19 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     // While held, the hero also stops its own motion (slide changes, photo zoom):
     // HeroCarousel and HeroCarousel.css react to the is-scroll-held class.
     let lastHeroOp = -1;
-    const applyHeroHold = (px: number, maxPx: number, nearHold: boolean, morphP: number) => {
+    // splitZoomP (0..1): the Welcome split video growing to fill the screen.
+    // The hero and facts row sit above Card 1, so they fade out with it.
+    const applyHeroHold = (
+      px: number,
+      maxPx: number,
+      nearHold: boolean,
+      morphP: number,
+      splitZoomP = 0
+    ) => {
       heroSection?.classList.toggle("is-scroll-held", px > 0.5 && px < maxPx - 0.5);
       const willTransform = nearHold || (px > 0 && px < maxPx);
-      const targetOp = px <= 0.5 ? 1 : r3(1 - clamp(morphP, 0, 1) * 0.38);
+      const targetOp =
+        px <= 0.5 ? 1 : r3((1 - clamp(morphP, 0, 1) * 0.38) * (1 - clamp(splitZoomP, 0, 1)));
       if (Math.abs(targetOp - lastHeroOp) > 0.005) {
         lastHeroOp = targetOp;
         heroHoldTargets.forEach(el => {
@@ -447,18 +596,33 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
 
     // Cards stack: as Card 2 (Video) glides over Card 1 (Why OPRL), Card 1 scales back
     // and dims slightly; as Browse by category glides over Card 2, both cards recede smoothly.
-    const applyCardStack = (stackP: number, coverP: number) => {
-      if (Math.abs(stackP - lastStackP) <= 0.002 && Math.abs(coverP - lastCoverP) <= 0.002) {
+    // filmFull: the Welcome split's film fills the screen. Then Card 1 must
+    // not shrink or fade as Browse by category rises (that pulled the film
+    // off the screen edges and washed it out); the sheet simply covers it.
+    let lastFilmFull = false;
+    const applyCardStack = (stackP: number, coverP: number, filmFull = false) => {
+      if (
+        filmFull === lastFilmFull &&
+        Math.abs(stackP - lastStackP) <= 0.002 &&
+        Math.abs(coverP - lastCoverP) <= 0.002
+      ) {
         return;
       }
       lastStackP = stackP;
       lastCoverP = coverP;
+      lastFilmFull = filmFull;
 
       const e1 = stackP * stackP * (3 - 2 * stackP);
       const e2 = coverP * coverP * (3 - 2 * coverP);
 
       if (whyPanel) {
-        if (e1 <= 0.001 && e2 <= 0.001) {
+        if (!stackVideoCard && !hasWelcomeSplit) {
+          // Browse by category follows directly with a solid background: keep
+          // the Welcome to OPRL panel crisp instead of dimming before it arrives.
+          whyPanel.style.willChange = "";
+          whyPanel.style.transform = "";
+          whyPanel.style.opacity = "";
+        } else if (filmFull || (e1 <= 0.001 && e2 <= 0.001)) {
           whyPanel.style.willChange = "";
           whyPanel.style.transform = "";
           whyPanel.style.opacity = "";
@@ -497,7 +661,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       }
     };
 
-    // Mobile Skiper-16 deck: 4 uniform sticky cards (Intro, Particle Stage, 3 Pillars, Film)
+    // Mobile Skiper-16 deck: 3 uniform sticky cards (Intro, 3 Pillars, Film)
     // scale progressively as later cards dock above them.
     const applyMobileDeck = (p: number, coverP: number) => {
       const pChanged = Math.abs(p - lastMobileP) > 0.002;
@@ -532,33 +696,18 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       }
     };
 
+    // Browse by category: the tiles move with the sheet; only the heading
+    // text has parallax. Eyebrow, title and "All categories" link settle at
+    // different speeds as p goes 0 -> 1 (speeds in motion.css, "Text parallax").
     const applyCategories = (p: number) => {
       if (!hcHead || !hcBody || Math.abs(p - lastHcP) <= 0.003) return;
       lastHcP = p;
-      const active = p > 0 && p < 1;
-      const e = 1 - Math.pow(1 - p, 2.2);
-
-      // Disable parallax on mobile
-      if (isPhone) {
-        hcHead.style.willChange = "";
-        hcBody.style.willChange = "";
-        hcHead.style.transform = "";
-        hcBody.style.transform = "";
-        return;
-      }
-
-      hcHead.style.willChange = active ? "transform" : "";
-      hcBody.style.willChange = active ? "transform" : "";
-
-      if (p >= 0.999) {
-        hcHead.style.transform = "";
-        hcBody.style.transform = "";
-      } else {
-        const headDy = r1((1 - e) * 18);
-        const bodyDy = r1((1 - e) * 54);
-        hcHead.style.transform = `translate3d(0, ${headDy}px, 0)`;
-        hcBody.style.transform = `translate3d(0, ${bodyDy}px, 0)`;
-      }
+      if (p < 1) hcHead.style.setProperty("--cat-tp", String(p));
+      else hcHead.style.removeProperty("--cat-tp");
+      hcHead.style.willChange = "";
+      hcBody.style.willChange = "";
+      hcHead.style.transform = "";
+      hcBody.style.transform = "";
     };
 
     const applySteps = (splitP: number, lineP: number) => {
@@ -567,10 +716,18 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         // Hold circles unified in [0..0.12], then ease cleanly out along grid diagonals
         const u = clamp((splitP - 0.12) / 0.88, 0, 1);
         const t = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-        const active = u > 0 && splitP < 1;
-        const settled = splitP >= 0.99;
-
-        document.documentElement.classList.toggle("has-steps-settled", settled);
+        // Phones keep the circles on their own layers for the whole pin:
+        // switching will-change on and off re-rasterises them, which shows
+        // as a jump in sharpness while they move.
+        const active = isPhone || (u > 0 && splitP < 1);
+        // With a little give, so a finger resting near the end does not
+        // flip the settled look (shadows, captions) on and off.
+        const settled = lastSettled ? splitP >= 0.95 : splitP >= 0.99;
+        if (settled !== lastSettled) {
+          lastSettled = settled;
+          // On the section, not <html>: there it restyled the whole page.
+          stepsSection.classList.toggle("has-steps-settled", settled);
+        }
 
         const copyOp = r3(clamp((u - 0.18) / 0.42, 0, 1));
         if (Math.abs(copyOp - lastCopyOp) > 0.015 || copyOp === 0 || copyOp === 1) {
@@ -581,10 +738,13 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           }
         }
 
+        // Logo and line on the merged circle: gone before the step text shows.
+        if (stepsCore) stepsCore.style.opacity = String(r3(clamp(1 - u / 0.18, 0, 1)));
+
         for (let k = 0; k < stepCircles.length; k++) {
           const circle = stepCircles[k];
           if (splitP >= 0.999) {
-            circle.style.willChange = "";
+            circle.style.willChange = isPhone ? "transform" : "";
             circle.style.transform = "";
           } else {
             const off = stepOffsets[k] || { dx: 0, dy: 0 };
@@ -602,85 +762,153 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         if (isDesktopSteps && stepsLine) {
           stepsLine.style.transform = `scaleX(${lineP})`;
         }
-        const thresholds = [0.04, 0.33, 0.62, 0.90];
-        stepNodes.forEach((node, idx) => {
-          node.classList.toggle("is-step-reached", lineP >= thresholds[idx]);
-        });
       }
     };
 
+    // Scroll position the last frame was worked out for (see onNativeScroll).
+    let lastFrameY = NaN;
     const updateFrame = (scrollOverride?: number) => {
       raf = 0;
       const y = typeof scrollOverride === "number" ? scrollOverride : window.scrollY;
-      const viewCenter = y + viewH * 0.5;
+      lastFrameY = y;
       const viewBottom = y + viewH;
+      checkFinished();
 
       // Global page scroll progress hairline
-      const pageProg = r3(clamp(y / docMaxY, 0, 1));
+      // (counted over the full page, including released stretches)
+      const pageProg = r3(clamp((y + releasedAbove(y)) / (docMaxY + releasedTotal()), 0, 1));
       if (progressBar && Math.abs(pageProg - lastPageProg) > 0.002) {
         lastPageProg = pageProg;
         progressBar.style.transform = `scaleX(${pageProg})`;
       }
 
-      // Hero: no scroll motion. It stays exactly as laid out and scrolls away
-      // with the page as one piece (no text lift/fade, no image drift).
+      // Hero text parallax: banner photography lags downward while hero text lifts across depth layers
+      const heroHoldLimit = !isPhone && expandPinStartY > 120 ? expandPinStartY : heroH;
+      const heroParallaxSpan = Math.max(240, heroHoldLimit);
+      const heroP = r3(clamp(Math.min(y, heroParallaxSpan) / heroParallaxSpan, 0, 1));
+      if (Math.abs(heroP - lastHeroP) > 0.002) {
+        lastHeroP = heroP;
+        const heroActive = heroP > 0 && heroP < 1;
+        if (hcSlides) {
+          hcSlides.style.willChange = heroActive ? "transform" : "";
+          hcSlides.style.transform =
+            heroP > 0 ? `translate3d(0, ${r1(heroP * (isPhone ? 14 : 34))}px, 0)` : "";
+        }
+        if (heroCenter) {
+          if (heroP > 0) {
+            const lift = r1(heroP * (isPhone ? -18 : -30));
+            const op = heroP > 0.14 ? r3(1 - ((heroP - 0.14) / 0.86) * (isPhone ? 0.34 : 0.48)) : 1;
+            heroCenter.style.willChange = heroActive ? "transform, opacity" : "";
+            heroCenter.style.transform = `translate3d(0, ${lift}px, 0)`;
+            heroCenter.style.opacity = op < 0.999 ? String(op) : "";
+          } else {
+            heroCenter.style.willChange = "";
+            heroCenter.style.transform = "";
+            heroCenter.style.opacity = "";
+          }
+        }
+        // Text parallax: each line of hero copy lifts at its own speed
+        // (eyebrow fastest, search box slowest). The speeds live in CSS
+        // (motion.css, "Text parallax"); this only sets the progress, so a
+        // headline remounted by the slide change picks it up straight away.
+        if (heroCenter) {
+          if (heroP > 0) heroCenter.style.setProperty("--hero-tp", String(heroP));
+          else heroCenter.style.removeProperty("--hero-tp");
+        }
+      }
 
       // Mobile: 4-card Skiper-16 split Why OPRL + Video sticky deck
       // Desktop/Tablet: 2-card Why OPRL (photo zoom) + Video stack
       let coverP = -1;
-      if (isPhone && whyCatStack && hcSection && mobileCards.length === 4) {
-        const span = Math.max(120, mLockY[3] - mLockY[0]);
+      if (isPhone && whyCatStack && hcSection && mobileCards.length >= 3) {
+        const span = Math.max(120, mLockY[mLockY.length - 1] - mLockY[0]);
         const p = r3(clamp((y - mLockY[0]) / span, 0, 1));
-        // Mobile view: particles fall down lanes inside the 1st Welcome card as it
-        // rises into view and docks at --m-stack-top-0 before WHY OPRL stacks above it.
-        const particleLockY = mParticleFlowTop - mStickyTops[0];
-        const fallStart = Math.max(0, mParticleFlowTop - viewH * 0.88);
-        const fallEnd = Math.max(fallStart + 180, particleLockY - 12);
-        if (whyMorphRef) {
-          whyMorphRef.current = r3(clamp((y - fallStart) / Math.max(160, fallEnd - fallStart), 0, 1));
-        }
-
-        const deckBottom = mStickyTops[3] + mCardH;
+        const deckBottom = mStickyTops[mStickyTops.length - 1] + mCardH;
         const hcViewTop = hcTop - y;
         if (hcViewTop >= deckBottom) {
           coverP = 0;
         } else if (hcViewTop + hcH <= -viewH * 0.2) {
           coverP = 1;
         } else {
-          const coverSpan = Math.max(200, Math.min(hcH, deckBottom - mStickyTops[3]));
+          const coverSpan = Math.max(200, Math.min(hcH, deckBottom - mStickyTops[mStickyTops.length - 1]));
           coverP = r3(clamp((deckBottom - hcViewTop) / coverSpan, 0, 1));
         }
-        applyMobileDeck(p, Math.max(0, coverP));
+        applyMobileDeck(p, coverP);
         applyHeroHold(0, 0, false, 0);
-        applyWhyContentFade(0);
+        // Behind the stats the photo rests: no slide changes, no buttons.
+        heroSection?.classList.toggle("is-scroll-held", y > heroH - heroPinBottom - 40);
+        applyWhyLift(0);
+        applyWhyLabParallax(0);
+        if (welcomeSplitRef) welcomeSplitRef.current = 0;
       } else if (whyCatStack && hcSection) {
-        // Stage 1: scrolling down from Home Hero cascades particles into the right-side OP logo
+        // Stage 1: scrolling down from the hero to the pinned Why OPRL card
         const fallSpan = Math.round(clamp(viewH * 0.62, 360, 560));
         const fallStart = Math.max(0, expandPinStartY - fallSpan);
         const fallEnd = expandPinStartY + Math.round(expandPreHold * 0.18);
         const fallP = clamp((y - fallStart) / Math.max(120, fallEnd - fallStart), 0, 1);
 
-        // Stage 2: continued scroll fades WHY OPRL content and centers OP logo + "Welcome to OPRL"
-        const morphStart = expandPinStartY + expandPreHold * 0.55;
-        const morphSpan = Math.max(1, expandAnimSpan + expandPreHold * 0.45);
+        // Stage 2: the Why OPRL content scrolls up and away with the hero...
+        const liftP = clamp((y - expandPinStartY) / Math.max(1, whyLiftSpan), 0, 1);
+        applyWhyLift(liftP);
+        applyWhyLabFixed(
+          card1StickyTop + whyLabOffset + Math.max(0, expandPinStartY - y) - Math.round(liftP * whyLiftSpan)
+        );
+        // ...then "Welcome to OPRL" forms.
+        const morphStart = expandPinStartY + expandPreHold;
+        const morphSpan = Math.max(1, expandAnimSpan);
         const morphP = r3(clamp((y - morphStart) / morphSpan, 0, 1));
         if (whyMorphRef) {
           whyMorphRef.current = r3(fallP + morphP);
         }
-        applyWhyContentFade(morphP);
+        // The wide ribbons run in while the content is still leaving, so the
+        // panel under it is never empty.
+        if (welcomeSilkRef) {
+          const silkStart = expandPinStartY - viewH * 0.12;
+          const silkEnd = morphStart + morphSpan * 0.3;
+          welcomeSilkRef.current = r3(clamp((y - silkStart) / Math.max(1, silkEnd - silkStart), 0, 1));
+        }
+        const approachT = clamp(
+          y / Math.max(240, expandPinStartY > 120 ? expandPinStartY : 520),
+          0,
+          1
+        );
+        applyWhyLabParallax(r3((1 - approachT) - liftP * 0.72));
+        const splitP = hasWelcomeSplit
+          ? r3(clamp((y - splitStartY) / Math.max(1, splitSpan), 0, 1))
+          : 0;
+        if (welcomeSplitRef) welcomeSplitRef.current = splitP;
+        // 0.563 = where the split film starts to grow; the hero
+        // is gone a little before the video reaches its full size.
+        // The hero follows the live position until the film has filled the screen,
+        // so it is never left faded at the top of the page.
+        const splitZoomP = r3(clamp((splitP - 0.563) / 0.37, 0, 1));
 
-        // Keep hero banner subtly visible in background as it is in WHY OPRL until the final video appears
+        // Without the split film the hero is not held: it scrolls away together
+        // with the Why OPRL content. With it, it stays behind the pinned panel.
         const videoAppearY = card2FlowTop - Math.round(viewH * 0.38);
-        const heroHoldMax = Math.max(expandPreHold + expandAnimSpan + 260, Math.round(videoAppearY - expandPinStartY));
+        const heroHoldMax =
+          !stackVideoCard && !hasWelcomeSplit
+            ? videoRunwayPx
+            : Math.max(expandPreHold + expandAnimSpan + 260, Math.round(videoAppearY - expandPinStartY));
         const nearHold = y >= expandPinStartY - 120 && y <= expandPinStartY + heroHoldMax + 120;
-        applyHeroHold(clamp(y - expandPinStartY, 0, heroHoldMax), heroHoldMax, nearHold, morphP);
+        if (!hasWelcomeSplit) applyHeroHold(0, heroHoldMax, false, 0);
+        else {
+          applyHeroHold(
+            clamp(y - expandPinStartY, 0, heroHoldMax),
+            heroHoldMax,
+            nearHold,
+            morphP,
+            splitZoomP
+          );
+        }
 
         const card2ViewTop = card2FlowTop - y;
         const stackStartTop = Math.min(viewH, Math.max(card2StickyTop + 160, card1StickyTop + card1H));
         const stackP = r3(
           clamp((stackStartTop - card2ViewTop) / Math.max(160, stackStartTop - card2StickyTop), 0, 1)
         );
-        // Scatter particles softly into background dust as the Video card rises and centers
+        // "Welcome to OPRL" leaves as the next card rises
+        // and comes back as that card moves down again.
         const scatterP = r3(clamp(stackP / 0.85, 0, 1));
         if (whyMorphRef) {
           whyMorphRef.current = r3(fallP + morphP + scatterP);
@@ -696,7 +924,7 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           const coverSpan = Math.max(220, Math.min(hcH, card2Bottom - card2StickyTop));
           coverP = r3(clamp((card2Bottom - hcViewTop) / coverSpan, 0, 1));
         }
-        applyCardStack(stackP, Math.max(0, coverP));
+        applyCardStack(stackP, 0, hasWelcomeSplit && splitP > 0.5);
       }
 
       // Browse by category inner parallax: heading and tiles settle at different
@@ -724,11 +952,11 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
             applySteps(1, 1);
           } else {
             const pinP = r3(clamp((y - pinStartY) / Math.max(1, stepsRunwayPx), 0, 1));
-            const splitP = r3(clamp(pinP / 0.34, 0, 1));
+            const splitP = r3(clamp(pinP / stepsSplitShare, 0, 1));
             const seqP =
-              pinP < 0.34
+              pinP < stepsSplitShare
                 ? 0
-                : r3(clamp((pinP - 0.34) / 0.44, 0, 1));
+                : r3(clamp((pinP - stepsSplitShare) / 0.44, 0, 1));
             applySteps(splitP, seqP);
           }
         } else {
@@ -749,53 +977,6 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
           }
         }
       }
-
-      // Subtle section depth / finale settles
-      for (const item of entries) {
-        if (item.top + item.height < y - viewH * 0.35) {
-          if (item.kind === "cta" && item.lastB !== 1) {
-            item.lastB = 1;
-            item.el.style.transform = "";
-          }
-          continue;
-        }
-        if (item.top > viewBottom + viewH * 0.35) {
-          if (item.kind === "cta" && item.lastB !== 0) {
-            item.lastB = 0;
-            item.el.style.transform = `scale(${isPhone ? 0.985 : 0.965})`;
-          }
-          continue;
-        }
-
-        const elCenter = item.top + item.height * 0.5;
-        const span = Math.max(1, (viewH + item.height) * 0.5);
-        const centered = r3(clamp((viewCenter - elCenter) / span, -1, 1));
-        const settled = r3(clamp(1 + centered * 1.18, 0, 1));
-
-        if (item.kind === "cta") {
-          if (Math.abs(settled - item.lastB) > 0.003) {
-            item.lastB = settled;
-            const sc = r3((isPhone ? 0.985 : 0.965) + settled * (isPhone ? 0.015 : 0.035));
-            item.el.style.willChange = settled > 0 && settled < 1 ? "transform" : "";
-            item.el.style.transform = sc >= 0.999 ? "" : `scale(${sc})`;
-          }
-        } else if (isPhone) {
-          if (item.lastA !== 0) {
-            item.lastA = 0;
-            item.el.style.transform = "";
-          }
-        } else if (item.kind === "whySlot") {
-          if (Math.abs(centered - item.lastA) > 0.004) {
-            item.lastA = centered;
-            item.el.style.transform = `translate3d(0, ${r1(centered * -18)}px, 0)`;
-          }
-        } else if (item.kind === "rating") {
-          if (Math.abs(centered - item.lastA) > 0.004) {
-            item.lastA = centered;
-            item.el.style.transform = `translate3d(0, ${r1(centered * -12)}px, 0)`;
-          }
-        }
-      }
     };
 
     let raf = 0;
@@ -805,6 +986,10 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     let lenis: Lenis | null = null;
     const onNativeScroll = () => {
       if (inLenisTick) return;
+      // Lenis moves the page inside its own frame and runs updateFrame there;
+      // the browser's scroll event for that same position arrives afterwards
+      // and would redo the whole frame for nothing.
+      if (window.scrollY === lastFrameY) return;
       // Run immediately on native scroll so counter-transforms never lag a full frame behind.
       if (raf) {
         cancelAnimationFrame(raf);
@@ -817,22 +1002,108 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       updateFrame();
       lenis?.resize();
     };
+    // <main> resizes as each image loads and as collect() sets the runway
+    // heights; re-measuring (dozens of forced layouts) for every callback,
+    // or when nothing changed, was wasted work. At most once per frame, and
+    // only when main's size really changed.
+    let mainW = -1;
+    let mainH = -1;
+    let roFrame = 0;
+    const onMainResize = (entries: ResizeObserverEntry[]) => {
+      const box = entries[entries.length - 1]?.contentRect;
+      if (box && Math.abs(box.width - mainW) < 1 && Math.abs(box.height - mainH) < 1) return;
+      if (box) {
+        mainW = box.width;
+        mainH = box.height;
+      }
+      if (!roFrame) {
+        roFrame = requestAnimationFrame(() => {
+          roFrame = 0;
+          remeasure();
+        });
+      }
+    };
+    let inStRefresh = false;
+    const onStRefresh = () => {
+      if (inStRefresh) return;
+      inStRefresh = true;
+      remeasure();
+      inStRefresh = false;
+    };
+    const onWindowResize = () => {
+      if (isBarOnlyResize()) return;
+      remeasure();
+    };
 
     collect();
     updateFrame();
 
     lenis = new Lenis({
-      lerp: 0.085,
-      wheelMultiplier: 0.68,
+      // Lower = a longer, softer glide after each turn of the wheel. Much
+      // lower than this, the page trails behind the hand on a fast scroll.
+      lerp: 0.11,
+      wheelMultiplier: 0.95,
       smoothWheel: true,
       syncTouch: false,
     });
+    const stopLenis = () => lenis?.scrollTo(window.scrollY, { immediate: true, force: true });
+
+    // The held review section: once the page is finished, take the hold out
+    // when the visitor pauses or is about to scroll up. Invisible: the scroll
+    // position moves with it.
+    const release = () => {
+      if (!checkFinished()) return;
+      const y = window.scrollY;
+      const px = releasePassed(y);
+      if (!px) return;
+      const root = document.documentElement;
+      root.style.overflowAnchor = "none";
+      collect();
+      window.scrollTo({ top: y - px, behavior: "instant" });
+      ScrollTrigger.refresh();
+      window.scrollTo({ top: y - px, behavior: "instant" });
+      lenis?.resize();
+      stopLenis();
+      remeasure();
+      ScrollTrigger.update();
+      requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"));
+    };
+    let touching = false;
+    let idleTimer = 0;
+    const releaseWhenIdle = () => {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        if (!touching) release();
+      }, 160);
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY < 0 && !e.ctrlKey) release();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (["ArrowUp", "PageUp", "Home"].includes(e.key) || (e.key === " " && e.shiftKey)) release();
+    };
+    const onTouchStart = () => {
+      touching = true;
+      release();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      touching = e.touches.length > 0;
+      if (!touching) releaseWhenIdle();
+    };
+    window.addEventListener("scroll", releaseWhenIdle, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true, capture: true });
+    window.addEventListener("keydown", onKey, { capture: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     lenis.on("scroll", () => {
       inLenisTick = true;
       if (raf) {
         cancelAnimationFrame(raf);
         raf = 0;
       }
+      // Keep GSAP ScrollTrigger pins and scrubbed timelines locked with Lenis.
+      ScrollTrigger.update();
       // Read actual window.scrollY (browser-quantized scroll offset) so
       // applyHeroHold's translate3d cancels the scroll pixel-for-pixel with zero subpixel drift.
       updateFrame(window.scrollY);
@@ -844,28 +1115,40 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
     };
     lenisRaf = requestAnimationFrame(tickLenis);
 
-    const ro = "ResizeObserver" in window ? new ResizeObserver(remeasure) : null;
+    ScrollTrigger.addEventListener("refresh", onStRefresh);
+    const ro = "ResizeObserver" in window ? new ResizeObserver(onMainResize) : null;
     ro?.observe(main);
-    const settleTimer = window.setTimeout(remeasure, 500);
-    document.fonts?.ready?.then(remeasure).catch(() => { });
+    // Each refresh calls onStRefresh, which measures here too.
+    const settleTimer = window.setTimeout(refreshScroll, 500);
+    document.fonts?.ready?.then(refreshScroll).catch(() => {});
 
     // Attach after Shell's useHeaderTint so header bounding reads happen before our writes
     const attachTimer = window.setTimeout(() => {
       listenersAttached = true;
       window.addEventListener("scroll", onNativeScroll, { passive: true });
-      window.addEventListener("resize", remeasure, { passive: true });
+      window.addEventListener("resize", onWindowResize, { passive: true });
     }, 0);
 
     return () => {
+      window.clearTimeout(idleTimer);
+      window.removeEventListener("scroll", releaseWhenIdle);
+      window.removeEventListener("wheel", onWheel, { capture: true });
+      window.removeEventListener("keydown", onKey, { capture: true });
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
+      resetFinished();
       if (raf) cancelAnimationFrame(raf);
+      if (roFrame) cancelAnimationFrame(roFrame);
       if (lenisRaf) cancelAnimationFrame(lenisRaf);
       lenis.destroy();
       window.clearTimeout(settleTimer);
       window.clearTimeout(attachTimer);
+      ScrollTrigger.removeEventListener("refresh", onStRefresh);
       ro?.disconnect();
       if (listenersAttached) {
         window.removeEventListener("scroll", onNativeScroll);
-        window.removeEventListener("resize", remeasure);
+        window.removeEventListener("resize", onWindowResize);
       }
       if (progressBar) progressBar.style.transform = "";
       heroHoldTargets.forEach(el => {
@@ -883,13 +1166,19 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         heroCenter.style.transform = "";
         heroCenter.style.opacity = "";
       }
+      heroCenter?.style.removeProperty("--hero-tp");
+      hcHead?.style.removeProperty("--cat-tp");
       if (whyCatStack) {
         whyCatStack.style.removeProperty("--stack-why-top");
         whyCatStack.style.removeProperty("--stack-video-top");
         whyCatStack.style.removeProperty("--stack-video-runway");
         for (let i = 0; i < 4; i++) whyCatStack.style.removeProperty(`--m-stack-top-${i}`);
       }
+      whyVideoRunway?.style.removeProperty("height");
+      hcSection?.style.removeProperty("margin-top");
       mobileCards.forEach(c => {
+        c.style.removeProperty("position");
+        c.style.removeProperty("top");
         c.style.willChange = "";
         c.style.transform = "";
       });
@@ -900,6 +1189,8 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         }
       });
       if (whyMorphRef) whyMorphRef.current = 0;
+      if (welcomeSilkRef) welcomeSilkRef.current = 0;
+      if (welcomeSplitRef) welcomeSplitRef.current = 0;
       if (whyPanel) {
         whyPanel.classList.remove("is-why-morphed");
         whyPanel.style.willChange = "";
@@ -907,8 +1198,17 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
         whyPanel.style.opacity = "";
       }
       whyFadeTargets.forEach(el => {
+        el.style.transition = "";
         el.style.willChange = "";
         el.style.opacity = "";
+        el.style.transform = "";
+      });
+      if (whyLabImg) {
+        whyLabImg.style.willChange = "";
+        whyLabImg.style.transform = "";
+      }
+      whyTextLayers.forEach(el => {
+        el.style.willChange = "";
         el.style.transform = "";
       });
       if (whyDim) {
@@ -935,19 +1235,15 @@ export function useHomeScrollEffects(whyMorphRef?: MutableRefObject<number>) {
       if (stepsStage) stepsStage.style.removeProperty("--steps-pin-runway");
       if (stepsFrame) stepsFrame.style.removeProperty("--steps-frame-top");
       if (stepsLine) stepsLine.style.transform = "";
-      document.documentElement.classList.remove("has-scroll-steps", "has-steps-settled");
-      stepNodes.forEach(node => node.classList.remove("is-step-reached"));
+      document.documentElement.classList.remove("has-scroll-steps");
+      stepsSection?.classList.remove("has-steps-settled");
+      if (stepsCore) stepsCore.style.opacity = "";
       stepCircles.forEach(circle => {
         circle.style.willChange = "";
         circle.style.transform = "";
       });
       for (const els of stepCopyGroups) {
         for (const el of els) el.style.opacity = "";
-      }
-      for (const item of entries) {
-        item.el.style.willChange = "";
-        item.el.style.transform = "";
-        item.el.style.opacity = "";
       }
     };
   }, []);

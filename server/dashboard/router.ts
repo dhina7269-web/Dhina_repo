@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
-import { categories, emailLog, enquiries, galleryPhotos, products, publishes, quotes, users } from "../../drizzle/schema";
+import { activityLog, categories, emailLog, enquiries, galleryPhotos, products, publishes, quotes, users } from "../../drizzle/schema";
 import {
   exportGalleryPhotos,
   exportHeroSlides,
@@ -7,10 +7,12 @@ import {
   exportHomeImages,
   exportJobs,
   exportReviews,
+  exportHomeContent,
   getSettings,
   publicSettings,
 } from "../content/store";
 import { requireDb } from "../db";
+import { countNew } from "../enquiries/store";
 import { protectedProcedure, router } from "../_core/trpc";
 import { countCatalogueDiff, loadCatalogueEntries, type CatalogueEntry } from "../products/catalogue";
 import { missingImagesSql, missingPriceSql, weakSeoSql } from "../products/store";
@@ -26,15 +28,19 @@ async function enquiryCounts() {
     db.select({ n: sql<number>`count(*)` }).from(enquiries).where(w).then(r => Number(r[0].n));
   // Midnight today in the site's time zone, as a timestamptz.
   const startOfToday = sql`(date_trunc('day', now() at time zone ${SITE_TZ}) at time zone ${SITE_TZ})`;
-  const notSpam = sql`${enquiries.status} <> 'spam'`;
-  const [todayN, weekN, unanswered, unread, overdue] = await Promise.all([
+  // Job applications have their own page and number.
+  const sales = sql`${enquiries.kind} <> 'job'`;
+  const notSpam = and(sales, sql`${enquiries.status} <> 'spam'`);
+  const [todayN, weekN, unanswered, unread, overdue, fresh] = await Promise.all([
     count(and(notSpam, sql`${enquiries.createdAt} >= ${startOfToday}`)),
     count(and(notSpam, sql`${enquiries.createdAt} >= ${startOfToday} - interval '6 days'`)),
-    count(and(eq(enquiries.status, "new"), lt(enquiries.createdAt, dayAgo))),
+    count(and(sales, eq(enquiries.status, "new"), lt(enquiries.createdAt, dayAgo))),
     count(and(notSpam, isNull(enquiries.seenAt))),
-    count(and(isNotNull(enquiries.followUpDate), lt(enquiries.followUpDate, new Date()), inArray(enquiries.status, ["new", "contacted"]))),
+    count(and(sales, isNotNull(enquiries.followUpDate), lt(enquiries.followUpDate, new Date()), inArray(enquiries.status, ["new", "contacted"]))),
+    // The same numbers as the badges in the menu.
+    countNew(),
   ]);
-  return { today: todayN, week: weekN, unansweredOver24h: unanswered, unread, followUpsDue: overdue };
+  return { new: fresh.enquiries, newJobs: fresh.jobs, today: todayN, week: weekN, unansweredOver24h: unanswered, unread, followUpsDue: overdue };
 }
 
 /** Enquiries per day for the last 14 days, zero-filled, in the site's time zone. */
@@ -53,6 +59,7 @@ async function enquiryTrend() {
       select (${enquiries.createdAt} at time zone ${SITE_TZ})::date as day, count(*)::int as n
       from ${enquiries}
       where ${enquiries.status} <> 'spam'
+        and ${enquiries.kind} <> 'job'
         and ${enquiries.createdAt} >= now() - interval '14 days'
       group by 1
     ) c on c.day = d.day
@@ -85,6 +92,7 @@ const CONTENT_SECTIONS = {
   heroSlides: { label: "Home page slides", load: exportHeroSlides },
   homeFeatured: { label: "Home page featured products", load: exportHomeFeatured },
   homeImages: { label: "Home page pictures", load: exportHomeImages },
+  homeContent: { label: "Home page (desktop and mobile versions)", load: exportHomeContent },
   jobs: { label: "Jobs", load: exportJobs },
   reviews: { label: "Reviews", load: exportReviews },
 } as const;
@@ -123,8 +131,8 @@ async function pendingChanges() {
   for (const [field, section] of Object.entries(CONTENT_SECTIONS)) {
     const published = (snapshot as Record<string, unknown>)[field];
     // Snapshots from before content was published carry no copy to compare.
-    if (published === undefined) continue;
-    if (canonical(await section.load()) !== canonical(published)) content.push(section.label);
+    if (published === undefined && field !== "homeContent") continue;
+    if (canonical(await section.load()) !== canonical(published ?? {})) content.push(section.label);
   }
   if (cached.galleryChanged) content.push("Photos page");
   return { ...cached.products, content };
@@ -233,6 +241,12 @@ export const dashboardRouter = router({
           hasSnapshot: sql<boolean>`${publishes.snapshot} is not null`,
           userName: users.name,
           userEmail: users.email,
+          // Written when the publish finished; older ones have none.
+          summary: sql<string | null>`(
+            select a."changes"->>'summary' from ${activityLog} a
+            where a."entityType" = 'publish' and a."entityId" = "publishes"."id" and a."action" in ('published', 'rollback')
+            order by a."id" desc limit 1
+          )`,
         })
         .from(publishes)
         .leftJoin(users, eq(users.id, publishes.userId))

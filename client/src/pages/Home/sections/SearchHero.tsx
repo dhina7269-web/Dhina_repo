@@ -2,11 +2,11 @@ import { useRef, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { useLocation } from "wouter";
 import { useTypedPlaceholder } from "@/lib/motion/useTypedPlaceholder";
-import { homeCategoryNames } from "@/pages/Home/homeData";
+import home from "virtual:home-catalogue";
 
 const PLACEHOLDER = "Search products, categories or catalogue numbers";
 // Real category names from the catalogue, typed one after another into the box.
-const TYPED_TERMS = [...homeCategoryNames, "by catalogue number"];
+const TYPED_TERMS = [...home.tiles.map(t => t.name), "by catalogue number"];
 
 export function SearchHero() {
   const [q, setQ] = useState(""),

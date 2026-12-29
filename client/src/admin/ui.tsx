@@ -5,6 +5,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
  * confirm dialog, replacing the browser's alert() / confirm() boxes.
  */
 
+/** "Asha Menon" → "AM", for the round name badges. */
+export const initials = (name: string) =>
+  name.split(/\s+/).filter(w => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map(w => w[0]!.toUpperCase()).join("") || "?";
+
 type ToastKind = "ok" | "error" | "info";
 type Toast = { id: number; kind: ToastKind; text: string };
 

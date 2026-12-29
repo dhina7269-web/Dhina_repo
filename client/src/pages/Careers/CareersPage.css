@@ -3,4 +3,7 @@
 .job-card p, .job-card li { color: var(--text); font-size: 15px; }
 .job-card ul { margin: 12px 0 20px; padding-left: 20px; }
 .job-points { list-style: decimal; }
+.job-req-title { margin: 4px 0 0; color: var(--heading); font-size: 17px; }
+.job-card .job-reqs { list-style: disc; }
+.job-card .job-hold { margin: 0; padding: 12px 16px; border-radius: 10px; background: #fdf1d8; color: #7a5000; font-weight: 600; }
 .job-location { color: #0c477a; font-weight: 600; margin: -6px 0 10px; }

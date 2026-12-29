@@ -51,3 +51,12 @@
 .home-hero.is-scroll-held .hc-slide-img {
   animation-play-state: paused !important;
 }
+
+/* Phones: bigger touch areas without changing the look. The buttons and
+   dots keep their size; an invisible ::after around each one takes the
+   tap (about 44px tall). */
+@media (max-width: 640px) {
+  .hc-btn, .hc-dot { position: relative; }
+  .hc-btn::after { content: ""; position: absolute; inset: -8px -4px; }
+  .hc-dot::after { content: ""; position: absolute; inset: -18px -3px; }
+}

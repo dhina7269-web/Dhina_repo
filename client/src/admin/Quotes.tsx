@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { formatInr, greetingName, lineTotal, parsePrice, quoteTotals, type QuoteLine } from "@shared/quote";
+import { quantityNumber, quoteItems } from "@shared/enquiry";
 import { useUi } from "./ui";
 import { useLeaveGuard } from "./Products";
 
@@ -12,7 +13,7 @@ export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   accepted: "Won",
   lost: "Lost",
 };
-const STATUS_CLASS: Record<QuoteStatus, string> = { draft: "s-new", sent: "s-contacted", accepted: "s-closed", lost: "s-spam" };
+export const STATUS_CLASS: Record<QuoteStatus, string> = { draft: "s-new", sent: "s-contacted", accepted: "s-closed", lost: "s-spam" };
 const STATUSES: QuoteStatus[] = ["draft", "sent", "accepted", "lost"];
 
 const fmt = (d?: Date | string | null) =>
@@ -208,7 +209,7 @@ function ProductPicker({ onPick }: { onPick: (line: QuoteLine) => void }) {
               <span className="adm-muted">
                 {" · "}
                 {p.price ? `Rs ${p.price}${p.unit ? ` / ${p.unit}` : ""}` : "no price"}
-                {p.availability === "discontinued" ? " · discontinued" : ""}
+                {p.availability === "discontinued" ? " · discontinued" : p.availability === "out_of_stock" ? " · out of stock" : ""}
                 {p.hidden ? " · hidden" : ""}
               </span>
             </div>
@@ -216,6 +217,31 @@ function ProductPicker({ onPick }: { onPick: (line: QuoteLine) => void }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Where this quote stands, what to do next and what the customer sees. */
+const NEXT_STEP: Record<"new" | "draft" | "sent" | "accepted" | "lost", string> = {
+  new: "Fill in the items and save. Saving makes a draft; the customer does not see it yet.",
+  draft: "Only your team can see this draft. Send it with “Send by email”: the customer gets the full quotation in their inbox. If you give it by WhatsApp or as a PDF instead, press “Mark as sent” afterwards.",
+  sent: "The customer has the quotation and replies by email, phone or WhatsApp. When they decide, press “Mark won” or “Mark lost” at the bottom of this page. If they ask for a change, press “Copy as new version” and send that.",
+  accepted: "The customer accepted. Arrange the payment and delivery with them.",
+  lost: "The customer did not go ahead. Use “Copy as new version” if they come back.",
+};
+
+function NextStep({ status, fromEnquiry }: { status: keyof typeof NEXT_STEP; fromEnquiry: boolean }) {
+  const at = { new: 0, draft: 1, sent: 2, accepted: 3, lost: 3 }[status];
+  return (
+    <section className="adm-card">
+      <h2>What happens next</h2>
+      <ol className="adm-flow">
+        {["Prepare the quote", "Send it to the customer", "Wait for their answer", status === "lost" ? "Lost" : "Won or lost"].map((s, i) => (
+          <li key={s} className={i < at ? "is-done" : i === at ? "is-now" : ""} aria-current={i === at ? "step" : undefined}>{s}</li>
+        ))}
+      </ol>
+      <p className="adm-small">{NEXT_STEP[status]}</p>
+      {fromEnquiry && <p className="adm-muted adm-small">The customer can also follow the progress on the request page linked in their enquiry email.</p>}
+    </section>
   );
 }
 
@@ -232,7 +258,12 @@ export function QuoteEdit({ id }: { id: string }) {
   const quote = trpc.quotes.get.useQuery({ id: dbId }, { enabled: dbId > 0, retry: false });
   const enquiry = trpc.enquiries.get.useQuery({ id: fromEnquiry }, { enabled: isNew && fromEnquiry > 0, retry: false });
   const enquiryProduct = enquiry.data?.product?.trim() || "";
-  const productMatch = trpc.quotes.productSearch.useQuery({ q: enquiryProduct }, { enabled: isNew && enquiryProduct.length >= 2 });
+  // A request from the quote panel lists its products and quantities; older ones name one product.
+  const requested = useMemo(() => {
+    const listed = quoteItems(enquiry.data?.message);
+    return listed.length ? listed.map(it => ({ name: it.name, qty: quantityNumber(it.quantity) })) : enquiryProduct ? [{ name: enquiryProduct, qty: 1 }] : [];
+  }, [enquiry.data?.message, enquiryProduct]);
+  const productMatch = trpc.quotes.productsByName.useQuery({ names: requested.map(r => r.name) }, { enabled: isNew && requested.length > 0 });
 
   const [form, setForm] = useState<Form>(emptyForm);
   const [baseline, setBaseline] = useState(() => JSON.stringify(emptyForm()));
@@ -260,16 +291,14 @@ export function QuoteEdit({ id }: { id: string }) {
   }, [isNew, quote.data]);
   useEffect(() => {
     if (!isNew || !fromEnquiry || !enquiry.data || loaded.current === `e${fromEnquiry}`) return;
-    if (enquiryProduct && productMatch.isLoading) return;
+    if (requested.length && productMatch.isLoading) return;
     const e = enquiry.data;
-    const match = productMatch.data?.find(p => p.name.trim().toLowerCase() === enquiryProduct.toLowerCase()) ?? productMatch.data?.[0];
-    const items: QuoteLine[] = enquiryProduct
-      ? [
-          match && match.name.trim().toLowerCase() === enquiryProduct.toLowerCase()
-            ? { productId: match.id, name: match.name, qty: 1, unit: match.unit || "", unitPrice: parsePrice(match.price), discountPct: 0 }
-            : { name: enquiryProduct, qty: 1, unit: "", unitPrice: 0, discountPct: 0 },
-        ]
-      : [];
+    const items: QuoteLine[] = requested.map(({ name, qty }) => {
+      const match = productMatch.data?.find(p => p.name.trim().toLowerCase() === name.trim().toLowerCase());
+      return match
+        ? { productId: match.id, name: match.name, qty, unit: match.unit || "", unitPrice: parsePrice(match.price), discountPct: 0 }
+        : { name, qty, unit: "", unitPrice: 0, discountPct: 0 };
+    });
     const next: Form = {
       ...emptyForm(),
       enquiryId: e.id,
@@ -282,7 +311,7 @@ export function QuoteEdit({ id }: { id: string }) {
     loaded.current = `e${fromEnquiry}`;
     setForm(next);
     setBaseline(JSON.stringify(emptyForm()));
-  }, [isNew, fromEnquiry, enquiry.data, enquiryProduct, productMatch.isLoading, productMatch.data]);
+  }, [isNew, fromEnquiry, enquiry.data, requested, productMatch.isLoading, productMatch.data]);
 
   const editable = isNew || quote.data?.status === "draft";
   const dirty = editable && JSON.stringify(form) !== baseline;
@@ -454,7 +483,7 @@ export function QuoteEdit({ id }: { id: string }) {
       </div>
 
       {sending && d && (
-        <section className="adm-card" style={{ marginBottom: 14 }}>
+        <section className="adm-card">
           <h2>Email this quote to {form.customerEmail || "the customer"}</h2>
           {!form.customerEmail && <p className="adm-error">Add the customer's email address and save first.</p>}
           <label className="adm-field">
@@ -480,8 +509,10 @@ export function QuoteEdit({ id }: { id: string }) {
         </div>
       )}
 
-      <form onSubmit={onSave}>
-        <section className="adm-card" style={{ marginBottom: 14 }}>
+      <NextStep status={d ? d.status : "new"} fromEnquiry={Boolean(form.enquiryId)} />
+
+      <form onSubmit={onSave} className="adm-stack">
+        <section className="adm-card">
           <h2>Customer</h2>
           <div className="adm-form-grid">
             <label className="adm-field">
@@ -503,13 +534,13 @@ export function QuoteEdit({ id }: { id: string }) {
           </div>
         </section>
 
-        <section className="adm-card" style={{ marginBottom: 14 }}>
+        <section className="adm-card">
           <h2>Items</h2>
           {editable && <ProductPicker onPick={line => setForm(f => ({ ...f, items: [...f.items, line] }))} />}
           {form.items.length === 0 ? (
-            <p className="adm-muted" style={{ marginTop: 12 }}>No items yet.</p>
+            <p className="adm-muted adm-more">No items yet.</p>
           ) : (
-            <div className="adm-users-table-wrap" style={{ marginTop: 12 }}>
+            <div className="adm-users-table-wrap">
               <table className="adm-table adm-quote-items">
                 <thead>
                   <tr>
@@ -575,7 +606,7 @@ export function QuoteEdit({ id }: { id: string }) {
           )}
         </section>
 
-        <section className="adm-card" style={{ marginBottom: 14 }}>
+        <section className="adm-card">
           <h2>Terms</h2>
           <div className="adm-form-grid">
             <label className="adm-field">
@@ -618,7 +649,7 @@ export function QuoteEdit({ id }: { id: string }) {
             <button className="adm-btn adm-btn-ghost" type="button" disabled={duplicate.isPending} onClick={() => duplicate.mutate({ id: d.id })}>Copy</button>
           )}
           {d && (d.status === "draft" || me.data?.role === "admin") && (
-            <button className="adm-btn adm-btn-danger adm-btn-sm" type="button" disabled={remove.isPending} onClick={() => void onDelete()}>Delete</button>
+            <button className="adm-btn adm-btn-danger adm-push" type="button" disabled={remove.isPending} onClick={() => void onDelete()}>Delete</button>
           )}
         </div>
       </form>

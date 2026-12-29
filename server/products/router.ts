@@ -2,8 +2,9 @@ import { TRPCError } from "@trpc/server";
 import { listPriceHistory } from "./priceHistory";
 import { z } from "zod";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
-import { latestPublish, pendingProductChanges, publishCatalogue, rollbackPublish } from "./publish";
+import { latestPublish, pendingPublishChanges, publishChanges, publishCatalogue, rollbackPublish } from "./publish";
 import {
+  availabilityInput,
   bulkPriceUpdate,
   bulkUpdateProducts,
   createProduct,
@@ -84,11 +85,12 @@ export const productsRouter = router({
         ids: z.array(z.number().int().positive()).min(1).max(100),
         hidden: z.boolean().optional(),
         categoryId: z.number().int().positive().optional(),
+        availability: availabilityInput.optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
       const { ids, ...patch } = input;
-      if (patch.hidden === undefined && patch.categoryId === undefined) {
+      if (patch.hidden === undefined && patch.categoryId === undefined && patch.availability === undefined) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Choose what to change." });
       }
       return bulkUpdateProducts(ids, patch, ctx.user.id);
@@ -131,7 +133,10 @@ export const productsRouter = router({
   priceHistory: protectedProcedure.input(idInput).query(({ input }) => listPriceHistory(input.id)),
 
   /** What the next publish will change, product by product. */
-  pendingChanges: protectedProcedure.query(() => pendingProductChanges()),
+  pendingChanges: protectedProcedure.query(() => pendingPublishChanges()),
+
+  /** What one entry of the publish history changed on the site. */
+  publishChanges: protectedProcedure.input(z.object({ id: z.number().int().positive() })).query(({ input }) => publishChanges(input.id)),
 
   publishState: protectedProcedure.query(() => latestPublish()),
 });

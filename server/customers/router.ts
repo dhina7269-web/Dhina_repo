@@ -31,7 +31,9 @@ export const customersRouter = router({
     .input(
       z.object({
         q: z.string().max(200).optional(),
-        sort: z.enum(["recent", "enquiries", "won"]).default("recent"),
+        sort: z.enum(["recent", "oldest", "name", "enquiries", "won"]).default("recent"),
+        // open = has an unanswered or unfinished enquiry
+        show: z.enum(["all", "open", "quoted", "unquoted", "won"]).default("all"),
         page: z.number().int().min(1).default(1),
       })
     )
@@ -43,8 +45,20 @@ export const customersRouter = router({
       const search = pat
         ? sql`and (c.name ilike ${pat} or c.company ilike ${pat} or c.key ilike ${pat} or c.phone ilike ${pat})`
         : sql``;
-      const order =
-        input.sort === "enquiries" ? sql`c.enquiries desc, c.last_at desc` : input.sort === "won" ? sql`coalesce(qs.won, 0) desc, c.last_at desc` : sql`c.last_at desc`;
+      const order = {
+        recent: sql`c.last_at desc`,
+        oldest: sql`c.last_at asc`,
+        name: sql`lower(c.name) asc, c.last_at desc`,
+        enquiries: sql`c.enquiries desc, c.last_at desc`,
+        won: sql`coalesce(qs.won, 0) desc, c.last_at desc`,
+      }[input.sort];
+      const show = {
+        all: sql``,
+        open: sql`and c.open > 0`,
+        quoted: sql`and coalesce(qs.quotes, 0) > 0`,
+        unquoted: sql`and coalesce(qs.quotes, 0) = 0`,
+        won: sql`and coalesce(qs.won, 0) > 0`,
+      }[input.show];
       const rows = await db.execute<{
         key: string;
         name: string;
@@ -79,7 +93,7 @@ export const customersRouter = router({
         )
         select c.*, qs.quotes, qs.won, count(*) over ()::int as total
         from c left join qs on qs.key = c.key
-        where true ${search}
+        where true ${search} ${show}
         order by ${order}
         limit ${pageSize} offset ${(input.page - 1) * pageSize}
       `);

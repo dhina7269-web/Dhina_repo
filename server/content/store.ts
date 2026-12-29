@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import {
+  categories,
   galleryPhotos,
   heroSlides,
   homeFeatured,
@@ -15,6 +16,16 @@ import {
   type JobJson,
   type SiteSettingsJson,
 } from "../../drizzle/schema";
+import {
+  cleanLayout,
+  DEVICES,
+  type Device,
+  type HomeContent,
+  type HomeLayout,
+  type HomeSlide,
+  type StoredHome,
+  type StoredSlide,
+} from "../../shared/homeContent";
 import { requireDb } from "../db";
 import { dataDir } from "../products/paths";
 import { logActivities, logActivity } from "../activity/store";
@@ -80,6 +91,7 @@ export async function getSettings(): Promise<SiteSettingsJson> {
 
 export async function saveSettings(input: SiteSettingsJson, userId: number) {
   const db = await requireDb();
+  if ((input.announcement ?? "") !== ((await getSettings()).announcement ?? "")) await keepMobileCopy("announcement");
   await db
     .insert(siteSettings)
     .values({ id: 1, ...input, announcement: input.announcement ?? "" })
@@ -109,6 +121,113 @@ export async function alertRecipient(): Promise<string> {
   }
 }
 
+// ---------- home page, desktop and mobile ----------
+
+/** What was changed on the home page, each version apart. */
+export async function getStoredHome(): Promise<StoredHome> {
+  const db = await requireDb();
+  const [row] = await db.select({ homeContent: siteSettings.homeContent }).from(siteSettings).limit(1);
+  return row?.homeContent ?? {};
+}
+
+/** Change part of it. The row is locked meanwhile, so two people saving different versions both keep their work. */
+export async function updateStoredHome<T>(change: (home: StoredHome) => T): Promise<T> {
+  const db = await requireDb();
+  return db.transaction(async tx => {
+    await tx.insert(siteSettings).values({ id: 1 }).onConflictDoNothing();
+    const [row] = await tx.select({ homeContent: siteSettings.homeContent }).from(siteSettings).where(eq(siteSettings.id, 1)).for("update");
+    const home = structuredClone(row?.homeContent ?? {}) as StoredHome;
+    const result = change(home);
+    await tx.update(siteSettings).set({ homeContent: home, updatedAt: new Date() }).where(eq(siteSettings.id, 1));
+    return result;
+  });
+}
+
+/** Save the texts, pictures and layout of one version; the other is not touched. */
+export async function saveHomeVersion(device: Device, texts: Record<string, string>, layout: HomeLayout, userId: number) {
+  const saved = await updateStoredHome(home => {
+    home[device] = { ...home[device], texts, layout };
+    return home;
+  });
+  await logActivity({ action: "updated", entityType: "content", entityId: 0, userId, changes: { content: `home page, ${device} version` } });
+  return saved;
+}
+
+/**
+ * The mobile banner, featured products and announcement start as the desktop
+ * ones. Before the desktop ones change, mobile gets its own copy of how they
+ * were, so the change stays on desktop.
+ */
+export async function keepMobileCopy(part: "slides" | "featured" | "announcement") {
+  if ((await getStoredHome()).mobile?.[part] !== undefined) return;
+  const copy = {
+    slides: part === "slides" ? await listMobileSlides() : undefined,
+    featured: part === "featured" ? (await listHomeFeatured()).map(r => r.productId) : undefined,
+    announcement: part === "announcement" ? ((await getSettings()).announcement ?? "") : undefined,
+  }[part];
+  await updateStoredHome(home => {
+    home.mobile = { ...home.mobile, [part]: home.mobile?.[part] ?? copy };
+  });
+}
+
+/** The mobile banner slides: its own, or the desktop ones until either is changed. */
+export async function listMobileSlides(): Promise<StoredSlide[]> {
+  return (await getStoredHome()).mobile?.slides ?? listDesktopSlides();
+}
+
+export async function listDesktopSlides(): Promise<StoredSlide[]> {
+  return (await listHeroSlides()).map(s => ({
+    id: s.id,
+    image: s.image,
+    tone: s.tone,
+    position: s.position ?? "",
+    title: s.title,
+    em: s.em,
+    subtitle: s.subtitle,
+    active: s.active,
+  }));
+}
+
+/** Change the mobile slides, starting from the desktop ones the first time. */
+export async function changeMobileSlides<T>(change: (slides: StoredSlide[]) => { slides: StoredSlide[]; result: T }): Promise<T> {
+  const start = await listMobileSlides();
+  return updateStoredHome(home => {
+    const { slides, result } = change(home.mobile?.slides ?? start);
+    home.mobile = { ...home.mobile, slides };
+    return result;
+  });
+}
+
+/** home-content.json: only what differs from the original page, or from desktop for the lists. */
+export async function exportHomeContent(): Promise<HomeContent> {
+  const home = await getStoredHome();
+  const out: HomeContent = {};
+  for (const device of DEVICES) {
+    const texts = home[device]?.texts ?? {};
+    const layout = cleanLayout(home[device]?.layout ?? {});
+    const version = {
+      ...(Object.keys(texts).length ? { texts } : {}),
+      ...(Object.keys(layout).length ? { layout } : {}),
+    };
+    if (Object.keys(version).length) out[device] = version;
+  }
+  const { slides, featured, announcement } = home.mobile ?? {};
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (slides) {
+    const shown = slides.filter(s => s.active).map(slideJson);
+    if (!same(shown, await exportHeroSlides())) out.mobile = { ...out.mobile, slides: shown };
+  }
+  if (featured) {
+    const byId = new Map((await listProductOptions()).map(p => [p.id, p]));
+    const names = featuredNames(featured.map(id => byId.get(id)));
+    if (!same(names, await exportHomeFeatured())) out.mobile = { ...out.mobile, featured: names };
+  }
+  if (announcement !== undefined && announcement !== ((await getSettings()).announcement ?? "")) {
+    out.mobile = { ...out.mobile, announcement };
+  }
+  return out;
+}
+
 // ---------- jobs ----------
 
 /**
@@ -133,6 +252,8 @@ export async function listJobs() {
       title: j.title,
       location: j.location || null,
       points: j.points || [],
+      requirements: j.requirements || [],
+      onHold: Boolean(j.onHold),
       active: true,
       position: i,
     }))
@@ -145,7 +266,13 @@ export async function exportJobs(): Promise<JobJson[]> {
   if (!rows.length) return readJson<JobJson[]>(file("jobs.json"), []);
   return rows
     .filter(j => j.active)
-    .map(j => ({ title: j.title, location: j.location || "", points: j.points || [] }));
+    .map(j => ({
+      title: j.title,
+      location: j.location || "",
+      points: j.points || [],
+      ...(j.requirements?.length ? { requirements: j.requirements } : {}),
+      ...(j.onHold ? { onHold: true } : {}),
+    }));
 }
 
 // ---------- reviews ----------
@@ -202,19 +329,22 @@ export async function listHeroSlides() {
   return db.select().from(heroSlides).orderBy(asc(heroSlides.sortOrder), asc(heroSlides.id));
 }
 
+/** A slide as the site reads it. */
+const slideJson = (s: Omit<HomeSlide, "position"> & { position?: string | null }): HeroSlideJson => ({
+  image: s.image ? (s.image.startsWith("/") ? s.image : `/images/${imgName(s.image)}`) : null,
+  tone: s.tone === "light" ? "light" : "dark",
+  ...(s.position ? { position: s.position } : {}),
+  title: s.title,
+  em: s.em,
+  subtitle: s.subtitle,
+});
+
 export async function exportHeroSlides(): Promise<HeroSlideJson[]> {
   const rows = await listHeroSlides();
   if (!rows.length) return readJson<HeroSlideJson[]>(file("hero-slides.json"), []);
   return rows
     .filter(s => s.active)
-    .map(s => ({
-      image: s.image ? (s.image.startsWith("/") ? s.image : `/images/${imgName(s.image)}`) : null,
-      tone: s.tone === "light" ? "light" : "dark",
-      ...(s.position ? { position: s.position } : {}),
-      title: s.title,
-      em: s.em,
-      subtitle: s.subtitle,
-    }));
+    .map(slideJson);
 }
 
 // ---------- home page ----------
@@ -226,6 +356,7 @@ export async function listProductOptions() {
     .select({
       id: products.id,
       name: products.name,
+      category: categories.name,
       price: products.price,
       unit: products.unit,
       images: products.images,
@@ -233,6 +364,7 @@ export async function listProductOptions() {
       hidden: products.hidden,
     })
     .from(products)
+    .innerJoin(categories, eq(categories.id, products.categoryId))
     .orderBy(asc(products.name));
 }
 
@@ -258,17 +390,19 @@ export async function listHomeFeatured() {
   return rows.map(r => ({ ...r, product: byId.get(r.productId) ?? null }));
 }
 
-/** home-featured.json holds bare image names (no extension, no /images/). */
-export async function exportHomeFeatured(): Promise<string[]> {
-  const rows = await listHomeFeatured();
-  if (!rows.length) return readJson<string[]>(file("home-featured.json"), []);
-  return rows
-    .map(r => {
-      const p = r.product;
+const featuredNames = (list: ({ mainImage: string | null; images: string[] | null } | null | undefined)[]) =>
+  list
+    .map(p => {
       const img = p?.mainImage || p?.images?.[0];
       return img ? baseName(img) : null;
     })
     .filter((n): n is string => Boolean(n));
+
+/** home-featured.json holds bare image names (no extension, no /images/). */
+export async function exportHomeFeatured(): Promise<string[]> {
+  const rows = await listHomeFeatured();
+  if (!rows.length) return readJson<string[]>(file("home-featured.json"), []);
+  return featuredNames(rows.map(r => r.product));
 }
 
 export async function listHomeImageSlots() {

@@ -3,26 +3,58 @@
    them. --cw is the content scale: the
    circles are placed and sized from it so they keep the same place around
    the content at every width. */
-.source-backdrop {
-  --cw: min(100vw, 1440px);
-  position: fixed;
+.source-sky {
+  position: absolute;
   inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  visibility: hidden;
+  z-index: 0;
   pointer-events: none;
+}
+/* One screen tall and sticky, so it stays put without any script. */
+.source-sky > div {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
   background:
-    radial-gradient(120% 80% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
-    linear-gradient(180deg, #f4f9fd 0%, #e6f2f8 48%, #d5e9f2 100%);
+    radial-gradient(56% 48% at 16% 84%, rgba(92, 200, 255, .14), transparent 72%),
+    linear-gradient(180deg, #0b3c85 0%, #0b3c85 52%, #134a88 78%, #1f5378 100%);
 }
 
+/* The page's faint grid (body::after), which this background covers. */
+.source-sky > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(186, 230, 253, .065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, .065) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(120% 80% at 50% 0%, #000 0%, rgba(0, 0, 0, .45) 45%, transparent 80%);
+  mask-image: radial-gradient(120% 80% at 50% 0%, #000 0%, rgba(0, 0, 0, .45) 45%, transparent 80%);
+}
+@media (max-width: 640px) {
+  .source-sky > div::after { background-size: 32px 32px; }
+}
+
+/* Cuts the circles and the background off at the section's own edges.
+   clip, not hidden: hidden would stop the sticky frame from pinning. */
+html body main .steps-pin-stage.steps-pin-stage {
+  overflow: clip;
+  /* The gap above the video band, inside so the blue fills it. */
+  padding-bottom: var(--g-section);
+}
+html body main .steps-pin-stage.steps-pin-stage + .watch-band { margin-top: 0; }
+
+/* In the pinned frame, so it scrolls and pins together with the text. */
 .source-backdrop-circles {
+  --cw: min(100vw, 1440px);
   position: absolute;
   top: 0;
   left: 50%;
+  z-index: -1;
   width: 0;
   height: 0;
-  will-change: transform;
+  pointer-events: none;
 }
 
 .sb-circle {
@@ -43,6 +75,25 @@
     inset 0 0 0 1.5px rgba(125, 211, 252, .28),
     0 50px 120px -50px rgba(13, 55, 95, .55);
 }
+/* The animated light gradient (soffitGradient.ts): one canvas per circle,
+   framed to the circle so the whole picture shows in it. SourceBackdrop.tsx
+   aims each one (--gl-aim) so its bright end faces the visible middle of
+   the page; the circle's own turn is taken back out, so only the rim
+   turns. The circles drop their own fill only when the gradient runs. */
+.sb-gl {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  visibility: hidden;
+  transform: rotate(calc(var(--gl-aim, 0deg) - var(--sc-rot, 0deg)));
+}
+.sb-circle-b .sb-gl { transform: rotate(calc(var(--gl-aim, 0deg) + var(--sc-rot, 0deg))); }
+.source-backdrop-circles.has-gl .sb-gl { visibility: inherit; }
+.source-backdrop-circles.has-gl .sb-circle { background: none; }
+
 /* A soft teal sweep along the rim: makes the turning visible. */
 .sb-circle::after {
   content: "";
@@ -81,18 +132,28 @@
   transform: rotate(calc(var(--sc-rot, 0deg) * -1));
 }
 
-/* Phones: the steps stack up and run much taller, so the circles are
-   larger and the left one sits lower, behind the product carousel. */
+/* Phones: exact half circles. Each is centred on a side edge of the screen
+   with its whole height inside the section. Sized from the width only, so the
+   address bar never resizes them. */
 @media (max-width: 700px) {
+  .source-backdrop-circles {
+    inset: 0;
+    width: auto;
+    height: auto;
+    /* Blends the section's top edge into the blue, behind the circles here
+       (HomePage.css paints it over them on wider screens). */
+    background: linear-gradient(180deg, var(--blue, #0d4779) 0%, rgba(13, 71, 121, .86) 36px, rgba(13, 71, 121, 0) 150px);
+  }
   .sb-circle-a {
-    --r: 70vw;
-    left: calc(70vw - var(--r));
-    top: calc(55vw - var(--r));
+    --r: 60vw;
+    top: 48px;
+    left: calc(100% - var(--r));
   }
   .sb-circle-b {
-    --r: 74vw;
-    left: calc(-68vw - var(--r));
-    top: calc(250vw - var(--r));
+    --r: 60vw;
+    top: auto;
+    bottom: 24px;
+    left: calc(var(--r) * -1);
   }
 }
 
@@ -106,17 +167,17 @@
    The dark step circles keep their white text. */
 html body main .steps-section .eyebrow[data-sb-text],
 html body main .featured-open > .section-head .eyebrow[data-sb-text] {
-  --sb-out: #1a6aa0;
-  --sb-in: rgb(200, 240, 255);
+  --sb-out: #b8e1ff;
+  --sb-in: rgb(214, 245, 255);
 }
 html body main .steps-section h2 .word[data-sb-text],
 html body main .featured-open > .section-head h2 .word[data-sb-text] {
-  --sb-out: #0a2a47;
-  --sb-in: #fff;
+  --sb-out: #ffffff;
+  --sb-in: #ffffff;
 }
 html body main .steps-section .step > span[data-sb-text] {
-  --sb-out: #0d3a63;
-  --sb-in: rgba(255, 255, 255, .92);
+  --sb-out: rgba(210, 236, 255, .90);
+  --sb-in: rgba(255, 255, 255, .96);
 }
 html body main [data-sb-text] {
   color: var(--sb-out) !important;
@@ -131,45 +192,44 @@ html body main [data-sb-text] {
   -webkit-text-fill-color: transparent !important;
   text-shadow: none !important;
 }
-/* The eyebrow's dot is its own element: it switches as a whole (it keeps
-   its original light blue inside a circle). */
+/* The eyebrow's dot stays bright sky-cyan across the cobalt backdrop. */
 html body main .steps-section .eyebrow > span:not([data-sb-in]),
 html body main .featured-open > .section-head .eyebrow > span:not([data-sb-in]) {
-  background: #2c8fbf !important;
+  background: #7dd3fc !important;
 }
 html body main .featured-open > .section-head .pill-link {
-  color: #0d4779 !important;
-  background: rgba(255, 255, 255, .9) !important;
-  border-color: rgba(13, 71, 121, .22) !important;
-  box-shadow: 0 8px 18px -12px rgba(13, 71, 121, .45);
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, .16) !important;
+  border-color: rgba(255, 255, 255, .38) !important;
+  box-shadow: 0 8px 18px -12px rgba(4, 20, 44, .55);
 }
 html body main .featured-open > .section-head .pill-link svg {
-  color: #0d4779 !important;
+  color: #ffffff !important;
 }
 @media (hover: hover) {
   html body main .featured-open > .section-head .pill-link:hover {
-    color: #fff !important;
-    background: #0d4779 !important;
-    border-color: #0d4779 !important;
+    color: #0d4779 !important;
+    background: #ffffff !important;
+    border-color: #ffffff !important;
   }
   html body main .featured-open > .section-head .pill-link:hover svg {
-    color: #fff !important;
+    color: #0d4779 !important;
   }
 }
 
-/* Carousel on the light background. */
+/* Carousel on the deep cobalt backdrop. */
 html body main .featured-open .fc-card {
-  border-color: rgba(13, 71, 121, .1);
-  box-shadow: 0 20px 40px -24px rgba(13, 55, 95, .45);
+  border-color: rgba(255, 255, 255, .28);
+  box-shadow: 0 20px 40px -24px rgba(4, 18, 42, .65);
 }
 html body main .featured-open .fc-card[data-pos="0"] {
-  box-shadow: 0 32px 60px -28px rgba(13, 55, 95, .55);
+  box-shadow: 0 32px 60px -28px rgba(4, 18, 42, .78);
 }
 html body main .featured-open .fc-arrow {
-  border-color: rgba(13, 71, 121, .14);
+  border-color: rgba(255, 255, 255, .30);
 }
 html body main .featured-open .fc-dot:not([data-sb-in]) {
-  border-color: rgba(13, 71, 121, .45);
+  border-color: rgba(255, 255, 255, .52);
 }
 html body main .featured-open .fc-dot.is-active {
   border-color: var(--quote, #d96b27);

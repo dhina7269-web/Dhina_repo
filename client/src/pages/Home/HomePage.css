@@ -2715,6 +2715,16 @@
   border-bottom: 0;
 }
 
+/* Phones: the same photo, cut to what fits the screen (scripts/phone-images.mjs). */
+@media (max-width: 480px) {
+  .home-hero.home-hero {
+    background-image:
+      radial-gradient(ellipse 62% 70% at 50% 52%, rgba(7, 26, 46, .58) 0%, rgba(7, 26, 46, .30) 70%, rgba(7, 26, 46, .18) 100%),
+      linear-gradient(180deg, rgba(7, 26, 46, .30) 0%, rgba(7, 26, 46, .10) 45%, rgba(7, 26, 46, .40) 100%),
+      url("/images/phone/hero-eye-screen-v2.webp") !important;
+  }
+}
+
 /* The photo replaces the animated dots. */
 .home-hero.home-hero>canvas.molecule-field,
 .home-hero.home-hero>canvas.heading-fx {
@@ -2867,7 +2877,7 @@
 /* ===== Home page: hero images run up behind a glass header =====
    Only while the page is at the top (header without .scrolled).
    Once scrolled, the header goes back to its frosted white. */
-body:has(main .home-hero) {
+body:is(.on-home, main .home-hero) {
   --hdr-h: 76px;
 }
 
@@ -2876,37 +2886,16 @@ main .home-hero.home-hero {
   padding-top: calc(var(--hdr-h) + var(--hero-pad-top, 72px));
 }
 
-body:has(main .home-hero) .header::before {
+body:is(.on-home, main .home-hero) .header::before {
   transition: background-color .35s ease, -webkit-backdrop-filter .35s ease, backdrop-filter .35s ease, box-shadow .35s ease;
 }
 
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-text,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-text *,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .brand-center,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .icon-toggle {
-  color: #fff;
-}
-
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a[aria-current="page"]::after,
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-links a[aria-current="page"]::before {
-  background: #fff;
-}
-
-body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search {
-  border-color: rgba(255, 255, 255, .5);
-}
-
-body:has(main .home-hero) .header {
+body:is(.on-home, main .home-hero) .header {
   transition: border-color .35s ease, box-shadow .35s ease;
 }
 
-body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) .nav-search {
-  background: rgba(255, 255, 255, .92);
-}
-
 @media (max-width: 900px) {
-  body:has(main .home-hero) {
+  body:is(.on-home, main .home-hero) {
     --hdr-h: 68px;
   }
 }
@@ -2915,26 +2904,6 @@ body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [ari
   main .home-hero.home-hero {
     --hero-pad-top: 26px;
   }
-}
-
-/* Glass header over the hero: frosted, tinted to the slide, with a fine edge. */
-body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
-  background-color: rgba(255, 255, 255, .28);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .04));
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .45), 0 8px 32px rgba(8, 28, 50, .10);
-}
-
-body:has(main .home-hero[data-tone="dark"]) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"]))::before {
-  background-color: rgba(8, 30, 54, .22);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02));
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .22), 0 8px 32px rgba(4, 16, 30, .25);
-}
-
-body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [aria-expanded="true"])) {
-  border-bottom-color: transparent;
-  box-shadow: none;
 }
 
 @media (max-width: 640px) {
@@ -3190,24 +3159,6 @@ body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [ari
   }
 }
 
-@media (min-width: 901px) {
-
-  /* Over the dark hero photo: a darker see-through track, white pill. */
-  body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled) .nav-links.has-pill {
-    background: rgba(8, 30, 54, .22);
-    border-color: rgba(255, 255, 255, .28);
-  }
-
-  body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled) .nav-links.has-pill>.nav-pill {
-    background: rgba(255, 255, 255, .95);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
-  }
-
-  body:has(.home-hero[data-tone="dark"]) .header:not(.scrolled) .nav-links.has-pill>a.pill-on {
-    color: #0d4779 !important;
-  }
-}
-
 /* ===== Welcome: brand video in place of the two photo placeholders ===== */
 .welcome-media.welcome-video {
   display: block;
@@ -3247,8 +3198,6 @@ body:has(main .home-hero) .header:not(.scrolled):not(:has(.nav-links.shown, [ari
     overflow: visible;
   }
 }
-
-
 
 /* ===== Welcome video: shorter box, as wide as the section cards =====
    The box is filled with the video's own edge colour (#020c1f, sampled
@@ -3577,16 +3526,16 @@ html body .welcome-video-section.open-band {
 
 /* Right after the Browse by category sheet: no gap, the video band meets the
    sheet's bottom edge; the sheet keeps its own breathing room inside. */
-html body .why-cat-stack+.welcome-video-section.open-band {
+html body .facts-deck + .welcome-video-section.open-band {
   margin-top: 0;
 }
 
-html body .why-cat-stack>.home-categories-section.home-categories-section {
+html body .steps-pin-frame>.home-categories-section.home-categories-section {
   padding-bottom: var(--g-55);
 }
 
 @media (max-width: 640px) {
-  html body .why-cat-stack>.home-categories-section.home-categories-section {
+  html body .steps-pin-frame>.home-categories-section.home-categories-section {
     padding-bottom: var(--g-34);
   }
 }
@@ -4449,7 +4398,7 @@ html body .home-facts .fact:nth-child(even)>span {
   min-height: 320px;
 }
 
-html body main .why-section .why-panel>.why-particle-stage {
+html body main .why-section .why-panel>.why-welcome-stage {
   position: absolute;
   inset: -16px 0;
   width: 100%;
@@ -4472,72 +4421,106 @@ html body main .why-section .why-panel.is-why-morphed :is(.why-top, .why-list) {
   pointer-events: none;
 }
 
-.why-particle-canvas {
-  display: block;
+.why-welcome-inner {
+  position: relative;
+  top: var(--welcome-shift, 0px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 3vw, 44px);
+  height: 100%;
+}
+
+/* Fills the screen behind the pinned panel (--stack-why-top: where it is pinned). */
+.why-welcome-bg {
+  position: absolute;
+  top: calc(16px - var(--stack-why-top, 0px));
+  left: 50%;
+  width: 100vw;
+  height: 100vh;
+  margin-left: -50vw;
+  visibility: hidden;
+}
+
+.why-welcome-glow,
+.why-welcome-silk,
+.why-welcome-silk>svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.why-welcome-glow {
+  background: radial-gradient(48% 46% at 50% 50%, rgba(120, 196, 240, .26), rgba(120, 196, 240, 0));
+}
+
+/* Slow drift, so the silk is never quite still. */
+.why-welcome-silk>svg {
+  overflow: visible;
+  animation: welcome-silk 16s ease-in-out infinite alternate paused;
+}
+
+.why-welcome-bg.is-live svg {
+  animation-play-state: running;
+}
+
+.why-welcome-silk+.why-welcome-silk>svg {
+  animation-duration: 21s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes welcome-silk {
+  from {
+    transform: translate3d(-1.6%, -1.4%, 0) rotate(-.6deg);
+  }
+
+  to {
+    transform: translate3d(1.6%, 1.4%, 0) rotate(.6deg);
+  }
+}
+
+.why-welcome-logo {
+  width: clamp(170px, 18vw, 270px);
+  height: auto;
   overflow: visible;
 }
 
-.why-particle-reduced-caption {
-  position: absolute;
-  right: 4%;
-  bottom: 24px;
+.why-welcome-fill {
+  fill: #fff;
+  opacity: 0;
+}
+
+/* The two sides of the ribbons that curl into the logo (welcomeRibbons.ts). */
+.why-welcome-front {
+  fill: #fff;
+}
+
+.why-welcome-back {
+  fill: #7fbde6;
+}
+
+.why-welcome-words {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  pointer-events: none;
-}
-
-.why-particle-reduced-caption span {
-  color: #bfe4ff;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.why-particle-reduced-caption strong {
+  gap: .26em;
   color: #fff;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.04em;
+  font-size: clamp(54px, 7.6vw, 118px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  white-space: nowrap;
 }
 
-.why-trust-pill {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  color: #0a2a47;
-  background: rgba(255, 255, 255, .90);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, .96);
-  border-radius: 999px;
-  box-shadow: 0 8px 20px -10px rgba(10, 42, 71, .32);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: .01em;
+/* Each word rises from behind its own edge. */
+.why-welcome-word {
+  display: block;
+  overflow: hidden;
 }
 
-.why-trust-pill svg {
-  flex: 0 0 auto;
-  color: var(--quote, #d96b27);
-}
-
-@media (max-width: 640px) {
-  .why-trust-pill {
-    top: 10px;
-    right: 10px;
-    padding: 4px 10px;
-    font-size: 10.5px;
-  }
+.why-welcome-word>span {
+  display: block;
+  transform: translate3d(0, 110%, 0);
 }
 
 html body .why-panel .why-list>div:not(.hero-image):nth-child(n) {
@@ -5356,7 +5339,6 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
     order: 5;
   }
 
-
   html.js-motion body main .why-cat-stack>.stack-card-why,
   html.js-motion body main .why-cat-stack>.stack-card-why>.wrap,
   html.js-motion body main .why-cat-stack .why-panel.why-panel.why-panel,
@@ -5370,7 +5352,7 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
     display: none !important;
   }
 
-  html.js-motion body main .why-cat-stack :is(.why-intro-card, .why-particle-stage, .why-list-card, .video-stack-panel) {
+  html.js-motion body main .why-cat-stack :is(.why-intro-card, .why-list-card, .video-stack-panel) {
     position: sticky;
     width: calc(100% - 28px);
     max-width: 520px;
@@ -5441,32 +5423,6 @@ html body main .why-section .why-panel .why-list>div:not(.hero-image):first-chil
     border: 0;
     font-size: 14.5px;
     font-weight: 700;
-  }
-
-  html.js-motion body main .why-cat-stack .why-particle-stage {
-    order: 1;
-    --particle-extend-top: 0;
-    position: sticky !important;
-    right: auto !important;
-    bottom: auto !important;
-    left: auto !important;
-    top: var(--m-stack-top-0, 116px) !important;
-    z-index: 1 !important;
-    margin-top: 0;
-    padding: 0;
-    background: linear-gradient(155deg, #071f35 0%, #0b2d4d 100%) !important;
-    border: 1px solid rgba(158, 201, 240, .28) !important;
-    border-radius: 24px !important;
-    overflow: hidden !important;
-    box-shadow: 0 20px 46px -18px rgba(4, 24, 48, .52), 0 0 36px -16px rgba(95, 224, 255, .18);
-  }
-
-  html.js-motion body main .why-cat-stack .why-particle-stage .why-particle-canvas {
-    position: relative;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
   }
 
   html.js-motion body main .why-cat-stack .why-list-card {
@@ -5556,33 +5512,14 @@ html body :is(.shelf, .review-open) .slider-arrow:hover:not(:disabled) {
   border-color: var(--quote, #d96b27);
 }
 
-/* ---------- Phone: Why OPRL particles (framed as Card 2 in Skiper-16 deck) ---------- */
-
-/* Wider screens: the particles use the full page width and reach up behind
-   the fact cards (to the hero's bottom edge); the OP logo and "Welcome to
-   OPRL" stay where they are in the Why OPRL panel. */
-@media (min-width: 641px) {
-  html body main .why-section .why-panel>.why-particle-stage {
-    --particle-extend-top: 140px;
-    --particle-bleed-x: 1;
-    /* While the Why OPRL panel and the video card are pinned, the particles
-       reach the top and bottom of the screen (no empty bands). */
-    --particle-fill-pinned: 1;
-    /* The hero fades while it is held, so the particles are cut off at its
-       bottom edge instead of showing through it. */
-    --particle-hide-above: "main > .home-hero";
-  }
-}
-
-/* All sizes: the particles live in .steps-pin-frame (z-index 2, later in the
-   page), so the hero and the fact cards go above it. No particles drift over
-   the hero image, and the cards stay on top of both. */
-html.js-motion body main>.home-facts {
+/* The hero and the fact cards stay above .steps-pin-frame (z-index 2, later
+   in the page). */
+html.js-motion body main .facts-deck>.home-facts {
   position: relative;
   z-index: 4;
 }
 
-html.js-motion body main>.home-hero {
+html.js-motion body main .facts-deck>.home-hero {
   z-index: 3;
 }
 
@@ -5803,4 +5740,450 @@ html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-im
   html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image img.mosaic-photo {
     padding: 12px 10px 12px 2px !important;
   }
+}
+
+/* Home film: follows Browse by category as its own section on a plain
+   light-blue background. */
+html body main .after-why-video.home-film-section {
+  position: relative;
+  z-index: 3;
+  padding: clamp(40px, 6vw, 72px) 0;
+  background: #eef4fa;
+}
+
+html body main .home-film-section .video-stack-panel {
+  max-height: none;
+}
+
+@media (max-width: 640px) {
+  html body main .after-why-video.home-film-section {
+    padding: 28px 0;
+  }
+}
+
+/* Welcome split: wider than 640px the film opens inside "Welcome to OPRL"
+   (see InteractiveParticles splitVideoSrc), so the separate film section is
+   only shown on phones and with reduced motion (.is-film-fallback). */
+@media (min-width: 641px) {
+  html body main .home-film-section:not(.is-film-fallback) {
+    display: none;
+  }
+}
+
+/* Phones: the film is the 3rd card of the Why OPRL deck (.video-stack-panel
+   rules above make it a sticky card). Wider screens show it in the Welcome
+   split instead, so the card is hidden there. */
+html body main .why-cat-stack>.stack-card-film-m {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  html.js-motion body main .why-cat-stack>.stack-card-film-m {
+    display: contents !important;
+  }
+
+  html.js-motion body main .why-cat-stack .stack-card-film-m .video-stack-panel {
+    position: sticky;
+    background: #071f35;
+    box-shadow: 0 20px 46px -18px rgba(4, 24, 48, .52);
+  }
+}
+
+/* Phones: Browse by category as a 2-column grid of compact cards (photo on
+   top, name and count below) instead of 8 full-width rows, so the section is
+   about half as tall. */
+@media (max-width: 640px) {
+  html body main .home-categories-section .category-mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 92px auto;
+    min-height: 0;
+    border-radius: 16px !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n)::before {
+    right: 50%;
+    top: 46px;
+    width: 96px;
+    transform: translate(50%, -50%);
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image.mosaic-image {
+    order: -1;
+    grid-row: 1;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile .mosaic-image img.mosaic-photo {
+    padding: 10px 12px 2px !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy {
+    grid-row: 2;
+    padding: 6px 12px 12px !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) :is(.mosaic-index, .mosaic-go) {
+    display: none !important;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy b {
+    font-size: 13.5px !important;
+    line-height: 1.25;
+  }
+
+  html body main .home-categories-section .category-mosaic .mosaic-tile:nth-child(n) .mosaic-copy small {
+    margin-top: 3px;
+    font-size: 11.5px !important;
+  }
+}
+
+/* Phones: no backdrop blur on the home page. These surfaces are already
+   92-100% opaque, so the blur barely shows, but it is redrawn every frame
+   while they scroll or move (the categories sheet over the deck, the four
+   "A clearer way to source" circles as they split), which made scrolling
+   lag and the steps animation judder. ([class] repeats only raise the
+   priority over the earlier !important rules.) */
+@media (max-width: 640px) {
+  html body main :is(.home-categories-section, .mosaic-tile, .step-circle, .fc-card, .review-card)[class][class][class][class][class] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Phones: the video badge up to a readable size. */
+@media (max-width: 640px) {
+  html body main .video-badge {
+    font-size: 11px;
+  }
+}
+
+/* Laboratory image background + text parallax card inside WHY OPRL marked area */
+@media (min-width: 641px) {
+  html body main .why-section .why-panel .why-top .panel-head {
+    position: relative;
+    padding: 28px 30px;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid rgba(158, 201, 240, .28);
+    box-shadow: 0 22px 48px -20px rgba(3, 18, 36, .55);
+  }
+
+  html body main .why-section .why-panel .why-top .panel-head> :not(.why-lab-bg) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The photo card fills the whole row. */
+  html body main .why-section .why-panel .why-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html body main .why-section .why-panel .why-top .panel-head {
+    min-height: clamp(300px, 21vw, 340px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .why-lab-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* A tall picture: it fills the right side only, its left edge under the dark part. */
+  .why-lab-bg>img {
+    position: absolute;
+    left: auto;
+    right: 0;
+    top: -14%;
+    width: 58%;
+    height: 128%;
+    object-fit: cover;
+    object-position: center;
+    transform-origin: center;
+  }
+
+  .why-lab-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, #08294a 0%, #08294a 43%, rgba(8, 41, 74, .94) 50%, rgba(8, 41, 74, .76) 58%, rgba(8, 41, 74, .32) 68%, rgba(8, 41, 74, 0) 80%);
+  }
+}
+
+/* The photo is fixed to the screen while the card moves over it (moved by
+   applyWhyLabFixed in useHomeScrollEffects.ts), so it is one screen high. */
+@media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+  html.js-motion .why-lab-bg>img {
+    top: 0;
+    height: 100vh;
+  }
+}
+
+/* Wide card: large text on the solid dark side, the photo clear on the right. */
+@media (min-width: 901px) {
+  html body main .why-section .why-panel .why-top .panel-head {
+    padding: 36px 44% 36px clamp(36px, 3.6vw, 56px);
+  }
+
+  html body main .why-section .why-panel .why-top .panel-head > h2,
+  html body main .why-section .why-panel .why-top .panel-head > h2 .word {
+    font-size: clamp(38px, 4vw, 56px) !important;
+    line-height: 1.1;
+  }
+
+  html body main .why-section .why-panel .why-top .panel-head > p {
+    max-width: none;
+    margin: 16px 0 18px;
+    text-wrap: pretty;
+    color: #fff !important;
+    font-size: clamp(17px, 1.35vw, 19px) !important;
+  }
+}
+
+/* Tablet: keep the paragraph on the dark side too. */
+@media (min-width: 641px) and (max-width: 900px) {
+  html body main .why-section .why-panel .why-top .panel-head > p {
+    max-width: 58%;
+    color: #fff !important;
+  }
+}
+
+@media (max-width: 640px) {
+  html.js-motion body main .why-cat-stack .why-intro-card .why-lab-bg {
+    display: none !important;
+  }
+}
+
+/* Keep .why-cat-stack below the held hero & fact cards after moving it outside .steps-pin-frame. */
+html.js-motion body main .facts-deck>.why-cat-stack {
+  position: relative;
+  z-index: 2;
+}
+
+/* Feather the top edge of Steps smoothly from the brand-blue pinned section (--blue)
+   into the transparent Steps canvas so SourceBackdrop's rotating orbs emerge softly. */
+html body main .steps-section.steps-section.steps-section,
+html body main .steps-section.steps-section.steps-section[data-tint],
+html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-section {
+  margin-top: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  background: linear-gradient(180deg, var(--blue, #0d4779) 0%, rgba(13, 71, 121, .86) 36px, rgba(13, 71, 121, 0) 150px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Phones: SourceBackdrop.css paints that edge behind the circles instead. */
+@media (max-width: 700px) {
+  html body main .steps-section.steps-section.steps-section,
+  html body main .steps-section.steps-section.steps-section[data-tint],
+  html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-section {
+    background: none !important;
+  }
+}
+
+html body main .steps-section .steps-line {
+  background: rgba(92, 200, 255, .52);
+}
+
+html body main .steps-section .step .step-circle.step-circle {
+  background: linear-gradient(155deg, rgba(20, 79, 142, .94) 0%, rgba(10, 44, 88, .98) 100%) !important;
+  border-color: rgba(92, 200, 255, .48) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .28),
+    0 0 28px -10px rgba(92, 200, 255, .42),
+    0 20px 42px -16px rgba(3, 16, 34, .70) !important;
+}
+
+/* Combine "A clearer way to source" and "Featured products" into one tight,
+   balanced pinned frame with zero empty blue gap beneath the four circles. */
+html.js-motion body main .steps-pin-stage {
+  margin: 0 !important;
+}
+
+html.js-motion body main .steps-pin-frame > .steps-section.steps-section.steps-section {
+  padding-top: clamp(20px, 2.8vh, 32px) !important;
+  padding-bottom: clamp(26px, 3.6vh, 40px) !important;
+}
+
+html.js-motion body main .steps-pin-frame > .steps-section .panel-head {
+  margin-bottom: clamp(16px, 2.2vh, 24px) !important;
+}
+
+html.js-motion body main .steps-pin-frame > .steps-section h2 {
+  margin-bottom: 0 !important;
+}
+
+html.js-motion body main .steps-pin-frame > .featured-open.featured-open {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: clamp(16px, 2.4vh, 26px) !important;
+  padding-bottom: clamp(20px, 3vh, 34px) !important;
+}
+
+html.js-motion body main .steps-pin-frame > .featured-open .section-head {
+  margin-bottom: clamp(12px, 1.8vh, 18px) !important;
+}
+
+/* Clear the persistent mobile header when Steps pins flush to top (0). */
+@media (max-width: 767px) {
+  html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-section {
+    padding-top: 92px !important;
+  }
+}
+
+/* Keep the fixed desktop header clear when reduced motion disables header auto-hide. */
+@media (prefers-reduced-motion: reduce) {
+  html.js-motion body main .steps-pin-frame>.steps-section.steps-section.steps-section {
+    padding-top: 96px !important;
+  }
+}
+/* Logo and line on the four source circles while they are merged into one.
+   Hidden by default; useHomeScrollEffects shows it and fades it out as the
+   circles split, so without that motion the steps just show their text. */
+.steps-core {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.steps-core img { width: 44%; height: auto; margin-bottom: 10px; }
+.steps-core b { color: #fff; font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+.steps-core small { margin-top: 3px; color: #a9dcff; font-size: 12px; line-height: 1.3; }
+@media (max-width: 640px) {
+  .steps-core img { margin-bottom: 7px; }
+  .steps-core b { font-size: 12.5px; }
+  .steps-core small { font-size: 11px; }
+}
+
+/* Phones: no "Welcome to OPRL"; the deck starts with Why OPRL. */
+@media (max-width: 640px) {
+  html body main .why-section .why-panel > .why-welcome-stage {
+    display: none !important;
+  }
+
+  /* Room at the end of the deck for Browse by category to slide over it while
+     its cards stay pinned (HomeCategories.css pulls the section up into it). */
+  html.js-motion body main .why-cat-stack > .why-video-runway {
+    order: 6;
+    height: 420px;
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  html.js-motion body main .why-cat-stack > .why-video-runway {
+    height: 24px;
+  }
+}
+
+/* The hero, the stats and the card deck under them. Only phones need the box itself. */
+.facts-deck {
+  display: contents;
+}
+
+/* Phones: the four stats stay pinned under the header, fully visible, with
+   the foot of the hero photo still behind them, while the cards stack up below them. Browse by category then rises over the deck
+   (its -400px margin in HomeCategories.css); the stats let go when it is
+   --deck-gap below them, so they leave together and never overlap. */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html.js-motion body main .facts-deck {
+    --deck-gap: 14px;
+    --deck-tail: calc(400px + var(--deck-gap));
+    display: block;
+  }
+
+  /* --hero-pin-top (useHomeScrollEffects.ts) stops the photo together with
+     the stats; the margin makes both let go at the same moment too. */
+  html.js-motion body main .facts-deck > .home-hero.home-hero {
+    position: sticky;
+    top: var(--hero-pin-top, -100vh);
+    margin-bottom: calc(var(--deck-tail) + var(--facts-h, 141px) - 16px);
+  }
+
+  html.js-motion body main .facts-deck > .home-hero .hc-controls {
+    transition: opacity .25s ease, visibility .25s;
+  }
+
+  html.js-motion body main .facts-deck > .home-hero.is-scroll-held .hc-controls {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  html.js-motion body main .facts-deck > .home-facts.home-facts {
+    position: sticky;
+    top: 76px;
+    margin-top: calc(-1 * (var(--deck-tail) + var(--facts-h, 141px)));
+    margin-bottom: var(--deck-tail);
+  }
+
+  html.js-motion body main .facts-deck > .why-cat-stack {
+    margin-top: calc(-1 * var(--deck-tail));
+    padding-top: 24px;
+  }
+
+  /* Short screens: a tighter row, so header, stats and a whole card fit. */
+  html.js-motion body main .facts-deck > .home-facts.is-tight {
+    gap: 6px;
+  }
+
+  html.js-motion body main .facts-deck > .home-facts.is-tight .fact.fact:nth-child(n) {
+    min-height: 40px;
+    gap: 8px;
+    padding: 4px 8px !important;
+    border-radius: 12px !important;
+  }
+
+  html.js-motion body main .facts-deck > .home-facts.is-tight .fact > span:first-child {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  html.js-motion body main .facts-deck > .home-facts.is-tight .fact :is(p, span, b, strong, small):not(:first-child) {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}
+
+/* Parts hidden or moved in the admin panel (Site content, Home page). */
+.facts-deck.no-facts { --facts-h: 0px; }
+
+@media (min-width: 641px) {
+  html body main .facts-deck.no-why > .home-facts { margin-bottom: 38px; }
+}
+
+/* Phones: whichever section comes after the deck rises over it, as Browse by
+   category does (HomeCategories.css). */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html.js-motion body main .facts-deck + :not(#_):not(.home-categories-section) {
+    position: relative;
+    z-index: 5;
+    margin-top: -400px !important;
+    border-radius: 28px 28px 0 0 !important;
+  }
+  html.js-motion body main .facts-deck + .brand-story-section:not(#_) { clip-path: inset(0 round 28px 28px 0 0); }
+  /* The quote banner is shorter than the film card it has to cover. */
+  html.js-motion body main .facts-deck + .cta-band:not(#_):not(#_) { display: grid; align-content: center; min-height: 460px; background: #fff !important; }
+  /* Customer feedback shows the page behind it; the film card must not shine through. */
+  html.js-motion body main .facts-deck:not(.no-why) + .review-phone:not(#_) { background: linear-gradient(#1f587f, #1c4f76) !important; }
+  /* Without Why OPRL there is no film card to rise over. */
+  html.js-motion body main .facts-deck.no-why + :not(#_):not(#_) { margin-top: 0 !important; }
+  html.js-motion body main .facts-deck.no-why > .home-facts:not(#_) { margin-bottom: 24px !important; }
 }

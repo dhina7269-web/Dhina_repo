@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { WORD_H, WORD_W, WORDMARK_GLYPHS } from "@/lib/oprlWordmark";
 import "./HomeIntro.css";
-import { WORD_H, WORD_W, WORDMARK_GLYPHS } from "@/components/OprlWordmark";
 
 /**
  * Home intro, played on every full load of "/" (index.html sets `html.oprl-intro`
@@ -22,7 +22,6 @@ import { WORD_H, WORD_W, WORDMARK_GLYPHS } from "@/components/OprlWordmark";
  * Click, tap, any key (except Tab), wheel, or the Skip button ends it at once.
  * Letters (Bodoni Moda outlines) & emblem are inline SVG geometry (zero font wait, sharp at any zoom).
  */
-
 
 // Zoom target: centred inside the unbroken thick vertical stem of R
 // (x=225.53..240.47, y=0..100).

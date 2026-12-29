@@ -1,18 +1,12 @@
-import type { SVGProps } from "react";
-
 /**
- * The OPRL wordmark in the same letters as the home intro: Bodoni Moda
- * (weight 500, SIL Open Font License) outlines, inlined as SVG so there is no
- * font download and the letters stay sharp at any size. Colour follows
- * currentColor.
+ * OPRL wordmark used by the home intro and the footer: letter outlines from
+ * Bodoni Moda (weight 500, SIL Open Font License), scaled to a 100-unit cap
+ * height. Inlined so there is no font download and the letters stay sharp.
  */
 
 export const WORD_W = 399.27;
 export const WORD_H = 100;
 
-// Letter outlines from Bodoni Moda (weight 500, SIL Open Font License), scaled
-// to a 100-unit cap height. Inlined so there is no font download and the
-// letters stay sharp at any zoom.
 export const WORDMARK_GLYPHS: Array<{
   x: number;
   w: number;
@@ -44,13 +38,3 @@ export const WORDMARK_GLYPHS: Array<{
     path: "M73.47 100L0 100L0 97.4L12.07 97.4L12.07 2.6L0 2.6L0 0L38.93 0L38.93 2.6L27 2.6L27 97.4L45.47 97.4Q53.2 97.4 58.07 95.5Q62.93 93.6 65.63 90.03Q68.33 86.47 69.47 81.4Q70.6 76.33 70.8 70L70.8 70L73.47 70L73.47 100Z",
   },
 ];
-
-export function OprlWordmark({ title = "OPRL", ...props }: SVGProps<SVGSVGElement> & { title?: string }) {
-  return (
-    <svg viewBox={`0 -2 ${WORD_W} ${WORD_H + 4}`} role="img" aria-label={title} fill="currentColor" {...props}>
-      {WORDMARK_GLYPHS.map((g, i) => (
-        <path key={i} d={g.path} transform={`translate(${g.x} 0)`} fillRule={g.evenOdd ? "evenodd" : undefined} />
-      ))}
-    </svg>
-  );
-}

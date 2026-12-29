@@ -2,13 +2,15 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { products, publishes } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { logActivity } from "../activity/store";
+import { applyUpdate, prepareUpdate } from "./siteData";
 import { dataDir, projectRoot, publicImagesDir, UPLOADED_IMAGE } from "./paths";
-import { buildLegacyRedirects, listCatalogueDiff, loadCatalogueEntries, mergeCardImages, remapPhotos, type CatalogueChange, type CatalogueEntry } from "./catalogue";
+import { diffSnapshots, summarise, type PublishChanges } from "./changes";
+import { buildLegacyRedirects, loadCatalogueEntries, mergeCardImages, remapPhotos, type CatalogueEntry } from "./catalogue";
 import {
   exportGalleryPhotos,
   exportHeroSlides,
@@ -16,21 +18,27 @@ import {
   exportHomeImages,
   exportJobs,
   exportReviews,
+  exportHomeContent,
+  getStoredHome,
   getSettings,
   publicSettings,
 } from "../content/store";
 import { galleryPhotos, heroSlides, homeImageSlots } from "../../drizzle/schema";
+import { homePictures } from "../../shared/homeContent";
 
 /**
  * "Publish changes" and "Roll back".
  *
  * Both run as a background job: the request that starts one returns at once
  * with the publish id, and the admin panel polls `publishState` until it
- * finishes. A build takes about a minute, longer than a proxy will hold a
- * request open.
+ * finishes: a full build can take longer than a proxy will hold a request open.
  *
- * The site is built into a side folder (dist/.build-<id>) and swapped in only
- * when the build has succeeded, so visitors never see a missing or half-built
+ * Usually only the data and the pages are written again (siteData.ts), which
+ * takes seconds. The site is bundled anew only when its code has changed since
+ * the live site was built.
+ *
+ * The site is made in a side folder (dist/.build-<id>) and put live only when
+ * everything in it is ready, so visitors never see a missing or half-built
  * dist/public. If anything fails, the catalogue files are put back as they
  * were and the live site is untouched.
  */
@@ -100,6 +108,7 @@ export function dataFiles() {
     heroSlides: path.join(dir, "hero-slides.json"),
     homeFeatured: path.join(dir, "home-featured.json"),
     homeImages: path.join(dir, "home-images.json"),
+    homeContent: path.join(dir, "home-content.json"),
   };
 }
 
@@ -137,6 +146,8 @@ export function writeSnapshotFiles(s: Snapshot) {
     ["heroSlides", s.heroSlides],
     ["homeFeatured", s.homeFeatured],
     ["homeImages", s.homeImages],
+    // Versions from before these texts could be changed showed the originals.
+    ["homeContent", s.homeContent ?? {}],
   ];
   for (const [key, value] of entries) {
     if (value !== undefined) fs.writeFileSync(f[key], JSON.stringify(value));
@@ -156,28 +167,86 @@ async function renameWithRetry(from: string, to: string) {
   }
 }
 
-/** Build the site into a side folder, then swap it in for dist/public. */
+/** Delete a folder. Leftovers are harmless (removed at the next start), so a locked one is not an error. */
+function removeFolder(dir: string) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (err) {
+    console.warn(`[Publish] Could not remove ${path.basename(dir)}:`, (err as Error).message);
+  }
+}
+
+const filesIn = (dir: string): string[] =>
+  fs.existsSync(dir)
+    ? fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter(e => e.isFile())
+        .map(e => path.relative(dir, path.join(e.parentPath, e.name)))
+    : [];
+
+/**
+ * Make `live` the same as `next` file by file. Pages are copied last, once
+ * every script and picture they need is there; files the new site no longer
+ * has are removed after that.
+ */
+async function copyOver(next: string, live: string) {
+  const files = filesIn(next);
+  const isPage = (f: string) => f.endsWith(".html");
+  for (const f of [...files.filter(f => !isPage(f)), ...files.filter(isPage)]) {
+    const to = path.join(live, f);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        fs.copyFileSync(path.join(next, f), to);
+        break;
+      } catch (err) {
+        if (attempt >= 9) throw err;
+        await new Promise(r => setTimeout(r, 200));
+      }
+    }
+  }
+  const keep = new Set(files);
+  for (const f of filesIn(live)) if (!keep.has(f)) fs.rmSync(path.join(live, f), { force: true });
+}
+
+/**
+ * Put the finished build in place of the live site. Normally the folders are
+ * renamed. Windows refuses that while any program (an editor, a file watcher,
+ * the virus scanner) has a folder inside open; the files are then copied over.
+ */
+export async function swapSite(next: string, live: string, old: string) {
+  const hadLive = fs.existsSync(live);
+  try {
+    if (hadLive) await renameWithRetry(live, old);
+    await renameWithRetry(next, live);
+  } catch (err) {
+    console.warn("[Publish] The site folder is in use; copying the files instead.", (err as Error).message);
+    if (hadLive && !fs.existsSync(live)) {
+      try {
+        fs.renameSync(old, live);
+      } catch {
+        await copyOver(old, live);
+      }
+    }
+    await copyOver(next, live);
+  }
+  removeFolder(old);
+}
+
+/** Make the new site in a side folder, then swap it in for dist/public. */
 async function rebuild(jobId: number) {
   const root = projectRoot();
   const dist = path.join(root, "dist");
-  const live = path.join(dist, "public");
   const next = path.join(dist, `.build-${jobId}`);
-  const old = path.join(dist, `.old-${jobId}`);
-  fs.rmSync(next, { recursive: true, force: true });
+  const live = path.join(dist, "public");
+  removeFolder(next);
   try {
-    await run(process.execPath, [viteBin(), "build", "--outDir", next, "--emptyOutDir"], root);
+    const dataOnly = prepareUpdate(root, live, next, process.env.SITE_URL);
+    if (!dataOnly) await run(process.execPath, [viteBin(), "build", "--outDir", next, "--emptyOutDir"], root);
     await run(process.execPath, [path.join("scripts", "prerender.mjs")], root, { ...process.env, PRERENDER_OUT: next });
-    const hadLive = fs.existsSync(live);
-    if (hadLive) await renameWithRetry(live, old);
-    try {
-      await renameWithRetry(next, live);
-    } catch (err) {
-      if (hadLive) await renameWithRetry(old, live); // put the previous site back
-      throw err;
-    }
-    fs.rmSync(old, { recursive: true, force: true });
+    if (dataOnly) await applyUpdate(root, next, live);
+    else await swapSite(next, live, path.join(dist, `.old-${jobId}`));
   } finally {
-    fs.rmSync(next, { recursive: true, force: true });
+    removeFolder(next);
   }
 }
 
@@ -211,6 +280,7 @@ export async function imagesInSnapshots(): Promise<Set<string>> {
     }
     for (const slide of (s.snapshot?.heroSlides ?? []) as { image?: string | null }[]) add(slide.image);
     for (const slot of Object.values(s.snapshot?.homeImages ?? {}) as { src?: string }[]) add(slot.src);
+    homePictures(s.snapshot?.homeContent).forEach(add);
     for (const row of (s.snapshot?.photos ?? []) as [number, string, string][]) add(row?.[1]);
   }
   return used;
@@ -227,6 +297,7 @@ export async function imagesInDatabase(): Promise<Set<string>> {
   }
   for (const s of await db.select({ image: heroSlides.image }).from(heroSlides)) add(s.image);
   for (const s of await db.select({ image: homeImageSlots.image }).from(homeImageSlots)) add(s.image);
+  homePictures(await getStoredHome()).forEach(add);
   for (const s of await db.select({ image: galleryPhotos.image }).from(galleryPhotos)) add(s.image);
   return used;
 }
@@ -280,7 +351,31 @@ async function snapshotFromDatabase(): Promise<Snapshot> {
     heroSlides: await exportHeroSlides(),
     homeFeatured: await exportHomeFeatured(),
     homeImages: await exportHomeImages(),
+    homeContent: await exportHomeContent(),
   };
+}
+
+/** The version that was live before publish `id`; null when it was the first. */
+async function snapshotBefore(id: number): Promise<{ id: number; snapshot: Snapshot } | null> {
+  const db = await requireDb();
+  const [row] = await db
+    .select({ id: publishes.id, snapshot: publishes.snapshot })
+    .from(publishes)
+    .where(and(lt(publishes.id, id), isNotNull(publishes.snapshot), inArray(publishes.status, ["success", "rollback"])))
+    .orderBy(desc(publishes.id))
+    .limit(1);
+  return row?.snapshot?.products ? { id: row.id, snapshot: row.snapshot } : null;
+}
+
+/** The one-line summary kept in the activity log, so it outlives the pruned snapshots. */
+async function summaryFor(id: number, snapshot: Snapshot): Promise<string> {
+  try {
+    const before = await snapshotBefore(id);
+    return before ? summarise(diffSnapshots(snapshot, before.snapshot)) : "First publish";
+  } catch (err) {
+    console.error("[Publish] Could not summarise the changes:", (err as Error).message);
+    return "";
+  }
 }
 
 async function runJob(id: number, userId: number, kind: "publish" | "rollback", fromPublishId?: number, rollbackTo?: Snapshot) {
@@ -295,11 +390,12 @@ async function runJob(id: number, userId: number, kind: "publish" | "rollback", 
       productCount: snapshot.products.length,
       snapshot,
     });
+    const summary = await summaryFor(id, snapshot);
     await pruneSnapshots();
     await logActivity(
       kind === "publish"
-        ? { action: "published", entityType: "publish", entityId: id, userId, changes: { productCount: snapshot.products.length } }
-        : { action: "rollback", entityType: "publish", entityId: id, userId, changes: { fromPublishId } }
+        ? { action: "published", entityType: "publish", entityId: id, userId, changes: { productCount: snapshot.products.length, summary } }
+        : { action: "rollback", entityType: "publish", entityId: id, userId, changes: { fromPublishId, summary } }
     );
     await removeOrphanImages().catch(err => console.error("[Publish] Image clean-up failed:", err.message));
   } catch (err) {
@@ -378,18 +474,43 @@ export async function markInterruptedPublishes() {
     .update(publishes)
     .set({ status: "failed", error: "The server restarted while this was running. The live site was not changed.", finishedAt: new Date() })
     .where(eq(publishes.status, "running"));
-  // Side folders left behind by an interrupted build.
+  // Side folders left behind by an interrupted build. If it stopped halfway
+  // through the swap, the previous site is still in .old-<id>: put it back.
   const dist = path.join(projectRoot(), "dist");
-  for (const name of fs.existsSync(dist) ? fs.readdirSync(dist) : []) {
-    if (/^\.(build|old)-\d+$/.test(name)) fs.rmSync(path.join(dist, name), { recursive: true, force: true });
+  const live = path.join(dist, "public");
+  for (const name of fs.existsSync(dist) ? fs.readdirSync(dist).sort() : []) {
+    if (!/^\.(build|old)-\d+$/.test(name)) continue;
+    const dir = path.join(dist, name);
+    if (name.startsWith(".old-") && !fs.existsSync(live)) await copyOver(dir, live);
+    removeFolder(dir);
   }
 }
 
 /**
- * The product-by-product list of what "Publish changes" will change, against
- * the newest published snapshot. Null before the first publish.
+ * What one past publish changed, against the version that was live before it.
+ * `first` when there was none; null when either copy is no longer kept.
  */
-export async function pendingProductChanges(): Promise<CatalogueChange[] | null> {
+export async function publishChanges(id: number): Promise<({ first: false } & PublishChanges) | { first: true } | null> {
+  const db = await requireDb();
+  const [row] = await db.select({ status: publishes.status, snapshot: publishes.snapshot }).from(publishes).where(eq(publishes.id, id)).limit(1);
+  if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Publish not found." });
+  if (!row.snapshot?.products) return null;
+  const before = await snapshotBefore(id);
+  if (before) return { first: false, ...diffSnapshots(row.snapshot, before.snapshot) };
+  // Nothing earlier is kept: either this was the first, or the earlier copies were pruned.
+  const [earlier] = await db
+    .select({ id: publishes.id })
+    .from(publishes)
+    .where(and(lt(publishes.id, id), inArray(publishes.status, ["success", "rollback"])))
+    .limit(1);
+  return earlier ? null : { first: true };
+}
+
+/**
+ * What "Publish changes" will change, against the newest published snapshot.
+ * Null before the first publish.
+ */
+export async function pendingPublishChanges(): Promise<PublishChanges | null> {
   const db = await requireDb();
   const [latest] = await db
     .select({ snapshot: publishes.snapshot })
@@ -398,5 +519,5 @@ export async function pendingProductChanges(): Promise<CatalogueChange[] | null>
     .orderBy(desc(publishes.id))
     .limit(1);
   if (!latest?.snapshot?.products) return null;
-  return listCatalogueDiff(await loadCatalogueEntries(), latest.snapshot.products as CatalogueEntry[]);
+  return diffSnapshots(await snapshotFromDatabase(), latest.snapshot);
 }

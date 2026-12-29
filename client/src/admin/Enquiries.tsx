@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
-import { useUi } from "./ui";
+import { initials, useUi } from "./ui";
 import { formatInr, greetingName } from "@shared/quote";
 import { QUOTE_STATUS_LABEL } from "./Quotes";
 
@@ -25,6 +25,32 @@ type EnquiryRow = {
   createdAt: Date;
 };
 
+/** Enquiries and job applications share these screens but never one list. */
+const AREAS = {
+  sales: {
+    base: "/admin/enquiries",
+    title: "Enquiries",
+    intro: "Quote requests and contact messages from the website.",
+    one: "enquiry",
+    many: "enquiries",
+    all: "All enquiries",
+    empty: "New messages from the website forms will appear here.",
+    search: "Search name, phone, email, product, message",
+  },
+  jobs: {
+    base: "/admin/applications",
+    title: "Job applications",
+    intro: "Applications sent from the Careers page, with the CV attached.",
+    one: "application",
+    many: "applications",
+    all: "All job applications",
+    empty: "Applications sent from the Careers page will appear here.",
+    search: "Search name, phone, email, job title, message",
+  },
+} as const;
+type Area = keyof typeof AREAS;
+const areaOf = (kind: Kind): Area => (kind === "job" ? "jobs" : "sales");
+
 const KIND_LABEL: Record<Kind, string> = { quote: "Quote", contact: "Contact", job: "Job" };
 const STATUS_LABEL: Record<Status, string> = { new: "New", contacted: "Contacted", closed: "Closed", spam: "Spam" };
 const STATUSES: Status[] = ["new", "contacted", "closed", "spam"];
@@ -45,12 +71,12 @@ const readable = (url: string) => {
   }
 };
 
-function useFilters() {
+function useFilters(area: Area) {
   const search = useSearch();
   const [, navigate] = useLocation();
   const p = new URLSearchParams(search);
   const status = (STATUSES as string[]).includes(p.get("status") || "") ? (p.get("status") as Status) : undefined;
-  const kind = ["quote", "contact", "job"].includes(p.get("kind") || "") ? (p.get("kind") as Kind) : undefined;
+  const kind = ["quote", "contact"].includes(p.get("kind") || "") ? (p.get("kind") as Kind) : undefined;
   const assignedToParam = p.get("assignedTo");
   const assignedTo = assignedToParam === "unassigned" ? -1 : assignedToParam ? Number(assignedToParam) : undefined;
   const followUp = p.get("followUp") === "true" ? true : undefined;
@@ -67,22 +93,24 @@ function useFilters() {
     if (merged.q) out.set("q", merged.q);
     if (merged.page > 1) out.set("page", String(merged.page));
     const qs = out.toString();
-    navigate(`/admin/enquiries${qs ? `?${qs}` : ""}`);
+    navigate(`${AREAS[area].base}${qs ? `?${qs}` : ""}`);
   }
   return { status, kind, assignedTo, followUp, q, page, set };
 }
 
-export function EnquiryList() {
-  const { status, kind, assignedTo, followUp, q, page, set } = useFilters();
+export function EnquiryList({ area = "sales" }: { area?: Area }) {
+  const { status, kind, assignedTo, followUp, q, page, set } = useFilters(area);
+  const words = AREAS[area];
   const [text, setText] = useState(q);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<Status | "">("");
   const [bulkAssignedTo, setBulkAssignedTo] = useState<string>("");
   useEffect(() => setText(q), [q]);
-  const counts = trpc.enquiries.counts.useQuery();
+  const filters = { area, kind, q: q || undefined, assignedTo, followUp };
+  const counts = trpc.enquiries.counts.useQuery(filters, { placeholderData: prev => prev });
   const users = trpc.users.list.useQuery();
   const list = trpc.enquiries.list.useQuery(
-    { status, kind, q: q || undefined, page, assignedTo, followUp },
+    { ...filters, status, page },
     { placeholderData: prev => prev }
   );
   const { toast, confirm } = useUi();
@@ -93,16 +121,20 @@ export function EnquiryList() {
     setSelected(new Set());
     void utils.enquiries.list.invalidate();
     void utils.enquiries.counts.invalidate();
+    void utils.enquiries.badges.invalidate();
   };
   const bulkUpdate = trpc.enquiries.bulkUpdate.useMutation({ onError: e => toast(e.message, "error") });
   const bulkDelete = trpc.enquiries.bulkDelete.useMutation({ onError: e => toast(e.message, "error") });
   // A selection only makes sense for the rows on screen.
-  const viewKey = `${status}|${kind}|${assignedTo}|${followUp}|${q}|${page}`;
+  const viewKey = `${area}|${status}|${kind}|${assignedTo}|${followUp}|${q}|${page}`;
   useEffect(() => setSelected(new Set()), [viewKey]);
   const data = list.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
-  const exportParams = new URLSearchParams();
+  const narrowed = Boolean(kind || q || assignedTo || followUp);
+  const clearFilters = () => set({ kind: undefined, q: "", assignedTo: undefined, followUp: undefined });
+
+  const exportParams = new URLSearchParams({ area });
   if (status) exportParams.set("status", status);
   if (kind) exportParams.set("kind", kind);
   if (q) exportParams.set("q", q);
@@ -145,7 +177,7 @@ export function EnquiryList() {
           setBulkStatus("");
           setBulkAssignedTo("");
           afterBulk();
-          toast(`Updated ${r.count} ${r.count === 1 ? "enquiry" : "enquiries"}.`);
+          toast(`Updated ${r.count} ${r.count === 1 ? words.one : words.many}.`);
         },
       }
     );
@@ -155,7 +187,7 @@ export function EnquiryList() {
     const ids = Array.from(selected);
     if (!ids.length) return;
     const ok = await confirm({
-      title: `Delete ${ids.length} ${ids.length === 1 ? "enquiry" : "enquiries"}?`,
+      title: `Delete ${ids.length} ${ids.length === 1 ? words.one : words.many}?`,
       body: "They are removed for good, together with any attached CV. This cannot be undone.",
       confirmLabel: "Delete",
       danger: true,
@@ -166,7 +198,7 @@ export function EnquiryList() {
       {
         onSuccess: r => {
           afterBulk();
-          toast(`Deleted ${r.count} ${r.count === 1 ? "enquiry" : "enquiries"}.`);
+          toast(`Deleted ${r.count} ${r.count === 1 ? words.one : words.many}.`);
         },
       }
     );
@@ -179,10 +211,10 @@ export function EnquiryList() {
     <>
       <div className="adm-head">
         <div>
-          <h1>Enquiries</h1>
-          <p className="adm-muted">Quote requests, contact messages and job applications from the website.</p>
+          <h1>{words.title}</h1>
+          <p className="adm-muted">{words.intro}</p>
         </div>
-        <a className="adm-btn adm-btn-ghost" href={`/api/admin/enquiries.csv${exportParams.size ? `?${exportParams}` : ""}`}>
+        <a className="adm-btn adm-btn-ghost" href={`/api/admin/enquiries.csv?${exportParams}`}>
           Export to Excel
         </a>
       </div>
@@ -201,15 +233,16 @@ export function EnquiryList() {
 
       <div className="adm-filters">
         <form onSubmit={onSearch} className="adm-search">
-          <input className="adm-input" type="search" placeholder="Search name, phone, email, product, message" value={text} onChange={e => setText(e.target.value)} />
+          <input className="adm-input" type="search" placeholder={words.search} value={text} onChange={e => setText(e.target.value)} />
           <button className="adm-btn" type="submit">Search</button>
         </form>
-        <select className="adm-select" value={kind || ""} onChange={e => set({ kind: (e.target.value || undefined) as Kind | undefined })} aria-label="Type">
-          <option value="">All types</option>
-          <option value="quote">Quote requests</option>
-          <option value="contact">Contact messages</option>
-          <option value="job">Job applications</option>
-        </select>
+        {area === "sales" && (
+          <select className="adm-select" value={kind || ""} onChange={e => set({ kind: (e.target.value || undefined) as Kind | undefined })} aria-label="Type">
+            <option value="">All types</option>
+            <option value="quote">Quote requests</option>
+            <option value="contact">Contact messages</option>
+          </select>
+        )}
         <select className="adm-select" value={assignedTo ? String(assignedTo) : ""} onChange={e => set({ assignedTo: e.target.value === "unassigned" ? -1 : e.target.value ? Number(e.target.value) : undefined })} aria-label="Assignee">
           <option value="">All assignees</option>
           <option value="unassigned">Unassigned</option>
@@ -217,10 +250,13 @@ export function EnquiryList() {
             <option key={u.id} value={u.id}>{u.name}</option>
           ))}
         </select>
-        <label className="adm-check" style={{ margin: 0 }}>
-          <input type="checkbox" checked={followUp} onChange={e => set({ followUp: e.target.checked || undefined })} />
+        <label className="adm-check">
+          <input type="checkbox" checked={Boolean(followUp)} onChange={e => set({ followUp: e.target.checked || undefined })} />
           Follow-up due
         </label>
+        {narrowed && (
+          <button className="adm-btn adm-btn-ghost" type="button" onClick={clearFilters}>Clear filters</button>
+        )}
       </div>
 
       {selected.size > 0 && (
@@ -258,8 +294,24 @@ export function EnquiryList() {
       {list.isError && <p className="adm-error">{list.error.message}</p>}
       {data && data.rows.length === 0 && (
         <div className="adm-card adm-empty">
-          <h2>No enquiries {status || kind || q ? "match these filters" : "yet"}</h2>
-          <p>New messages from the website forms will appear here.</p>
+          {narrowed ? (
+            <>
+              <h2>No {words.many} match these filters</h2>
+              <p>
+                {followUp
+                  ? `“Follow-up due” is ticked, so only ${words.many} whose follow-up date has passed are listed.`
+                  : "Other ones may be hidden by the filters above."}
+              </p>
+              <button className="adm-btn" type="button" onClick={clearFilters}>Clear filters</button>
+            </>
+          ) : status ? (
+            <h2>No {words.many} marked “{STATUS_LABEL[status]}”</h2>
+          ) : (
+            <>
+              <h2>No {words.many} yet</h2>
+              <p>{words.empty}</p>
+            </>
+          )}
         </div>
       )}
 
@@ -280,18 +332,19 @@ export function EnquiryList() {
                   type="checkbox"
                   checked={selected.has(e.id)}
                   onChange={() => toggleSelect(e.id)}
-                  aria-label={`Select enquiry from ${e.name}`}
+                  aria-label={`Select ${words.one} from ${e.name}`}
                 />
               </label>
-              <Link href={`/admin/enquiries/${e.id}`} className="adm-srow-link">
+              <Link href={`${words.base}/${e.id}`} className="adm-srow-link">
+              <span className="adm-avatar" aria-hidden="true">{initials(e.name)}</span>
               <div className="adm-row-main">
                 <div className="adm-row-top">
-                  {!e.seenAt && <span className="adm-badge" style={{ background: "#fdf0e6", color: "#a8440c" }}>Unread</span>}
+                  {!e.seenAt && <span className="adm-badge k-unread">Unread</span>}
                   <span className={`adm-badge k-${e.kind}`}>{KIND_LABEL[e.kind]}</span>
                   <b>{e.name}</b>
                   {e.hasFile && <span className="adm-clip">CV</span>}
-                  {e.assigneeName && <span className="adm-muted">→ {e.assigneeName}</span>}
-                  {e.followUpDate && new Date(e.followUpDate) < new Date() && <span className="adm-badge" style={{ background: "#fdecec", color: "#a12121" }}>Overdue</span>}
+                  {e.assigneeName && <span className="adm-muted adm-small">→ {e.assigneeName}</span>}
+                  {e.followUpDate && (e.status === "new" || e.status === "contacted") && new Date(e.followUpDate) < new Date() && <span className="adm-badge k-overdue">Overdue</span>}
                 </div>
                 <div className="adm-row-about">{e.product || e.position || e.message}</div>
                 <div className="adm-row-contact">{[e.phone, e.email].filter(Boolean).join(" · ")}</div>
@@ -309,7 +362,7 @@ export function EnquiryList() {
       {data && pages > 1 && (
         <div className="adm-pager">
           <button className="adm-btn adm-btn-ghost" type="button" disabled={page <= 1} onClick={() => set({ page: page - 1 })}>Previous</button>
-          <span>Page {page} of {pages} · {data.total} enquiries</span>
+          <span>Page {page} of {pages} · {data.total} {words.many}</span>
           <button className="adm-btn adm-btn-ghost" type="button" disabled={page >= pages} onClick={() => set({ page: page + 1 })}>Next</button>
         </div>
       )}
@@ -323,7 +376,7 @@ const ordinal = (n: number) => {
   return `${n}${t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 };
 
-export function EnquiryDetail({ id }: { id: number }) {
+export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area }) {
   const utils = trpc.useUtils();
   const q = trpc.enquiries.get.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0, retry: false });
   const users = trpc.users.list.useQuery();
@@ -342,11 +395,19 @@ export function EnquiryDetail({ id }: { id: number }) {
     }
   }, [q.data?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Older links (alert emails, activity) open every kind under Enquiries.
+  const realArea = q.data ? areaOf(q.data.kind) : area;
+  const words = AREAS[realArea];
+  useEffect(() => {
+    if (realArea !== area) navigate(`${AREAS[realArea].base}/${id}`, { replace: true });
+  }, [realArea, area, id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Opening an enquiry marks it as seen (separate from its status).
   const markSeen = trpc.enquiries.markSeen.useMutation({
     onSuccess: () => {
       void utils.enquiries.list.invalidate();
       void utils.enquiries.counts.invalidate();
+      void utils.enquiries.badges.invalidate();
     },
   });
   const seenSent = useRef<number | null>(null);
@@ -362,6 +423,7 @@ export function EnquiryDetail({ id }: { id: number }) {
       utils.enquiries.get.setData({ id }, data);
       void utils.enquiries.list.invalidate();
       void utils.enquiries.counts.invalidate();
+      void utils.enquiries.badges.invalidate();
     },
     onError: e => toast(e.message, "error"),
   });
@@ -369,8 +431,9 @@ export function EnquiryDetail({ id }: { id: number }) {
     onSuccess: () => {
       void utils.enquiries.list.invalidate();
       void utils.enquiries.counts.invalidate();
-      toast("Enquiry deleted.");
-      navigate("/admin/enquiries");
+      void utils.enquiries.badges.invalidate();
+      toast(realArea === "jobs" ? "Application deleted." : "Enquiry deleted.");
+      navigate(words.base);
     },
     onError: e => toast(e.message, "error"),
   });
@@ -392,7 +455,7 @@ export function EnquiryDetail({ id }: { id: number }) {
 
   async function onDelete() {
     const ok = await confirm({
-      title: "Delete this enquiry?",
+      title: `Delete this ${words.one}?`,
       body: "It is removed for good, together with any attached CV. This cannot be undone.",
       confirmLabel: "Delete",
       danger: true,
@@ -405,7 +468,7 @@ export function EnquiryDetail({ id }: { id: number }) {
     return (
       <>
         <p className="adm-error">{q.error?.message || "Enquiry not found."}</p>
-        <Link href="/admin/enquiries">Back to enquiries</Link>
+        <Link href={words.base}>Back to {words.many}</Link>
       </>
     );
   }
@@ -422,7 +485,7 @@ export function EnquiryDetail({ id }: { id: number }) {
 
   return (
     <>
-      <Link href="/admin/enquiries" className="adm-back">← All enquiries</Link>
+      <Link href={words.base} className="adm-back">← {words.all}</Link>
       <div className="adm-head">
         <div>
           <h1>{e.name}</h1>
@@ -442,6 +505,7 @@ export function EnquiryDetail({ id }: { id: number }) {
       </div>
 
       <div className="adm-detail">
+        <div className="adm-stack">
         <section className="adm-card">
           <dl className="adm-dl">
             <dt>Phone</dt>
@@ -472,6 +536,55 @@ export function EnquiryDetail({ id }: { id: number }) {
           </dl>
           <h2 className="adm-sub">Message</h2>
           <p className="adm-message">{e.message}</p>
+        </section>
+
+        <section className="adm-card">
+          <h2>Reply by email</h2>
+          {e.email ? (
+            <form
+              onSubmit={ev => {
+                ev.preventDefault();
+                if (!replyBody.trim()) return;
+                reply.mutate({ id: e.id, subject: replySubject.trim() || undefined, body: replyBody });
+              }}
+            >
+              <input
+                className="adm-input"
+                placeholder={`Subject (default: Re: your ${e.product || e.position || "enquiry"})`}
+                value={replySubject}
+                onChange={ev => setReplySubject(ev.target.value)}
+                maxLength={300}
+              />
+              <textarea
+                className="adm-textarea"
+                rows={5}
+                value={replyBody}
+                onChange={ev => setReplyBody(ev.target.value)}
+                placeholder={`Write your reply to ${e.email}…`}
+                required
+              />
+              <button className="adm-btn adm-btn-sm" type="submit" disabled={reply.isPending || !replyBody.trim()}>
+                {reply.isPending ? "Sending…" : `Send to ${e.email}`}
+              </button>
+              <p className="adm-hint">Sent from the server's mailbox; the {words.one} is marked “Contacted” if it was still new.</p>
+            </form>
+          ) : (
+            <p className="adm-muted adm-small">No email address on this enquiry — call or WhatsApp instead.</p>
+          )}
+          {replies.data && replies.data.length > 0 && (
+            <div className="adm-replies">
+              {replies.data.map(r => (
+                <details key={r.id} className="adm-reply">
+                  <summary>
+                    {r.ok ? "✓" : "✗"} {r.userName || "Staff"} → {r.toAddress} · {fmt(r.createdAt)}
+                    {!r.ok && <span className="adm-error adm-small"> failed</span>}
+                  </summary>
+                  {r.body && <pre className="adm-reply-body">{r.body}</pre>}
+                  {!r.ok && r.error && <p className="adm-error adm-small">{r.error}</p>}
+                </details>
+              ))}
+            </div>
+          )}
         </section>
 
         {e.kind !== "job" && (
@@ -505,7 +618,7 @@ export function EnquiryDetail({ id }: { id: number }) {
             <ul className="adm-dup-list">
               {duplicates.data.map(d => (
                 <li key={d.id}>
-                  <Link href={`/admin/enquiries/${d.id}`} className="adm-dup-link">
+                  <Link href={`${AREAS[areaOf(d.kind)].base}/${d.id}`} className="adm-dup-link">
                     #{d.id} · {KIND_LABEL[d.kind]} · {STATUS_LABEL[d.status]} · {fmt(d.createdAt)}
                   </Link>
                   <span className="adm-muted adm-small">
@@ -517,6 +630,8 @@ export function EnquiryDetail({ id }: { id: number }) {
             </ul>
           </section>
         )}
+
+        </div>
 
         <aside className="adm-card adm-side">
           <h2>Status</h2>
@@ -554,53 +669,6 @@ export function EnquiryDetail({ id }: { id: number }) {
 
           <p className="adm-hint">Status and assignment save as soon as you change them.</p>
 
-          <h2 className="adm-sub">Reply by email</h2>
-          {e.email ? (
-            <form
-              onSubmit={ev => {
-                ev.preventDefault();
-                if (!replyBody.trim()) return;
-                reply.mutate({ id: e.id, subject: replySubject.trim() || undefined, body: replyBody });
-              }}
-            >
-              <input
-                className="adm-input"
-                placeholder={`Subject (default: Re: your ${e.product || e.position || "enquiry"})`}
-                value={replySubject}
-                onChange={ev => setReplySubject(ev.target.value)}
-                maxLength={300}
-              />
-              <textarea
-                className="adm-textarea"
-                rows={5}
-                value={replyBody}
-                onChange={ev => setReplyBody(ev.target.value)}
-                placeholder={`Write your reply to ${e.email}…`}
-                required
-              />
-              <button className="adm-btn adm-btn-sm" type="submit" disabled={reply.isPending || !replyBody.trim()}>
-                {reply.isPending ? "Sending…" : `Send to ${e.email}`}
-              </button>
-              <p className="adm-hint">Sent from the server's mailbox; the enquiry is marked “Contacted” if it was still new.</p>
-            </form>
-          ) : (
-            <p className="adm-muted adm-small">No email address on this enquiry — call or WhatsApp instead.</p>
-          )}
-          {replies.data && replies.data.length > 0 && (
-            <div className="adm-replies">
-              {replies.data.map(r => (
-                <details key={r.id} className="adm-reply">
-                  <summary>
-                    {r.ok ? "✓" : "✗"} {r.userName || "Staff"} → {r.toAddress} · {fmt(r.createdAt)}
-                    {!r.ok && <span className="adm-error adm-small"> failed</span>}
-                  </summary>
-                  {r.body && <pre className="adm-reply-body">{r.body}</pre>}
-                  {!r.ok && r.error && <p className="adm-error adm-small">{r.error}</p>}
-                </details>
-              ))}
-            </div>
-          )}
-
           <form
             onSubmit={ev => {
               ev.preventDefault();
@@ -616,7 +684,7 @@ export function EnquiryDetail({ id }: { id: number }) {
             }}
           >
             <h2 className="adm-sub">Follow-up</h2>
-            <div style={{ display: "flex", gap: 6 }}>
+            <div className="adm-inline-row">
               <input
                 type="datetime-local"
                 className="adm-input"
@@ -655,7 +723,7 @@ export function EnquiryDetail({ id }: { id: number }) {
             <>
               <h2 className="adm-sub">Danger zone</h2>
               <button className="adm-btn adm-btn-danger adm-btn-sm" type="button" disabled={remove.isPending} onClick={() => void onDelete()}>
-                Delete enquiry
+                Delete {words.one}
               </button>
             </>
           )}

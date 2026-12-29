@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { homeContent } from "@/lib/homeContent";
+import { setHeroTone } from "@/lib/pageMarks";
+import phoneHero from "../data/phone-hero.json";
 import slidesData from "../data/hero-slides.json";
+import type { Device } from "@shared/homeContent";
 import "./HeroCarousel.css";
 
 /**
@@ -19,14 +23,32 @@ export type HeroSlide = {
   subtitle: string;
 };
 
-export const heroSlides = slidesData as HeroSlide[];
-const slides = heroSlides;
+/** Shown if every slide of a version is hidden: the page needs a headline. */
+const FALLBACK: HeroSlide[] = [
+  {
+    image: "/images/hero-eye-screen-v2.webp",
+    tone: "dark",
+    position: "50% 30%",
+    title: "Tools for the work behind every",
+    em: "discovery.",
+    subtitle: "Biotech kits, ELISA kits, reagents and laboratory equipment for research and institutional teams.",
+  },
+];
+/** The banner of one version; the mobile one has its own list once either was changed. */
+export function heroSlidesFor(device: Device): HeroSlide[] {
+  const own = device === "mobile" ? (homeContent.mobile?.slides as HeroSlide[] | undefined) : undefined;
+  const list = own ?? (slidesData as HeroSlide[]);
+  return list.length ? list : FALLBACK;
+}
 const INTERVAL = 6000;
+/** The slide cut to what a phone shows of it (scripts/phone-images.mjs), if there is one. */
+const phoneImage = (s: HeroSlide) =>
+  (phoneHero as Record<string, string>)[`${s.image} ${s.position || "50% 50%"}`];
 
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-export function HeroCarousel({ onChange }: { onChange?: (index: number) => void } = {}) {
+export function HeroCarousel({ slides, onChange }: { slides: HeroSlide[]; onChange?: (index: number) => void }) {
   const n = slides.length;
   const root = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -38,14 +60,7 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
   // Only load a slide's photo once it is shown or next up.
   const [loaded, setLoaded] = useState<Set<number>>(() => new Set([0, 1 % n]));
 
-  // The slide fading out, so it can keep its zoom while it fades.
-  const [leaving, setLeaving] = useState<number | null>(null);
-  const go = (k: number) => {
-    const target = ((k % n) + n) % n;
-    if (target === index) return;
-    setLeaving(index);
-    setIndex(target);
-  };
+  const go = (k: number) => setIndex(((k % n) + n) % n);
 
   useEffect(() => {
     setLoaded(prev => {
@@ -58,8 +73,9 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
     });
     const hero = root.current?.closest<HTMLElement>(".home-hero");
     if (hero) hero.dataset.tone = slides[index].tone;
+    setHeroTone(slides[index].tone);
     onChange?.(index);
-  }, [index, n, onChange]);
+  }, [index, n, onChange, slides]);
 
   useEffect(() => {
     if (reducedMotion()) setPaused(true);
@@ -97,22 +113,23 @@ export function HeroCarousel({ onChange }: { onChange?: (index: number) => void 
         {slides.map((s, k) => (
           <div
             key={k}
-            className={`hc-slide hc-${s.tone}${s.image ? "" : " hc-placeholder"}${k === index ? " is-active" : k === leaving ? " is-leaving" : k === (index + 1) % n ? " is-next" : ""}`}
+            className={`hc-slide hc-${s.tone}${s.image ? "" : " hc-placeholder"}${k === index ? " is-active" : ""}`}
           >
             {s.image && loaded.has(k) && (
-              <img
-                className="hc-slide-img"
-                src={s.image}
-                alt=""
-                decoding="async"
-                loading={k <= 1 ? "eager" : "lazy"}
-                // Decode as soon as it arrives, not on the first frame of its fade-in.
-                onLoad={e => void e.currentTarget.decode?.().catch(() => {})}
-                style={{
-                  objectPosition: s.position || "50% 50%",
-                  transformOrigin: s.position || "50% 50%",
-                }}
-              />
+              <picture>
+                {phoneImage(s) && <source media="(max-width: 480px)" srcSet={phoneImage(s)} />}
+                <img
+                  className="hc-slide-img"
+                  src={s.image}
+                  alt=""
+                  decoding="async"
+                  loading={k <= 1 ? "eager" : "lazy"}
+                  style={{
+                    objectPosition: s.position || "50% 50%",
+                    transformOrigin: s.position || "50% 50%",
+                  }}
+                />
+              </picture>
             )}
             {!s.image && (
               <span className="hc-slot">

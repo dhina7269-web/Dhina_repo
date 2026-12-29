@@ -10,3 +10,10 @@ export const reviewRows = reviewsData as [
   string,
   string,
 ][];
+
+/** "User Satisfaction" on the IndiaMART listing, in percent. */
+export const satisfaction: [string, number][] = [
+  ["Response", 90],
+  ["Quality", 100],
+  ["Delivery", 100],
+];
