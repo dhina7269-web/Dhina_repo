@@ -4,6 +4,7 @@ import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 /**
  * Phones only: the Oprl film as the 3rd card of the Why OPRL deck (hidden on
  * wider screens by CSS, so nothing loads there). Plays while it is on screen.
+ * Its own file: the film with taller edges, so the card does not cut its words.
  */
 export function PhoneFilmCard() {
   const ref = useRef<HTMLVideoElement>(null);
@@ -27,8 +28,8 @@ export function PhoneFilmCard() {
         <video
           ref={ref}
           className="after-why-video-media"
-          src="/videos/home-after-why-720.mp4"
-          poster="/videos/home-after-why-poster.webp"
+          src="/videos/home-film-phone.mp4"
+          poster="/videos/home-film-phone-poster.webp"
           muted
           loop
           playsInline

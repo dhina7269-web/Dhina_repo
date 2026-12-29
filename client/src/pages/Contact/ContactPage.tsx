@@ -33,11 +33,6 @@ export function ContactPage() {
     "Contact Oprl Biosciences in Chennai to request a product quotation or share requirements."
   );
 
-  const quotedProduct =
-    typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search).get("product")
-      : null;
-
   return (
     <main className="contact-page">
       <PageIntro
@@ -167,14 +162,6 @@ export function ContactPage() {
             Share your requirements below and our Chennai team will respond
             with technical details and formal pricing.
           </p>
-          {quotedProduct && (
-            <div className="contact-quoted-banner">
-              <FlaskConical size={15} aria-hidden="true" />
-              <span>
-                Enquiring for: <strong>{quotedProduct}</strong>
-              </span>
-            </div>
-          )}
           <div className="quote-hint-pills" aria-label="Helpful quote details">
             <span>Product name</span>
             <span>Specifications</span>

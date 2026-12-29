@@ -41,7 +41,7 @@ export function useDealCards(ref: RefObject<HTMLElement | null>) {
       ro.observe(grid);
       const stop = scrubTo(
         gsap.fromTo(deal, { left: 1 }, { left: 0, ease: "none", paused: true, onUpdate: draw }),
-        { trigger: grid, start: "center 98%", end: "center 62%", scrub: 0.6 }
+        { trigger: grid, start: "center 98%", end: "center 76%", scrub: 0.6 }
       );
       return () => {
         ro.disconnect();

@@ -18,8 +18,8 @@ const RANGE_NAMES = catalogue.tiles.map(t => t.name);
 const BG_WIDE = "/videos/science-bubbles-wide.mp4";
 const BG_TALL = "/videos/science-bubbles-tall.mp4";
 const BG_POSTER = "/videos/science-bubbles-poster.webp";
-const FILM_SRC = "/videos/home-after-why-720.mp4";
-const FILM_POSTER = "/videos/home-after-why-poster.webp";
+const FILM_SRC = "/videos/home-film-720.mp4";
+const FILM_POSTER = "/videos/home-film-poster.webp";
 
 /** The three cards. The middle one is the film. */
 function orbsOf({ ht, isOriginal }: Home) {

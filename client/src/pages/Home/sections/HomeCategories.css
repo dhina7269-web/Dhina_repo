@@ -1,28 +1,17 @@
-/* Restyled Browse by category section: full-screen white 3D square-tile
-   background with an editorial serif display heading. Keeps existing cards
-   and links intact. */
+/* Browse by category: the heading sits on a picture of a water drop held in
+   tweezers; the cards sit on a frosted glass panel (.hc-parallax-body::before)
+   that covers the lower part of the picture. */
 html body main .home-categories-section.home-categories-section {
   position: relative;
   z-index: 3;
   isolation: isolate;
-  min-height: 100svh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   margin: 0 !important;
-  padding: clamp(56px, 8vh, 96px) 0 !important;
-  background-color: #f4f6f9 !important;
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, .36) 0%,
-      rgba(255, 255, 255, .18) 50%,
-      rgba(255, 255, 255, .38) 100%
-    ),
-    url("/images/category-tiles-bg.webp") !important;
-  background-size: cover !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
+  padding: 0 0 clamp(32px, 5vh, 56px) !important;
+  background: #b5e3fb url("/images/category-drop-bg.webp") center -5.5vw / 100% auto no-repeat !important;
   border-top: 1px solid rgba(13, 71, 121, .08) !important;
   border-bottom: 0 !important;
   border-radius: 0 !important;
@@ -30,19 +19,59 @@ html body main .home-categories-section.home-categories-section {
   overflow-x: clip;
 }
 
+@media (min-width: 768px) and (max-width: 1080px) {
+  html body main .home-categories-section.home-categories-section {
+    background-size: 130% auto !important;
+    background-position: 35% -50px !important;
+  }
+}
+
 html body main .home-categories-section > .wrap {
   width: min(1360px, calc(100% - 64px));
 }
 
+html body main .home-categories-section .hc-parallax-body {
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  padding: clamp(20px, 2.2vw, 32px);
+}
+
+/* The glass panel. Its own layer, so the cards on it stay sharp. */
+html body main .home-categories-section .hc-parallax-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 32px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, .30) 55%, rgba(255, 255, 255, .46));
+  box-shadow: 0 30px 70px -30px rgba(10, 54, 99, .45), inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html body main .home-categories-section .hc-parallax-body::before {
+    background: #f3f8fd;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 html body main .home-categories-section .section-head {
+  box-sizing: border-box;
   align-items: flex-end;
   flex-wrap: wrap;
   gap: 16px 28px;
-  margin-bottom: clamp(24px, 3.5vh, 40px);
+  margin-bottom: 0;
+  /* The space below the heading shows more of the picture. */
+  padding: 26px 0 clamp(64px, 5vw, 96px);
 }
 
 html body main .home-categories-section .eyebrow {
-  color: var(--blue, #0d4779) !important;
+  color: #dff1ff !important;
 }
 
 html body main .home-categories-section .eyebrow span {
@@ -57,7 +86,7 @@ html body main .home-categories-section.home-categories-section :is(h2, h2 .word
   font-weight: 600 !important;
   line-height: 1.05 !important;
   letter-spacing: -0.02em !important;
-  color: var(--heading, #0a2a47) !important;
+  color: #fff !important;
   margin-top: 10px !important;
 }
 
@@ -65,7 +94,7 @@ html body main .home-categories-section.home-categories-section h2 .word {
   margin-top: 0 !important;
 }
 
-/* Crisp contrast for links and buttons over the subtle white square tiles. */
+/* Crisp contrast for links and buttons on the glass. */
 html body main .home-categories-section.home-categories-section :is(.pill-link, .button-outline) {
   color: var(--blue, #0d4779) !important;
   background: rgba(255, 255, 255, .90) !important;
@@ -106,17 +135,34 @@ html body main .home-categories-section .home-cat-actions {
 
 @media (max-width: 767px) {
   html body main .home-categories-section.home-categories-section {
-    padding: 96px 0 56px !important;
+    padding: 0 0 40px !important;
+    background-image: url("/images/category-drop-bg-phone.webp") !important;
+    background-position: center top !important;
   }
 
   html body main .home-categories-section > .wrap {
-    width: calc(100% - 32px);
+    width: calc(100% - 20px);
+  }
+
+  html body main .home-categories-section .hc-parallax-body {
+    padding: 14px 14px 22px;
+  }
+
+  html body main .home-categories-section .hc-parallax-body::before {
+    border-radius: 24px;
+    /* No blur on phones: it is redrawn every frame and makes scrolling lag. */
+    background: linear-gradient(180deg, rgba(222, 241, 254, .86), rgba(232, 246, 255, .7));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   html body main .home-categories-section .section-head {
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-start;
     gap: 14px;
+    min-height: 107vw;
+    padding: 44px 14px 0;
   }
 }
 
@@ -138,13 +184,30 @@ html body main .home-categories-section .home-cat-actions {
   }
 }
 
+/* Card height (repeated class: over the base height in HomePage.css). */
+html body main .home-categories-section.home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n) {
+  min-height: 256px;
+}
+
+@media (max-width: 640px) {
+  html body main .home-categories-section.home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n) {
+    grid-template-rows: 124px auto;
+    min-height: 0;
+  }
+
+  html body main .home-categories-section.home-categories-section .category-mosaic .mosaic-tile.mosaic-tile:nth-child(n)::before {
+    top: 62px;
+    width: 120px;
+  }
+}
+
 /* Phones: the whole section is the last card of the Why OPRL deck. It slides
    up over the pinned cards (.why-video-runway in HomePage.css is the room for
    it); the category cards inside are an ordinary grid. */
 @media (max-width: 640px) {
   html.js-motion body main .facts-deck + .home-categories-section.home-categories-section {
     min-height: 0;
-    padding: 44px 0 48px !important;
+    padding: 0 0 48px !important;
     border-top: 0 !important;
     border-radius: 28px 28px 0 0 !important;
     box-shadow: 0 -18px 40px -18px rgba(4, 24, 48, .5) !important;

@@ -1,16 +1,25 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
+import { quoteList, useQuoteList } from "@/lib/quoteList";
 import { orCall } from "@/lib/settings";
+import { ProductPicker, type ProductPickerHandle } from "./ProductPicker";
 import "./ContactForm.css";
 
 export function ContactForm({ job = false, positions = [] }: { job?: boolean; positions?: string[] }) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const picker = useRef<ProductPickerHandle>(null);
+  const products = useQuoteList();
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = e.currentTarget;
     if ((f.elements.namedItem("website") as HTMLInputElement)?.value) {
       setMessage("Submission not accepted.");
+      return;
+    }
+    const chosen = job ? "" : picker.current?.addChosen();
+    if (chosen) {
+      setMessage(`${chosen} is now on your list. Enter its quantity, then send your enquiry.`);
       return;
     }
     if (!f.checkValidity()) {
@@ -25,11 +34,18 @@ export function ContactForm({ job = false, positions = [] }: { job?: boolean; po
     fd.delete("description");
     if (job) {
       if (!fd.get("position") && positions[0]) fd.set("position", positions[0]);
-    } else {
-      const product = new URLSearchParams(window.location.search).get(
-        "product"
+    } else if (products.length) {
+      fd.set("product", products[0].name);
+      fd.set(
+        "items",
+        JSON.stringify(
+          products.map(i => ({
+            name: i.name,
+            quantity: i.quantity.trim(),
+            ...(i.sku ? { sku: i.sku } : {}),
+          }))
+        )
       );
-      if (product) fd.set("product", product);
     }
     fd.set("pageUrl", window.location.pathname + window.location.search);
     setSending(true);
@@ -39,10 +55,11 @@ export function ContactForm({ job = false, positions = [] }: { job?: boolean; po
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.ok) {
         f.reset();
+        if (!job) quoteList.clear();
         setMessage(
           job
             ? "Thank you. Your application has been sent."
-            : "Thank you. Your enquiry has been sent. We will get back to you soon."
+            : `Thank you. Your enquiry has been sent. We will get back to you soon.${data.reference ? ` Your reference is ${data.reference}.` : ""}`
         );
       } else
         setMessage(
@@ -61,6 +78,7 @@ export function ContactForm({ job = false, positions = [] }: { job?: boolean; po
     <form
       className="enquiry-form"
       onSubmit={submit}
+      noValidate
       id={job ? "application" : "enquiry"}
     >
       <label className="honeypot" aria-hidden="true">
@@ -118,12 +136,15 @@ export function ContactForm({ job = false, positions = [] }: { job?: boolean; po
         </>
       ) : (
         <>
+          <ProductPicker ref={picker} />
           <label>
-            <span className="field-label">Describe your requirements</span>
+            <span className="field-label">
+              {products.length ? "Describe your requirements (optional)" : "Describe your requirements"}
+            </span>
             <textarea
               name="description"
               rows={5}
-              required
+              required={!products.length}
               placeholder="Product, specifications, application and quantity"
             />
           </label>

@@ -136,7 +136,8 @@ html body .contact-layout .contact-info.contact-info .other-contacts > .other-co
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: 1fr;
+  grid-auto-rows: minmax(min-content, 120px);
+  align-content: start;
   gap: 12px;
   padding: 0 !important;
   background: transparent !important;
@@ -222,19 +223,6 @@ html body .contact-layout .contact-info .office-card p {
   color: #4b5563 !important;
   font-size: 14.5px;
   line-height: 1.55;
-}
-
-.contact-quoted-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 7px 12px;
-  border-radius: 10px;
-  color: #0d4779;
-  background: #edf5ff;
-  border: 1px solid rgba(29, 116, 189, .26);
-  font-size: 13px;
 }
 
 .quote-hint-pills {
