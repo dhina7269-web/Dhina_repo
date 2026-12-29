@@ -26,6 +26,7 @@ import {
   sku,
 } from "@/lib/catalog";
 import { orCall, siteSettings } from "@/lib/settings";
+import { flyToRow, rememberPhoto } from "@/lib/motion/quoteFly";
 import { isRequestQuoteLink, quoteLinkProduct } from "@/lib/quoteLinks";
 import {
   MAX_ITEMS,
@@ -104,6 +105,7 @@ export function QuotePanel() {
       const name = quoteLinkProduct(a);
       if (name) {
         e.preventDefault();
+        rememberPhoto(a);
         const entry = listEntry(name);
         if (!quoteList.add(entry)) {
           setError(
@@ -132,19 +134,25 @@ export function QuotePanel() {
     };
   }, []);
 
-  // Put the cursor in the quantity of the product just added.
+  // Put the cursor in the quantity of the product just added, and let its
+  // photo fly there from the page (after focusing: that can scroll the list).
   useEffect(() => {
     if (!open || sent) return;
     const t = window.setTimeout(() => {
       const box = bodyRef.current;
       if (!box) return;
-      const target =
-        (focusName &&
-          box.querySelector<HTMLInputElement>(
+      const added = focusName
+        ? box.querySelector<HTMLInputElement>(
             `input[data-qty="${CSS.escape(focusName)}"]`
-          )) ||
-        box.querySelector<HTMLInputElement>("input[data-qty]");
-      target?.focus();
+          )
+        : null;
+      (added || box.querySelector<HTMLInputElement>("input[data-qty]"))?.focus();
+      if (added) {
+        flyToRow(
+          added.closest<HTMLElement>(".qp-product"),
+          box.querySelector<HTMLElement>(".qp-list-head span")
+        );
+      }
     }, 80);
     return () => window.clearTimeout(t);
   }, [open, sent, focusName]);

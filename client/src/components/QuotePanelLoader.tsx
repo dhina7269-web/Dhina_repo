@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { isRequestQuoteLink, quoteLinkProduct } from "@/lib/quoteLinks";
+import { rememberPhoto } from "@/lib/motion/quoteFly";
 import { OPEN_QUOTE_EVENT, openQuotePanel, useQuoteList } from "@/lib/quoteList";
 import "./QuotePanel.css";
 
@@ -45,6 +46,7 @@ export function QuotePanelLoader() {
       if (!(a instanceof HTMLAnchorElement) || a.target === "_blank") return;
       if (!quoteLinkProduct(a) && !isRequestQuoteLink(a)) return;
       e.preventDefault();
+      rememberPhoto(a);
       // A copy of the link: the page may have moved on while the panel loaded.
       repeat.current = () => {
         const link = document.createElement("a");

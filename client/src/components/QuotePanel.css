@@ -308,6 +308,26 @@
   .qp-form .form-row { grid-template-columns: 1fr; gap: 0; }
 }
 
+/* The product photo on its way into the quote list (lib/motion/quoteFly.ts). */
+.quote-fly {
+  position: fixed;
+  z-index: 2147482000;
+  pointer-events: none;
+  will-change: transform;
+}
+.quote-fly > div {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid var(--blue-line, #c4d7ea);
+  box-shadow: 0 24px 48px -18px rgba(4, 24, 48, .5);
+  will-change: transform, opacity;
+}
+.quote-fly img { width: 100%; height: 100%; padding: 3%; object-fit: contain; }
+.qp-list-head span { display: inline-block; transform-origin: right center; }
+
 /* Count on the header's Request quote button */
 .quote-count {
   display: inline-grid;
