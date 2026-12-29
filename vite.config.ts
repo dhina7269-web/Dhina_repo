@@ -190,7 +190,7 @@ function vitePluginHomeCatalogue(): Plugin {
         this.addWatchFile(data(name));
         return JSON.parse(fs.readFileSync(data(name), "utf8"));
       };
-      return `export default ${JSON.stringify(buildHomeCatalogue(read("products.json"), read("home-featured.json")))}`;
+      return `export default ${JSON.stringify(buildHomeCatalogue(read("products.json"), read("home-featured.json"), read("home-content.json").mobile?.featured))}`;
     },
   };
 }

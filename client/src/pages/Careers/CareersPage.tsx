@@ -5,13 +5,14 @@ import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
 import "./CareersPage.css";
 
-const jobs = jobsData as { title: string; location: string; points: string[] }[];
+const jobs = jobsData as { title: string; location: string; points: string[]; requirements?: string[]; onHold?: boolean }[];
+const openJobs = jobs.filter(j => !j.onHold);
 
 export function CareersPage() {
   meta(
     "Careers",
-    jobs.length
-      ? `Current opening${jobs.length > 1 ? "s" : ""} at Oprl Biosciences Pvt. Ltd.`
+    openJobs.length
+      ? `Current opening${openJobs.length > 1 ? "s" : ""} at Oprl Biosciences Pvt. Ltd.`
       : "Careers at Oprl Biosciences Pvt. Ltd."
   );
   return (
@@ -38,7 +39,7 @@ export function CareersPage() {
             <article className="job-card" key={i}>
               <div className="eyebrow">
                 <span />
-                CURRENT OPENING{i > 0 ? ` ${i + 1}` : ""}
+                {job.onHold ? "ON HOLD" : `CURRENT OPENING${openJobs.indexOf(job) > 0 ? ` ${openJobs.indexOf(job) + 1}` : ""}`}
               </div>
               <h2>{job.title}</h2>
               {job.location && <p className="job-location">{job.location}</p>}
@@ -47,9 +48,23 @@ export function CareersPage() {
                   <li key={j}>{p}</li>
                 ))}
               </ol>
-              <a className="button" href="#application">
-                Apply now <ArrowDownRight size={16} />
-              </a>
+              {!!job.requirements?.length && (
+                <>
+                  <h3 className="job-req-title">Requirements</h3>
+                  <ul className="job-reqs">
+                    {job.requirements.map((r, j) => (
+                      <li key={j}>{r}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {job.onHold ? (
+                <p className="job-hold">This opening is on hold. We are not taking applications for it right now.</p>
+              ) : (
+                <a className="button" href="#application">
+                  Apply now <ArrowDownRight size={16} />
+                </a>
+              )}
             </article>
           ))}
         </div>
@@ -63,7 +78,7 @@ export function CareersPage() {
             Only jpg,jpeg,bmp,gif,png,txt,doc,docx,pdf,xls,odt,xlsx formats are
             allowed
           </p>
-          <ContactForm job />
+          <ContactForm job positions={openJobs.map(j => j.title)} />
         </article>
       </section>
     </main>

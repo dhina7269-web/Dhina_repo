@@ -31,7 +31,7 @@ export type CatalogueEntry = {
   /** Optional SEO overrides written by the admin; absent = auto-generated. */
   seoTitle?: string;
   seoDescription?: string;
-  /** in_stock | made_to_order | discontinued; absent = no badge. */
+  /** in_stock | out_of_stock | made_to_order | discontinued; absent = no badge. */
   availability?: string;
 };
 
@@ -128,7 +128,7 @@ export function buildLegacyRedirects(
 }
 
 /** Key-order-insensitive stringify: jsonb does not preserve object key order. */
-function canon(v: unknown): string {
+export function canon(v: unknown): string {
   if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
   if (Array.isArray(v)) return `[${v.map(canon).join(",")}]`;
   const o = v as Record<string, unknown>;

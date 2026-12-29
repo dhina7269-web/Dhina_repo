@@ -11,7 +11,7 @@ export interface ProductRef {
 /**
  * Where the website itself uses each image, read from the files the site is
  * built from: the catalogue data (products, card pictures, Photos page, home
- * featured strip) and every `/images/...` path written in the page code,
+ * featured strip) and every image file name written in the page code,
  * stylesheets and the pre-rendered pages.
  */
 export interface SiteUsage {
@@ -22,7 +22,7 @@ export interface SiteUsage {
 }
 
 const IMAGE_PATH =
-  /images\/([A-Za-z0-9_.\-]+\.(?:webp|png|jpe?g|gif|avif|svg))/g;
+  /([A-Za-z0-9_.\-]+\.(?:webp|png|jpe?g|gif|avif|svg))/g;
 const SOURCE_FILE = /\.(tsx?|jsx?|mjs|css|json|html)$/;
 
 const PAGE_LABELS: Record<string, string> = {
@@ -45,11 +45,12 @@ export function sectionFor(file: string): string {
   const page = /^client\/src\/pages\/([^/.]+)/.exec(file);
   if (page) return PAGE_LABELS[page[1]] ?? page[1];
   if (
-    /^client\/src\/data\/(hero-slides|home-images|home-featured)\.json$/.test(
+    /^client\/src\/data\/(hero-slides|home-images|home-content|home-featured)\.json$/.test(
       file
     )
   )
     return "Home";
+  if (file === "shared/homeContent.ts") return "Home";
   if (file === "client/src/data/photos.json") return "Photos";
   if (file.startsWith("client/src/components/layout/"))
     return "Header & footer";
@@ -145,10 +146,11 @@ export async function siteUsage(
   );
   for (const im of featured) addSection(im, "Home");
 
-  // Page code, styles and pre-rendered pages: every /images/... path written in them.
+  // Page code, styles and pre-rendered pages: every image name written in them.
   const files = [
     ...(await walk(path.join(root, "client", "src"))),
     path.join(root, "client", "index.html"),
+    path.join(root, "shared", "homeContent.ts"),
     path.join(root, "scripts", "prerender.mjs"),
   ];
   for (const file of files) {

@@ -5898,11 +5898,13 @@ html body main .why-cat-stack>.stack-card-film-m {
     pointer-events: none;
   }
 
+  /* A tall picture: it fills the right side only, its left edge under the dark part. */
   .why-lab-bg>img {
     position: absolute;
-    left: 0;
+    left: auto;
+    right: 0;
     top: -14%;
-    width: 100%;
+    width: 58%;
     height: 128%;
     object-fit: cover;
     object-position: center;
@@ -5914,7 +5916,16 @@ html body main .why-cat-stack>.stack-card-film-m {
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, #08294a 0%, rgba(8, 41, 74, .97) 40%, rgba(8, 41, 74, .86) 52%, rgba(8, 41, 74, .4) 64%, rgba(8, 41, 74, 0) 76%);
+      linear-gradient(90deg, #08294a 0%, #08294a 43%, rgba(8, 41, 74, .94) 50%, rgba(8, 41, 74, .76) 58%, rgba(8, 41, 74, .32) 68%, rgba(8, 41, 74, 0) 80%);
+  }
+}
+
+/* The photo is fixed to the screen while the card moves over it (moved by
+   applyWhyLabFixed in useHomeScrollEffects.ts), so it is one screen high. */
+@media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+  html.js-motion .why-lab-bg>img {
+    top: 0;
+    height: 100vh;
   }
 }
 
@@ -6149,4 +6160,30 @@ html.js-motion body main .steps-pin-frame > .featured-open .section-head {
     font-size: 12px;
     line-height: 1.2;
   }
+}
+
+/* Parts hidden or moved in the admin panel (Site content, Home page). */
+.facts-deck.no-facts { --facts-h: 0px; }
+
+@media (min-width: 641px) {
+  html body main .facts-deck.no-why > .home-facts { margin-bottom: 38px; }
+}
+
+/* Phones: whichever section comes after the deck rises over it, as Browse by
+   category does (HomeCategories.css). */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html.js-motion body main .facts-deck + :not(#_):not(.home-categories-section) {
+    position: relative;
+    z-index: 5;
+    margin-top: -400px !important;
+    border-radius: 28px 28px 0 0 !important;
+  }
+  html.js-motion body main .facts-deck + .brand-story-section:not(#_) { clip-path: inset(0 round 28px 28px 0 0); }
+  /* The quote banner is shorter than the film card it has to cover. */
+  html.js-motion body main .facts-deck + .cta-band:not(#_):not(#_) { display: grid; align-content: center; min-height: 460px; background: #fff !important; }
+  /* Customer feedback shows the page behind it; the film card must not shine through. */
+  html.js-motion body main .facts-deck:not(.no-why) + .review-phone:not(#_) { background: linear-gradient(#1f587f, #1c4f76) !important; }
+  /* Without Why OPRL there is no film card to rise over. */
+  html.js-motion body main .facts-deck.no-why + :not(#_):not(#_) { margin-top: 0 !important; }
+  html.js-motion body main .facts-deck.no-why > .home-facts:not(#_) { margin-bottom: 24px !important; }
 }

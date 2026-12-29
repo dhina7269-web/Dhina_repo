@@ -209,7 +209,7 @@ function ProductPicker({ onPick }: { onPick: (line: QuoteLine) => void }) {
               <span className="adm-muted">
                 {" · "}
                 {p.price ? `Rs ${p.price}${p.unit ? ` / ${p.unit}` : ""}` : "no price"}
-                {p.availability === "discontinued" ? " · discontinued" : ""}
+                {p.availability === "discontinued" ? " · discontinued" : p.availability === "out_of_stock" ? " · out of stock" : ""}
                 {p.hidden ? " · hidden" : ""}
               </span>
             </div>
@@ -217,6 +217,31 @@ function ProductPicker({ onPick }: { onPick: (line: QuoteLine) => void }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Where this quote stands, what to do next and what the customer sees. */
+const NEXT_STEP: Record<"new" | "draft" | "sent" | "accepted" | "lost", string> = {
+  new: "Fill in the items and save. Saving makes a draft; the customer does not see it yet.",
+  draft: "Only your team can see this draft. Send it with “Send by email”: the customer gets the full quotation in their inbox. If you give it by WhatsApp or as a PDF instead, press “Mark as sent” afterwards.",
+  sent: "The customer has the quotation and replies by email, phone or WhatsApp. When they decide, press “Mark won” or “Mark lost” at the bottom of this page. If they ask for a change, press “Copy as new version” and send that.",
+  accepted: "The customer accepted. Arrange the payment and delivery with them.",
+  lost: "The customer did not go ahead. Use “Copy as new version” if they come back.",
+};
+
+function NextStep({ status, fromEnquiry }: { status: keyof typeof NEXT_STEP; fromEnquiry: boolean }) {
+  const at = { new: 0, draft: 1, sent: 2, accepted: 3, lost: 3 }[status];
+  return (
+    <section className="adm-card">
+      <h2>What happens next</h2>
+      <ol className="adm-flow">
+        {["Prepare the quote", "Send it to the customer", "Wait for their answer", status === "lost" ? "Lost" : "Won or lost"].map((s, i) => (
+          <li key={s} className={i < at ? "is-done" : i === at ? "is-now" : ""} aria-current={i === at ? "step" : undefined}>{s}</li>
+        ))}
+      </ol>
+      <p className="adm-small">{NEXT_STEP[status]}</p>
+      {fromEnquiry && <p className="adm-muted adm-small">The customer can also follow the progress on the request page linked in their enquiry email.</p>}
+    </section>
   );
 }
 
@@ -483,6 +508,8 @@ export function QuoteEdit({ id }: { id: string }) {
           </button>
         </div>
       )}
+
+      <NextStep status={d ? d.status : "new"} fromEnquiry={Boolean(form.enquiryId)} />
 
       <form onSubmit={onSave} className="adm-stack">
         <section className="adm-card">

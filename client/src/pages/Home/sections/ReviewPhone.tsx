@@ -6,6 +6,7 @@ import { Link } from "wouter";
 import { CountUpValue } from "@/lib/motion/CountUpValue";
 import { MOTION } from "@/lib/motion/tokens";
 import { reviewRows, satisfaction } from "@/lib/reviews";
+import { useHome } from "@/lib/homeContent";
 import "./ReviewPhone.css";
 
 import { isFinished } from "@/lib/motion/pageFinish";
@@ -80,6 +81,7 @@ function useClock() {
  * The hand is a photo; the phone is drawn over it so it stays sharp.
  */
 export function ReviewPhone() {
+  const { ht } = useHome();
   const root = useRef<HTMLElement>(null);
   const unit = useRef<HTMLDivElement>(null);
   const phone = useRef<HTMLDivElement>(null);
@@ -184,11 +186,11 @@ export function ReviewPhone() {
           <div className="rp-head" ref={head}>
             <div className="eyebrow">
               <span />
-              CUSTOMER FEEDBACK
+              {ht("reviews.eyebrow")}
             </div>
-            <h2 aria-label="What they said">
-              {["What", "they", "said"].map((w, i) => (
-                <span key={w} className="rp-word" aria-hidden="true">
+            <h2 aria-label={ht("reviews.heading")}>
+              {ht("reviews.heading").split(/\s+/).map((w, i) => (
+                <span key={i} className="rp-word" aria-hidden="true">
                   <span style={{ "--i": i } as React.CSSProperties}>{w}</span>
                 </span>
               ))}

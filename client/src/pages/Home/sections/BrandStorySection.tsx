@@ -1,17 +1,17 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import home from "virtual:home-catalogue";
+import catalogue from "virtual:home-catalogue";
 import { refreshScroll } from "@/lib/motion/refreshScroll";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
+import { useHome, type Home } from "@/lib/homeContent";
 import "./BrandStorySection.css";
 import { scrubTo } from "@/lib/motion/scrubTo";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const SECTION_HEADING_WORDS = ["Science,", "well", "supplied"];
 // The line of names under the cards: real category names from the catalogue.
-const RANGE_NAMES = home.tiles.map(t => t.name);
+const RANGE_NAMES = catalogue.tiles.map(t => t.name);
 
 // Soft blur and colour are baked into these files. Wide holds only the middle
 // of the portrait clip, which is all a landscape screen shows.
@@ -22,38 +22,43 @@ const FILM_SRC = "/videos/home-after-why-720.mp4";
 const FILM_POSTER = "/videos/home-after-why-poster.webp";
 
 /** The three cards. The middle one is the film. */
-const ORBS = [
+function orbsOf({ ht, isOriginal }: Home) {
+  /** A picture chosen in the admin panel has one size and no known description. */
+  const orbImage = <T extends object>(key: string, original: T) =>
+    isOriginal(key) ? original : { ...original, src: ht(key), srcSet: undefined, alt: "" };
+  return [
   {
     key: "equipment",
-    title: "Equipment for every bench",
-    text: "Electrophoresis systems, power supplies, blotting apparatus and labware, built for everyday lab work.",
-    img: {
+    title: ht("range.1.title"),
+    text: ht("range.1.text"),
+    img: orbImage("range.1.image", {
       src: "/images/lab-microscopes-800.webp",
       srcSet: "/images/lab-microscopes-800.webp 800w, /images/lab-microscopes-1600.webp 1600w",
       alt: "Row of laboratory microscopes on a bench with coloured reagent flasks",
       w: 800,
       h: 1422,
-    },
+    }),
   },
   {
     key: "film",
-    title: "One trusted source",
-    text: "Biotech kits, teaching kits, reagents and equipment from Chennai, under the Orange brand.",
+    title: ht("range.2.title"),
+    text: ht("range.2.text"),
   },
   {
     key: "diagnostics",
-    title: "For research and diagnostics",
-    text: "ELISA kits, extraction kits and reagents for research, diagnostics and education.",
-    img: {
+    title: ht("range.3.title"),
+    text: ht("range.3.text"),
+    img: orbImage("range.3.image", {
       src: "/images/lab-analyzer-800.webp",
       srcSet:
         "/images/lab-analyzer-800.webp 800w, /images/lab-analyzer-1600.webp 1600w, /images/lab-analyzer-2400.webp 2400w",
       alt: "Haematology analyzer with blood sample tubes and a microscope on a lab bench",
       w: 1200,
       h: 800,
-    },
+    }),
   },
 ] as const;
+}
 
 /** Layout position of `el` from the top of `root`, ignoring transforms. */
 function topIn(el: HTMLElement, root: HTMLElement) {
@@ -81,6 +86,9 @@ function topIn(el: HTMLElement, root: HTMLElement) {
  * the Why OPRL deck there); a still photo takes its place.
  */
 export function BrandStorySection() {
+  const home = useHome();
+  const { ht, isOriginal } = home;
+  const orbCards = useMemo(() => orbsOf(home), [home]);
   const sectionRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const filmRef = useRef<HTMLVideoElement>(null);
@@ -320,23 +328,22 @@ export function BrandStorySection() {
       <div className="bs-stage">
         <div ref={headRef} className="bs-head">
           <div className="bs-eyebrow">
-            <span>Our range</span>
+            <span>{ht("range.eyebrow")}</span>
           </div>
           <h2 className="bs-section-heading">
-            {SECTION_HEADING_WORDS.map((word, idx) => (
+            {ht("range.heading").split(/\s+/).map((word, idx) => (
               <span className="bs-sh-mask" key={`${word}-${idx}`}>
                 <span className={`bs-sh-word${idx ? " is-accent" : ""}`}>{word}</span>
               </span>
             ))}
           </h2>
           <p className="bs-lead">
-            Everything your lab needs from one source, with the capacity to meet
-            bulk orders for institutions, colleges and laboratories.
+            {ht("range.text")}
           </p>
         </div>
 
         <div className="bs-orbs">
-          {ORBS.map(o => {
+          {orbCards.map(o => {
             const isFilm = o.key === "film";
             const disc = (
               <div className="bs-orb-disc">
@@ -377,12 +384,12 @@ export function BrandStorySection() {
                     {/* Phones only, instead of the film */}
                     <div className="bs-film-still">
                       <img
-                        src="/images/home-why-oprl.webp"
-                        srcSet="/images/phone/home-why-oprl.webp 800w, /images/home-why-oprl.webp 1200w"
+                        src={ht("range.2.image")}
+                        srcSet={isOriginal("range.2.image") ? "/images/phone/home-why-oprl.webp 800w, /images/home-why-oprl.webp 1200w" : undefined}
                         sizes="50vw"
                         width={1200}
                         height={750}
-                        alt="Pipettes, reagent bottles and a centrifuge on a bright lab bench"
+                        alt={isOriginal("range.2.image") ? "Pipettes, reagent bottles and a centrifuge on a bright lab bench" : ""}
                         loading="lazy"
                         decoding="async"
                       />

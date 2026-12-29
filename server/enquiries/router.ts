@@ -5,6 +5,7 @@ import {
   bulkDeleteEnquiries,
   bulkUpdateEnquiries,
   countByStatus,
+  countNew,
   deleteEnquiry,
   findDuplicateEnquiries,
   getEnquiry,
@@ -18,6 +19,16 @@ import { logActivity } from "../activity/store";
 
 const kind = z.enum(["quote", "contact", "job"]);
 const status = z.enum(["new", "contacted", "closed", "spam"]);
+const area = z.enum(["sales", "jobs"]);
+/** Everything the list can be narrowed by, except the status tab itself. */
+const filterInput = z.object({
+  area: area.optional(),
+  kind: kind.optional(),
+  q: z.string().max(200).optional(),
+  // -1 means "unassigned"
+  assignedTo: z.number().int().min(-1).optional(),
+  followUp: z.boolean().optional(),
+});
 const idInput = z.object({ id: z.number().int().positive() });
 
 /**
@@ -34,14 +45,9 @@ function forStaff<
 export const enquiriesRouter = router({
   list: protectedProcedure
     .input(
-      z.object({
-        kind: kind.optional(),
+      filterInput.extend({
         status: status.optional(),
-        q: z.string().max(200).optional(),
         page: z.number().int().min(1).max(10_000).default(1),
-        // -1 means "unassigned"
-        assignedTo: z.number().int().min(-1).optional(),
-        followUp: z.boolean().optional(),
       })
     )
     .query(async ({ input }) => {
@@ -50,7 +56,10 @@ export const enquiriesRouter = router({
       return { rows: rows.map(forStaff), total, page: input.page, pageSize };
     }),
 
-  counts: protectedProcedure.query(() => countByStatus()),
+  counts: protectedProcedure.input(filterInput).query(({ input }) => countByStatus(input)),
+
+  /** New enquiries and new job applications, for the menu. */
+  badges: protectedProcedure.query(() => countNew()),
 
   get: protectedProcedure.input(idInput).query(async ({ input }) => {
     const e = await getEnquiry(input.id);

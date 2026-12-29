@@ -506,15 +506,34 @@ html body main.contact-page > .contact-support-band {
   }
 }
 
-/* Keep left hero copy legible where it crosses the dark forest ring on wide screens */
+/* The photo starts under the header, so the whole tree shows. Its top (and on
+   wide screens its left edge) fades into the same blue behind it. */
+.contact-page .page-intro.has-banner.has-filled-banner[data-tone="dark"] .page-banner.is-filled {
+  background: linear-gradient(180deg, #14405c 0%, #1f506c 30%, #275973 55%, #1b4a66 100%);
+}
+
+.contact-page .page-banner.is-filled .page-banner-img {
+  margin-top: calc(var(--hdr-h) * .8);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12%);
+}
+
+@media (max-width: 900px) {
+  .contact-page .page-banner.is-filled .page-banner-img {
+    height: calc(var(--ph) - var(--hdr-h) * .8);
+  }
+}
+
+/* Wide screens: the tree stands to the right of the heading. */
 @media (min-width: 901px) {
-  .contact-page .page-banner.is-filled::before {
-    background: linear-gradient(
-      90deg,
-      rgba(237, 243, 249, 0.88) 0%,
-      rgba(237, 243, 249, 0.72) 30%,
-      rgba(237, 243, 249, 0.16) 52%,
-      transparent 70%
-    );
+  .contact-page .page-banner.is-filled .page-banner-img {
+    width: auto;
+    height: calc(100% - var(--hdr-h) * .8);
+    margin-left: auto;
+    aspect-ratio: 1672 / 941;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%), linear-gradient(90deg, transparent 0, #000 30%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 12%), linear-gradient(90deg, transparent 0, #000 30%);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
   }
 }

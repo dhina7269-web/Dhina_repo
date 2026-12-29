@@ -2,7 +2,7 @@ import React, { useEffect, useState, type FormEvent, type InputHTMLAttributes, t
 import { Link, Route, Switch, useLocation, useSearch } from "wouter";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import {
-  ArrowLeft, ArrowRight, Contact, ExternalLink, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
+  ArrowLeft, ArrowRight, Briefcase, Contact, ExternalLink, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
   ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon,
 } from "lucide-react";
 import { ChangePassword } from "./Account";
@@ -443,6 +443,7 @@ function NavLink({ href, icon: Icon, children, match, count }: {
 /** Which part of the panel a page belongs to: names the top bar and picks its colour. */
 const PAGES: { base: string; area: string; group?: string; title: string; icon: LucideIcon }[] = [
   { base: "/admin/enquiries", area: "sales", group: "Sales", title: "Enquiries", icon: Inbox },
+  { base: "/admin/applications", area: "team", group: "Hiring", title: "Job applications", icon: Briefcase },
   { base: "/admin/quotes", area: "sales", group: "Sales", title: "Quotes", icon: FileText },
   { base: "/admin/customers", area: "sales", group: "Sales", title: "Customers", icon: Contact },
   { base: "/admin/products", area: "catalogue", group: "Catalogue", title: "Products", icon: Package },
@@ -461,7 +462,7 @@ function Shell({ children }: { children: ReactNode }) {
   const utils = trpc.useUtils();
   const [menuOpen, setMenuOpen] = useState(false);
   const me = trpc.auth.me.useQuery(undefined, { retry: false });
-  const counts = trpc.enquiries.counts.useQuery(undefined, { enabled: Boolean(me.data), refetchInterval: 60_000 });
+  const counts = trpc.enquiries.badges.useQuery(undefined, { enabled: Boolean(me.data), refetchInterval: 60_000 });
   const logout = trpc.auth.logout.useMutation({
     onSettled: () => {
       utils.auth.me.setData(undefined, null);
@@ -493,7 +494,8 @@ function Shell({ children }: { children: ReactNode }) {
     );
   }
   const user = me.data;
-  const newCount = counts.data?.new ?? 0;
+  const newCount = counts.data?.enquiries ?? 0;
+  const newJobs = counts.data?.jobs ?? 0;
   const under = (base: string) => (p: string) => p.startsWith(base);
   const here = PAGES.find(p => path.startsWith(p.base)) ?? HOME_PAGE;
   const account = (
@@ -536,6 +538,9 @@ function Shell({ children }: { children: ReactNode }) {
           <NavLink href="/admin/enquiries" icon={Inbox} match={under("/admin/enquiries")} count={newCount}>Enquiries</NavLink>
           <NavLink href="/admin/quotes" icon={FileText} match={under("/admin/quotes")}>Quotes</NavLink>
           <NavLink href="/admin/customers" icon={Contact} match={under("/admin/customers")}>Customers</NavLink>
+
+          <div className="adm-nav-group">Hiring</div>
+          <NavLink href="/admin/applications" icon={Briefcase} match={under("/admin/applications")} count={newJobs}>Job applications</NavLink>
 
           <div className="adm-nav-group">Catalogue</div>
           <NavLink href="/admin/products" icon={Package} match={under("/admin/products")}>Products</NavLink>
@@ -666,8 +671,10 @@ export default function AdminApp() {
         <Shell>
           <Switch>
             <Route path="/admin" component={Dashboard} />
-            <Route path="/admin/enquiries" component={EnquiryList} />
-            <Route path="/admin/enquiries/:id">{p => <EnquiryDetail id={Number(p.id)} />}</Route>
+            <Route path="/admin/enquiries">{() => <EnquiryList key="sales" area="sales" />}</Route>
+            <Route path="/admin/enquiries/:id">{p => <EnquiryDetail id={Number(p.id)} area="sales" />}</Route>
+            <Route path="/admin/applications">{() => <EnquiryList key="jobs" area="jobs" />}</Route>
+            <Route path="/admin/applications/:id">{p => <EnquiryDetail id={Number(p.id)} area="jobs" />}</Route>
             <Route path="/admin/products/new">{() => <ProductEdit id="new" />}</Route>
             <Route path="/admin/products">{() => <ProductList />}</Route>
             <Route path="/admin/products/:id">{p => <ProductEdit id={p.id} />}</Route>

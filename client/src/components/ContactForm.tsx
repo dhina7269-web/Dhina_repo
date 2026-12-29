@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { orCall } from "@/lib/settings";
 import "./ContactForm.css";
 
-export function ContactForm({ job = false }: { job?: boolean }) {
+export function ContactForm({ job = false, positions = [] }: { job?: boolean; positions?: string[] }) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -24,8 +24,7 @@ export function ContactForm({ job = false }: { job?: boolean }) {
     fd.delete("cover");
     fd.delete("description");
     if (job) {
-      const pos = document.querySelector(".job-card h2")?.textContent;
-      if (pos) fd.set("position", pos);
+      if (!fd.get("position") && positions[0]) fd.set("position", positions[0]);
     } else {
       const product = new URLSearchParams(window.location.search).get(
         "product"
@@ -89,6 +88,15 @@ export function ContactForm({ job = false }: { job?: boolean }) {
       </label>
       {job ? (
         <>
+          {positions.length > 1 && (
+            <label>
+              <span className="field-label">Job you are applying for</span>
+              <select name="position" required defaultValue="">
+                <option value="" disabled>Choose a job</option>
+                {positions.map(p => <option key={p}>{p}</option>)}
+              </select>
+            </label>
+          )}
           <label>
             <span className="field-label">Covering letter</span>
             <textarea

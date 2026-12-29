@@ -213,9 +213,9 @@ export async function importProductsCsv(rows: string[][], userId: number): Promi
     if (scalarCols.availability >= 0 && at(scalarCols.availability) !== "") {
       const a = at(scalarCols.availability).toLowerCase().replace(/[\s-]+/g, "_");
       if (a === "none" || a === "clear") set.availability = null;
-      else if (["in_stock", "made_to_order", "discontinued"].includes(a)) set.availability = a;
+      else if (["in_stock", "out_of_stock", "made_to_order", "discontinued"].includes(a)) set.availability = a;
       else {
-        summary.skipped.push({ row: rowNo, reason: `Bad availability: "${at(scalarCols.availability)}" (use in_stock, made_to_order, discontinued or none).` });
+        summary.skipped.push({ row: rowNo, reason: `Bad availability: "${at(scalarCols.availability)}" (use in_stock, out_of_stock, made_to_order, discontinued or none).` });
         continue;
       }
       changed.availability = set.availability;

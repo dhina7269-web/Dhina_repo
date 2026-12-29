@@ -7,7 +7,7 @@ const fmtSize = (n: number) =>
     ? `${(n / 1024 / 1024).toFixed(1)} MB`
     : `${Math.max(1, Math.round(n / 1024))} KB`;
 
-/** Pictures uploaded from the admin panel; imported catalogue photos are never deleted here. */
+/** Pictures uploaded from the admin panel; the others came with the website and only admins delete them. */
 const UPLOADED = /^\d{13}-[a-f0-9]{24}\.webp$/;
 
 type ProductRef = { name: string; category: string };
@@ -68,6 +68,8 @@ function usage(f: Row): string {
 /** Every image on the server, grouped by website section or product, with the unused ones easy to find. */
 export function Media() {
   const { toast, confirm } = useUi();
+  const me = trpc.auth.me.useQuery();
+  const isAdmin = me.data?.role === "admin";
   const utils = trpc.useUtils();
   const [view, setView] = useState<View>("sections");
   const [q, setQ] = useState("");
@@ -179,9 +181,9 @@ export function Media() {
               {fmtSize(f.size)} · {usage(f)}
             </span>
           </div>
-          {f.unused && UPLOADED.test(f.name) && (
+          {f.unused && (isAdmin || UPLOADED.test(f.name)) && (
             <button
-              className="adm-btn adm-btn-sm adm-btn-ghost"
+              className="adm-btn adm-btn-sm adm-btn-danger"
               type="button"
               disabled={remove.isPending}
               onClick={() => void onDelete(f.name)}

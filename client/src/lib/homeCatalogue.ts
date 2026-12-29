@@ -36,7 +36,7 @@ const categoryPhoto: Record<string, string> = {
 };
 const homeCategoryNames = Object.keys(categoryPhoto);
 
-export function buildHomeCatalogue(records: SourceProduct[], featuredImages: string[]) {
+export function buildHomeCatalogue(records: SourceProduct[], featuredImages: string[], mobileFeatured?: string[]) {
   const products = withSlugs(records);
   const cats = groupByCategory(products);
   return {
@@ -61,7 +61,13 @@ export function buildHomeCatalogue(records: SourceProduct[], featuredImages: str
         : [];
       return [{ name, count: c.items.length, photos: img ? [img, ...extras] : [] }];
     }),
-    featured: featuredImages.flatMap(name => {
+    featured: shelf(featuredImages),
+    /** The phones' own shelf; null = the same as desktop. */
+    featuredMobile: mobileFeatured ? shelf(mobileFeatured) : null,
+  };
+
+  function shelf(images: string[]) {
+    return images.flatMap(name => {
       const p = photoOwnerIn(products, name);
       if (!p) return [];
       return [
@@ -79,8 +85,8 @@ export function buildHomeCatalogue(records: SourceProduct[], featuredImages: str
           specs: topSpecs(p),
         },
       ];
-    }),
-  };
+    });
+  }
 }
 
 export type HomeCatalogue = ReturnType<typeof buildHomeCatalogue>;

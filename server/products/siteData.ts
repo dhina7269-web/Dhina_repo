@@ -27,6 +27,7 @@ export const SITE_DATA_NAMES = [
   "hero-slides",
   "home-featured",
   "home-images",
+  "home-content",
 ] as const;
 export const HOME_CATALOGUE = "home-catalogue";
 
@@ -45,7 +46,7 @@ export function writeSiteData(root: string, out: string) {
   const dir = path.join(out, "site-data");
   fs.mkdirSync(dir, { recursive: true });
   for (const name of SITE_DATA_NAMES) fs.writeFileSync(path.join(dir, `${name}.js`), asModule(read(root, name)));
-  const home = buildHomeCatalogue(read(root, "products"), read(root, "home-featured"));
+  const home = buildHomeCatalogue(read(root, "products"), read(root, "home-featured"), read(root, "home-content").mobile?.featured);
   fs.writeFileSync(path.join(dir, `${HOME_CATALOGUE}.js`), asModule(home));
 }
 

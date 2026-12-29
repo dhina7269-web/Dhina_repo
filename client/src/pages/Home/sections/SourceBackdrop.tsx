@@ -84,7 +84,7 @@ export function SourceBackdrop() {
 
     // Elements are looked up once, and again when the page's height changes
     // or React has replaced them.
-    let nodes: Record<"bottom" | "stage", HTMLElement> | null = null;
+    let stage: HTMLElement | null = null;
     let texts: HTMLElement[] = [];
     let marks: HTMLElement[] = [];
     const findTargets = () => {
@@ -92,13 +92,10 @@ export function SourceBackdrop() {
       marks = Array.from(document.querySelectorAll<HTMLElement>(MARK_TARGETS));
     };
     const find = () => {
-      if (nodes && nodes.bottom.isConnected && nodes.stage.isConnected) return nodes;
-      const q = (s: string) => document.querySelector<HTMLElement>(s);
-      const bottom = q(".watch-band");
-      const stage = q(".steps-pin-stage");
-      nodes = bottom && stage ? { bottom, stage } : null;
+      if (stage?.isConnected) return stage;
+      stage = document.querySelector<HTMLElement>(".steps-pin-stage");
       findTargets();
-      return nodes;
+      return stage;
     };
     const written = new WeakMap<HTMLElement, string>();
     const discs = Array.from(ring.children) as HTMLElement[];
@@ -108,12 +105,12 @@ export function SourceBackdrop() {
     // browser works out the layout once instead of once per element.
     const update = () => {
       frame = 0;
-      const n = find();
-      if (!n) return rest();
+      const band = find()?.getBoundingClientRect();
+      if (!band) return rest();
       const vh = window.innerHeight;
       const vw = window.innerWidth;
-      const from = Math.max(0, Math.round(n.stage.getBoundingClientRect().top));
-      const to = Math.min(vh, Math.round(n.bottom.getBoundingClientRect().top));
+      const from = Math.max(0, Math.round(band.top));
+      const to = Math.min(vh, Math.round(band.bottom));
       if (to <= from) return rest();
       if (marks.some((m) => !m.isConnected) || texts.some((t) => !t.isConnected)) findTargets();
       const box = ring.getBoundingClientRect();

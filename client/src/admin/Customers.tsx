@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
+import { ChevronRight } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { initials } from "./ui";
 import { formatInr } from "@shared/quote";
 import { QUOTE_STATUS_LABEL, STATUS_CLASS } from "./Quotes";
 
@@ -9,6 +11,23 @@ const fmt = (d?: Date | string | null) =>
 const STATUS_LABEL: Record<string, string> = { new: "New", contacted: "Contacted", closed: "Closed", spam: "Spam" };
 const KIND_LABEL: Record<string, string> = { quote: "Quote request", contact: "Contact message", job: "Job application" };
 const SOURCE_LABEL: Record<string, string> = { website: "Website", indiamart: "IndiaMART" };
+
+const SORTS = {
+  recent: "Newest enquiry first",
+  oldest: "Oldest enquiry first",
+  name: "Name, A to Z",
+  enquiries: "Most enquiries first",
+  won: "Most quotes won first",
+} as const;
+const SHOWS = {
+  all: "All customers",
+  open: "With an open enquiry",
+  quoted: "Already quoted",
+  unquoted: "Not quoted yet",
+  won: "Won a quote",
+} as const;
+type Sort = keyof typeof SORTS;
+type Show = keyof typeof SHOWS;
 
 /**
  * Everyone who has sent an enquiry, grouped by email (or phone when there is
@@ -19,9 +38,10 @@ export function CustomerList() {
   const [, navigate] = useLocation();
   const params = new URLSearchParams(search);
   const page = Math.max(1, Number(params.get("page")) || 1);
-  const sort = (params.get("sort") as "recent" | "enquiries" | "won" | null) || "recent";
+  const sort: Sort = (params.get("sort") || "") in SORTS ? (params.get("sort") as Sort) : "recent";
+  const show: Show = (params.get("show") || "") in SHOWS ? (params.get("show") as Show) : "all";
   const [q, setQ] = useState(params.get("q") || "");
-  const list = trpc.customers.list.useQuery({ q: params.get("q") || undefined, sort, page }, { placeholderData: p => p });
+  const list = trpc.customers.list.useQuery({ q: params.get("q") || undefined, sort, show, page }, { placeholderData: p => p });
 
   const set = (next: Record<string, string | number | undefined>) => {
     const p = new URLSearchParams(search);
@@ -31,6 +51,17 @@ export function CustomerList() {
     }
     if (!("page" in next)) p.delete("page");
     navigate(`/admin/customers${p.toString() ? `?${p}` : ""}`);
+  };
+  const narrowed = Boolean(params.get("q")) || show !== "all";
+  const clear = () => {
+    setQ("");
+    set({ q: undefined, show: undefined });
+  };
+  /** The whole row opens the customer; links and selecting text keep working. */
+  const openRow = (e: MouseEvent, href: string) => {
+    if ((e.target as HTMLElement).closest("a") || window.getSelection()?.toString()) return;
+    if (e.ctrlKey || e.metaKey) window.open(href, "_blank");
+    else navigate(href);
   };
   const data = list.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
@@ -42,7 +73,7 @@ export function CustomerList() {
           <h1>Customers</h1>
           <p className="adm-muted">
             Built from enquiries: one row per email address (or phone number when there's no email).
-            {data ? ` ${data.total} customer${data.total === 1 ? "" : "s"}.` : ""}
+            {data ? ` ${data.total} ${narrowed ? "match" + (data.total === 1 ? "es" : "") + " the filters" : "customer" + (data.total === 1 ? "" : "s")}.` : ""}
           </p>
         </div>
       </div>
@@ -58,24 +89,34 @@ export function CustomerList() {
           <input className="adm-input" type="search" placeholder="Name, company, email or phone" value={q} onChange={e => setQ(e.target.value)} />
           <button className="adm-btn" type="submit">Search</button>
         </form>
-        <select className="adm-select" value={sort} onChange={e => set({ sort: e.target.value === "recent" ? undefined : e.target.value })} aria-label="Sort">
-          <option value="recent">Most recent enquiry</option>
-          <option value="enquiries">Most enquiries</option>
-          <option value="won">Most quotes won</option>
-        </select>
+        <label className="adm-filter-label">
+          <span>Show</span>
+          <select className="adm-select" value={show} onChange={e => set({ show: e.target.value === "all" ? undefined : e.target.value })}>
+            {Object.entries(SHOWS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          </select>
+        </label>
+        <label className="adm-filter-label">
+          <span>Sort by</span>
+          <select className="adm-select" value={sort} onChange={e => set({ sort: e.target.value === "recent" ? undefined : e.target.value })}>
+            {Object.entries(SORTS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          </select>
+        </label>
+        {narrowed && <button className="adm-btn adm-btn-ghost" type="button" onClick={clear}>Clear filters</button>}
       </div>
 
       {list.isError && <p className="adm-error">{list.error.message}</p>}
       {data && data.rows.length === 0 && (
         <div className="adm-card adm-empty">
-          <h2>No customers yet</h2>
-          <p className="adm-muted">They appear here as enquiries arrive.</p>
+          <h2>{narrowed ? "No customers match these filters" : "No customers yet"}</h2>
+          {narrowed
+            ? <button className="adm-btn" type="button" onClick={clear}>Clear filters</button>
+            : <p className="adm-muted">They appear here as enquiries arrive.</p>}
         </div>
       )}
       {data && data.rows.length > 0 && (
         <section className="adm-card">
           <div className="adm-users-table-wrap">
-            <table className="adm-table">
+            <table className="adm-table adm-row-table">
               <thead>
                 <tr>
                   <th>Customer</th>
@@ -83,14 +124,22 @@ export function CustomerList() {
                   <th className="adm-num">Enquiries</th>
                   <th className="adm-num">Quotes</th>
                   <th>Last enquiry</th>
+                  <th aria-label="Open"></th>
                 </tr>
               </thead>
               <tbody>
-                {data.rows.map(c => (
-                  <tr key={c.key}>
+                {data.rows.map(c => {
+                  const href = `/admin/customers/${encodeURIComponent(c.key)}`;
+                  return (
+                  <tr key={c.key} onClick={e => openRow(e, href)}>
                     <td>
-                      <Link href={`/admin/customers/${encodeURIComponent(c.key)}`}><b>{c.name}</b></Link>
-                      {c.company && <div className="adm-muted adm-small">{c.company}</div>}
+                      <div className="adm-person">
+                        <span className="adm-avatar" aria-hidden="true">{initials(c.name)}</span>
+                        <div>
+                          <Link href={href}><b>{c.name}</b></Link>
+                          {c.company && <div className="adm-muted adm-small">{c.company}</div>}
+                        </div>
+                      </div>
                     </td>
                     <td className="adm-small">
                       {c.email && <div>{c.email}</div>}
@@ -105,8 +154,10 @@ export function CustomerList() {
                       {c.won > 0 && <div className="adm-small is-ok">{c.won} won</div>}
                     </td>
                     <td className="adm-muted adm-small">{fmt(c.lastAt)}{c.enquiries > 1 ? ` · first ${fmt(c.firstAt)}` : ""}</td>
+                    <td className="adm-row-go"><Link href={href}>View details <ChevronRight size={15} aria-hidden="true" /></Link></td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -158,6 +209,18 @@ export function CustomerDetail({ customerKey }: { customerKey: string }) {
         <div className="adm-stat"><span className="adm-stat-n">{c.quotes.length}</span><span className="adm-stat-l">Quotes</span></div>
         <div className="adm-stat"><span className="adm-stat-n">{formatInr(c.wonTotal).replace(/\.00$/, "")}</span><span className="adm-stat-l">Won (incl. GST)</span></div>
       </div>
+
+      <section className="adm-card">
+        <h2>Contact details</h2>
+        <dl className="adm-contact">
+          <div><dt>Name</dt><dd>{c.name}</dd></div>
+          <div><dt>Company / institution</dt><dd>{c.company || "—"}</dd></div>
+          <div><dt>Email</dt><dd>{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : "—"}</dd></div>
+          <div><dt>Phone</dt><dd>{c.phone ? <a href={`tel:${c.phone.replace(/[^+\d]/g, "")}`}>{c.phone}</a> : "—"}</dd></div>
+          {latest && <div><dt>First enquiry</dt><dd>{fmt(c.enquiries[c.enquiries.length - 1].createdAt)}</dd></div>}
+          {latest && <div><dt>Latest enquiry</dt><dd>{fmt(latest.createdAt)}</dd></div>}
+        </dl>
+      </section>
 
       <section className="adm-card">
         <h2>Quotations</h2>

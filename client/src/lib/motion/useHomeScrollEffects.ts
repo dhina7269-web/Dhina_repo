@@ -102,8 +102,12 @@ export function useHomeScrollEffects(
       card.querySelector<HTMLElement>(":scope > .m-stack-dim, :scope > .stack-card-dim")
     );
 
-    // Categories parallax targets
-    const hcSection = main.querySelector<HTMLElement>(".home-categories-section");
+    // The section that follows the deck and rises over it: Browse by category,
+    // unless another one was moved there (Admin → Home page). Only Browse by
+    // category has the parallax of its heading and tiles.
+    const hcSection =
+      (main.querySelector(".facts-deck")?.nextElementSibling as HTMLElement | null) ??
+      main.querySelector<HTMLElement>(".home-categories-section");
     const hcHead = hcSection?.querySelector<HTMLElement>(".hc-parallax-head") ?? null;
     const hcBody = hcSection?.querySelector<HTMLElement>(".hc-parallax-body") ?? null;
 
@@ -125,6 +129,9 @@ export function useHomeScrollEffects(
     let fadeWhyBehindVideo = false;
     let lastMorphP = -1;
     let lastWhyParallax = -99;
+    // Top of the photo area inside Card 1, and the photo's last offset.
+    let whyLabOffset = 0;
+    let lastLabY = NaN;
     let lastHeroHold = -1;
     let lastStackP = -1;
     let lastCoverP = -1;
@@ -267,7 +274,7 @@ export function useHomeScrollEffects(
         // they sit on the page: the photo ends 16px into the first row.
         heroPinBottom = factsTop() + 16;
         heroSection?.style.setProperty("--hero-pin-top", `${heroPinBottom - heroH}px`);
-        heroSection?.parentElement?.style.setProperty("--facts-h", `${facts?.offsetHeight ?? 141}px`);
+        heroSection?.parentElement?.style.setProperty("--facts-h", `${facts?.offsetHeight ?? 0}px`);
         mStickyTops = mobileCards.map((_, i) => baseTop + i * stepPx);
         mStickyTops.forEach((topPx, i) => {
           whyCatStack.style.setProperty(`--m-stack-top-${i}`, `${topPx}px`);
@@ -406,6 +413,12 @@ export function useHomeScrollEffects(
           // splitStartY holds the settle distance here (set above).
           splitStartY = expandPinStartY + expandPreHold + expandAnimSpan + splitStartY;
         }
+        if (whyPanelHead) {
+          whyLabOffset =
+            layoutCenterIn(whyPanelHead, stackWhyCard).y -
+            whyPanelHead.offsetHeight / 2 +
+            whyPanelHead.clientTop;
+        }
         const card2MarginTop = stackVideoCard
           ? parseFloat(window.getComputedStyle(stackVideoCard).marginTop) || 0
           : 0;
@@ -485,6 +498,7 @@ export function useHomeScrollEffects(
 
       lastMorphP = -1;
       lastWhyParallax = -99;
+      lastLabY = NaN;
       lastHeroP = -1;
       lastStackP = -1;
       lastCoverP = -1;
@@ -515,16 +529,25 @@ export function useHomeScrollEffects(
       });
     };
 
-    // Counter-parallax inside the WHY OPRL box: lab background drifts one way
-    // while each text line glides at a stepped speed as the panel enters and exits.
+    // The lab photo inside the WHY OPRL card is fixed to the screen: the card
+    // moves as usual and shows the part of the photo it is passing over (the
+    // photo is one screen high, HomePage.css). cardTop: the card's place on
+    // screen. (background-attachment: fixed does not work here, as the card is
+    // moved with a transform.)
+    const applyWhyLabFixed = (cardTop: number) => {
+      if (!whyLabImg) return;
+      const labY = r1(clamp(-cardTop, -viewH, viewH));
+      if (labY === lastLabY) return;
+      lastLabY = labY;
+      whyLabImg.style.willChange = Math.abs(labY) < viewH ? "transform" : "";
+      whyLabImg.style.transform = `translate3d(0, ${labY}px, 0)`;
+    };
+
+    // Each text line of the WHY OPRL box glides at a stepped speed as the
+    // panel enters and exits.
     const applyWhyLabParallax = (shift: number) => {
       if (Math.abs(shift - lastWhyParallax) <= 0.003) return;
       lastWhyParallax = shift;
-      const active = Math.abs(shift) > 0.002;
-      if (whyLabImg) {
-        whyLabImg.style.willChange = active ? "transform" : "";
-        whyLabImg.style.transform = active ? `translate3d(0, ${r1(-shift * 22)}px, 0)` : "";
-      }
       const speeds = [8, 15, 22, 28];
       whyTextLayers.forEach((el, idx) => {
         // Whole pixels and no layer of its own, so the text stays sharp.
@@ -827,6 +850,9 @@ export function useHomeScrollEffects(
         // Stage 2: the Why OPRL content scrolls up and away with the hero...
         const liftP = clamp((y - expandPinStartY) / Math.max(1, whyLiftSpan), 0, 1);
         applyWhyLift(liftP);
+        applyWhyLabFixed(
+          card1StickyTop + whyLabOffset + Math.max(0, expandPinStartY - y) - Math.round(liftP * whyLiftSpan)
+        );
         // ...then "Welcome to OPRL" forms.
         const morphStart = expandPinStartY + expandPreHold;
         const morphSpan = Math.max(1, expandAnimSpan);

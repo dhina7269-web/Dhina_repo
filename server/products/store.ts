@@ -15,6 +15,9 @@ const stringList = (maxItems: number, maxLen = 5000) =>
  * to one; `extraTables` stays read-only in the UI but is still accepted here
  * so an export→import round trip loses nothing.
  */
+/** "" shows no badge on the site. */
+export const availabilityInput = z.enum(["", "in_stock", "out_of_stock", "made_to_order", "discontinued"]);
+
 export const productInput = z.object({
   name: z.string().trim().min(1, "Name is required").max(300),
   categoryId: z.number().int().positive(),
@@ -35,11 +38,13 @@ export const productInput = z.object({
   extraTables: z.array(z.array(z.array(text(1000)))).max(50).default([]),
   hidden: z.boolean().default(false),
   /** Badge on the product page; "" shows none. */
-  availability: z.enum(["", "in_stock", "made_to_order", "discontinued"]).default(""),
+  availability: availabilityInput.default(""),
 });
 export type ProductInput = z.infer<typeof productInput>;
 
+/** The admin list's stock filter: one of the badges. */
 export const listInput = z.object({
+  stock: z.enum(["in_stock", "out_of_stock", "made_to_order", "discontinued"]).optional(),
   q: z.string().trim().max(200).optional(),
   categoryId: z.number().int().positive().optional(),
   visibility: z.enum(["all", "live", "hidden"]).default("all"),
@@ -77,6 +82,7 @@ function listWhere(f: ListInput): SQL | undefined {
   if (f.categoryId) parts.push(eq(products.categoryId, f.categoryId));
   if (f.visibility === "live") parts.push(eq(products.hidden, false));
   if (f.visibility === "hidden") parts.push(eq(products.hidden, true));
+  if (f.stock) parts.push(eq(products.availability, f.stock));
   if (f.missing === "images") parts.push(missingImagesSql);
   if (f.missing === "price") parts.push(missingPriceSql);
   if (f.missing === "seo") parts.push(weakSeoSql);
@@ -113,6 +119,7 @@ export async function listProducts(f: ListInput, pageSize = 25) {
         mainImage: products.mainImage,
         images: products.images,
         hidden: products.hidden,
+        availability: products.availability,
         updatedAt: products.updatedAt,
         categoryName: categories.name,
       })
@@ -263,7 +270,7 @@ export async function updateProduct(
 }
 
 /** Hide, show or move several products; returns how many changed. */
-export async function bulkUpdateProducts(ids: number[], patch: { hidden?: boolean; categoryId?: number }, userId: number) {
+export async function bulkUpdateProducts(ids: number[], patch: { hidden?: boolean; categoryId?: number; availability?: z.infer<typeof availabilityInput> }, userId: number) {
   const db = await requireDb();
   if (patch.categoryId !== undefined) {
     const cat = await db.select({ id: categories.id }).from(categories).where(eq(categories.id, patch.categoryId)).limit(1);
@@ -272,6 +279,7 @@ export async function bulkUpdateProducts(ids: number[], patch: { hidden?: boolea
   const set: Partial<typeof products.$inferInsert> = {};
   if (patch.hidden !== undefined) set.hidden = patch.hidden;
   if (patch.categoryId !== undefined) set.categoryId = patch.categoryId;
+  if (patch.availability !== undefined) set.availability = patch.availability || null;
   const updated = await db.update(products).set(set).where(inArray(products.id, ids)).returning({ id: products.id });
   await logActivities(updated.map(r => ({ action: "updated" as const, entityType: "product" as const, entityId: r.id, userId, changes: { bulk: true, ...patch } })));
   return { count: updated.length };

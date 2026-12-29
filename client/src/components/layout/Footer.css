@@ -34,10 +34,10 @@
 
 .footer-about p { max-width: 300px; color: #fff; font-size: 15px; line-height: 1.6; }
 .footer-brand {
-  display: inline-flex; align-items: center; gap: 10px; margin-bottom: 16px; color: #fff;
+  display: inline-flex; align-items: center; gap: 12px; margin-bottom: 16px; color: #fff;
   font-family: var(--font-display); font-size: 18px; font-weight: 500; font-synthesis: none;
 }
-.mark { width: 30px; height: 30px; display: grid; place-items: center; color: #fff; background: #2f7fc1; border-radius: 50%; font-size: 14px; }
+.footer-brand img { width: 48px; height: 48px; padding: 2px; object-fit: cover; background: #fff; border-radius: 10px; }
 
 .footer-line { display: flex; align-items: flex-start; gap: 12px; }
 .footer-line svg { flex: 0 0 auto; margin-top: 2px; color: #8fc0ea; }

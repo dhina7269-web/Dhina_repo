@@ -29,6 +29,7 @@ import "./ProductDetail.css";
 /** Badge text for the availability set in the admin panel. */
 const AVAILABILITY: Record<string, string> = {
   in_stock: "In stock",
+  out_of_stock: "Out of stock",
   made_to_order: "Made to order",
   discontinued: "Discontinued",
 };

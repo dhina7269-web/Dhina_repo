@@ -7,11 +7,13 @@ import { imgSrc, catPath } from "@/lib/catalogueCore";
 import { useDealCards } from "@/lib/motion/useDealCards";
 import { useTilt } from "@/lib/motion/useTilt";
 import { useTilePhotoCycle } from "@/lib/motion/useTilePhotoCycle";
+import { useHome } from "@/lib/homeContent";
 import "./HomeCategories.css";
 
 const cats = home.categories;
 
 export function HomeCategories() {
+  const { ht } = useHome();
   const [showAll, setShowAll] = useState(false);
   const mosaicRef = useRef<HTMLDivElement>(null);
   useTilt(mosaicRef, true);
@@ -25,10 +27,10 @@ export function HomeCategories() {
           <div>
             <div className="eyebrow">
               <span />
-              FIND YOUR FIELD
+              {ht("categories.eyebrow")}
             </div>
             <h2 className="scroll-words">
-              <Words text="Browse by category" />
+              <Words text={ht("categories.heading")} />
             </h2>
           </div>
           <Link className="text-link pill-link" href="/products">

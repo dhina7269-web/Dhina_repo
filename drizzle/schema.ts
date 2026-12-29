@@ -1,4 +1,5 @@
 import { boolean, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import type { HomeContent, StoredHome } from "../shared/homeContent";
 
 export const userRoleEnum = pgEnum("user_role", ["admin", "staff"]);
 export const enquiryKindEnum = pgEnum("enquiry_kind", ["quote", "contact", "job"]);
@@ -175,7 +176,7 @@ export const products = pgTable(
     // Optional SEO overrides for the product's public page; empty = auto-generated.
     seoTitle: varchar("seoTitle", { length: 300 }),
     seoDescription: varchar("seoDescription", { length: 500 }),
-    // in_stock | made_to_order | discontinued; null shows no badge.
+    // in_stock | out_of_stock | made_to_order | discontinued; null shows no badge.
     availability: varchar("availability", { length: 20 }),
     hidden: boolean("hidden").default(false).notNull(),
     createdAt: createdAt(),
@@ -262,6 +263,7 @@ export const publishes = pgTable(
       heroSlides?: HeroSlideJson[];
       homeFeatured?: string[];
       homeImages?: Record<string, HomeImageSlotJson>;
+      homeContent?: HomeContentJson;
     }>(),
     createdAt: createdAt(),
     finishedAt: timestamp("finishedAt", { withTimezone: true }),
@@ -283,7 +285,16 @@ export type SiteSettingsJson = {
   /** Banner across the top of the site; absent or empty = none. */
   announcement?: string;
 };
-export type JobJson = { title: string; location: string; points: string[] };
+export type JobJson = {
+  title: string;
+  location: string;
+  points: string[];
+  /** Present only when set, so older published copies still compare equal. */
+  requirements?: string[];
+  onHold?: boolean;
+};
+/** Changed home page texts and pictures (shared/homeContent.ts lists the fields). */
+export type HomeContentJson = HomeContent;
 export type HeroSlideJson = {
   image: string | null;
   tone: string;
@@ -306,6 +317,8 @@ export const siteSettings = pgTable("site_settings", {
   alertTo: varchar("alertTo", { length: 500 }),
   // Short banner shown across the top of the public site; empty = no banner.
   announcement: varchar("announcement", { length: 300 }),
+  // What was changed on the home page, desktop and mobile apart; null = the page as designed.
+  homeContent: jsonb("homeContent").$type<StoredHome>(),
   updatedAt: updatedAt(),
 });
 
@@ -317,6 +330,10 @@ export const jobs = pgTable(
     title: varchar("title", { length: 200 }).notNull(),
     location: varchar("location", { length: 300 }),
     points: jsonb("points").$type<string[]>().notNull(),
+    // What an applicant must have; null on rows from before this existed.
+    requirements: jsonb("requirements").$type<string[]>(),
+    // Still listed on the Careers page, but not taking applications for now.
+    onHold: boolean("onHold").default(false).notNull(),
     active: boolean("active").default(true).notNull(),
     position: integer("position").default(0).notNull(),
     createdAt: createdAt(),

@@ -178,6 +178,7 @@ enquiryRoutes.get("/api/admin/enquiries/:id/file", requireStaff, async (req: Req
 });
 
 const exportQuery = z.object({
+  area: z.enum(["sales", "jobs"]).optional(),
   kind: z.enum(["quote", "contact", "job"]).optional(),
   status: z.enum(["new", "contacted", "closed", "spam"]).optional(),
   q: z.string().max(200).optional(),
@@ -193,6 +194,7 @@ enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request,
     return;
   }
   const filter = {
+    area: q.data.area,
     kind: q.data.kind,
     status: q.data.status,
     q: q.data.q,
@@ -202,7 +204,7 @@ enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request,
   const rows = await exportEnquiries(filter);
   const day = new Date().toISOString().slice(0, 10);
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
-  res.setHeader("Content-Disposition", `attachment; filename="enquiries-${day}.csv"`);
+  res.setHeader("Content-Disposition", `attachment; filename="${q.data.area === "jobs" ? "job-applications" : "enquiries"}-${day}.csv"`);
   res.send(enquiriesCsv(rows));
 });
 

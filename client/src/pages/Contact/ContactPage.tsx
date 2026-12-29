@@ -46,10 +46,11 @@ export function ContactPage() {
         title="Tell us what you are looking for."
         body="Contact Oprl Biosciences for product information and quotation requests."
         banner={{
-          file: "/images/contact-hero.webp",
+          file: "/images/contact-tree.webp",
           ready: true,
-          position: "24% 48%",
-          mobilePosition: "44% 48%",
+          tone: "dark",
+          position: "50% 40%",
+          mobilePosition: "50% 45%",
         }}
       />
 

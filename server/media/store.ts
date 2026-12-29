@@ -11,6 +11,8 @@ import {
 import { requireDb } from "../db";
 import { publicImagesDir, UPLOADED_IMAGE } from "../products/paths";
 import { imageKey, imagesInSnapshots } from "../products/publish";
+import { homePictures } from "../../shared/homeContent";
+import { getStoredHome } from "../content/store";
 import { siteUsage, type ProductRef } from "./usage";
 
 export interface MediaFile {
@@ -50,7 +52,7 @@ export async function listMedia(): Promise<MediaFile[]> {
     return byBase.get(name.replace(/\.[^.]+$/, "").toLowerCase()) ?? null;
   };
   const db = await requireDb();
-  const [prods, slides, slots, gallery, published, site] = await Promise.all([
+  const [prods, slides, slots, gallery, published, site, homeContent] = await Promise.all([
     db
       .select({
         name: products.name,
@@ -65,6 +67,7 @@ export async function listMedia(): Promise<MediaFile[]> {
     db.select({ image: galleryPhotos.image }).from(galleryPhotos),
     imagesInSnapshots(),
     siteUsage(resolve),
+    getStoredHome(),
   ]);
   const sectionOf = (file: string | null, section: string) => {
     if (!file) return;
@@ -100,6 +103,10 @@ export async function listMedia(): Promise<MediaFile[]> {
     bump(s.image);
     if (s.image) sectionOf(resolve(s.image), "Home");
   }
+  for (const v of homePictures(homeContent)) {
+    bump(v);
+    sectionOf(resolve(v), "Home");
+  }
   for (const g of gallery) {
     bump(g.image);
     if (g.image) sectionOf(resolve(g.image), "Photos");
@@ -133,14 +140,16 @@ export async function listMedia(): Promise<MediaFile[]> {
 }
 
 /**
- * Delete an uploaded image that nothing references: no product or content
- * row, and not the live site or a kept rollback copy. Imported catalogue
- * photos (not matching the upload pattern) can never be deleted here.
+ * Delete an image that nothing references: no product, content row or page,
+ * and not the live site or a kept rollback copy. Pictures that came with the
+ * website (not uploaded here) are for admins only.
  */
 export async function deleteMedia(
-  name: string
+  name: string,
+  isAdmin: boolean
 ): Promise<"deleted" | "in_use" | "on_site" | "not_found" | "protected"> {
-  if (!UPLOADED_IMAGE.test(name)) return "protected";
+  if (!isAdmin && !UPLOADED_IMAGE.test(name)) return "protected";
+  // Only names from the folder's own list are ever deleted, never a path.
   const files = await listMedia();
   const f = files.find(x => x.name === name);
   if (!f) return "not_found";
@@ -148,6 +157,8 @@ export async function deleteMedia(
     return "in_use";
   if (f.onSite) return "on_site";
   await unlink(path.join(publicImagesDir(), name));
+  // Its smaller copy for phones, when there is one.
+  await unlink(path.join(publicImagesDir(), "phone", name)).catch(() => {});
   return "deleted";
 }
 

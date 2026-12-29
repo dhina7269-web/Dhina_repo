@@ -2,14 +2,15 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { products, publishes } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { logActivity } from "../activity/store";
 import { applyUpdate, prepareUpdate } from "./siteData";
 import { dataDir, projectRoot, publicImagesDir, UPLOADED_IMAGE } from "./paths";
-import { buildLegacyRedirects, listCatalogueDiff, loadCatalogueEntries, mergeCardImages, remapPhotos, type CatalogueChange, type CatalogueEntry } from "./catalogue";
+import { diffSnapshots, summarise, type PublishChanges } from "./changes";
+import { buildLegacyRedirects, loadCatalogueEntries, mergeCardImages, remapPhotos, type CatalogueEntry } from "./catalogue";
 import {
   exportGalleryPhotos,
   exportHeroSlides,
@@ -17,10 +18,13 @@ import {
   exportHomeImages,
   exportJobs,
   exportReviews,
+  exportHomeContent,
+  getStoredHome,
   getSettings,
   publicSettings,
 } from "../content/store";
 import { galleryPhotos, heroSlides, homeImageSlots } from "../../drizzle/schema";
+import { homePictures } from "../../shared/homeContent";
 
 /**
  * "Publish changes" and "Roll back".
@@ -104,6 +108,7 @@ export function dataFiles() {
     heroSlides: path.join(dir, "hero-slides.json"),
     homeFeatured: path.join(dir, "home-featured.json"),
     homeImages: path.join(dir, "home-images.json"),
+    homeContent: path.join(dir, "home-content.json"),
   };
 }
 
@@ -141,6 +146,8 @@ export function writeSnapshotFiles(s: Snapshot) {
     ["heroSlides", s.heroSlides],
     ["homeFeatured", s.homeFeatured],
     ["homeImages", s.homeImages],
+    // Versions from before these texts could be changed showed the originals.
+    ["homeContent", s.homeContent ?? {}],
   ];
   for (const [key, value] of entries) {
     if (value !== undefined) fs.writeFileSync(f[key], JSON.stringify(value));
@@ -273,6 +280,7 @@ export async function imagesInSnapshots(): Promise<Set<string>> {
     }
     for (const slide of (s.snapshot?.heroSlides ?? []) as { image?: string | null }[]) add(slide.image);
     for (const slot of Object.values(s.snapshot?.homeImages ?? {}) as { src?: string }[]) add(slot.src);
+    homePictures(s.snapshot?.homeContent).forEach(add);
     for (const row of (s.snapshot?.photos ?? []) as [number, string, string][]) add(row?.[1]);
   }
   return used;
@@ -289,6 +297,7 @@ export async function imagesInDatabase(): Promise<Set<string>> {
   }
   for (const s of await db.select({ image: heroSlides.image }).from(heroSlides)) add(s.image);
   for (const s of await db.select({ image: homeImageSlots.image }).from(homeImageSlots)) add(s.image);
+  homePictures(await getStoredHome()).forEach(add);
   for (const s of await db.select({ image: galleryPhotos.image }).from(galleryPhotos)) add(s.image);
   return used;
 }
@@ -342,7 +351,31 @@ async function snapshotFromDatabase(): Promise<Snapshot> {
     heroSlides: await exportHeroSlides(),
     homeFeatured: await exportHomeFeatured(),
     homeImages: await exportHomeImages(),
+    homeContent: await exportHomeContent(),
   };
+}
+
+/** The version that was live before publish `id`; null when it was the first. */
+async function snapshotBefore(id: number): Promise<{ id: number; snapshot: Snapshot } | null> {
+  const db = await requireDb();
+  const [row] = await db
+    .select({ id: publishes.id, snapshot: publishes.snapshot })
+    .from(publishes)
+    .where(and(lt(publishes.id, id), isNotNull(publishes.snapshot), inArray(publishes.status, ["success", "rollback"])))
+    .orderBy(desc(publishes.id))
+    .limit(1);
+  return row?.snapshot?.products ? { id: row.id, snapshot: row.snapshot } : null;
+}
+
+/** The one-line summary kept in the activity log, so it outlives the pruned snapshots. */
+async function summaryFor(id: number, snapshot: Snapshot): Promise<string> {
+  try {
+    const before = await snapshotBefore(id);
+    return before ? summarise(diffSnapshots(snapshot, before.snapshot)) : "First publish";
+  } catch (err) {
+    console.error("[Publish] Could not summarise the changes:", (err as Error).message);
+    return "";
+  }
 }
 
 async function runJob(id: number, userId: number, kind: "publish" | "rollback", fromPublishId?: number, rollbackTo?: Snapshot) {
@@ -357,11 +390,12 @@ async function runJob(id: number, userId: number, kind: "publish" | "rollback", 
       productCount: snapshot.products.length,
       snapshot,
     });
+    const summary = await summaryFor(id, snapshot);
     await pruneSnapshots();
     await logActivity(
       kind === "publish"
-        ? { action: "published", entityType: "publish", entityId: id, userId, changes: { productCount: snapshot.products.length } }
-        : { action: "rollback", entityType: "publish", entityId: id, userId, changes: { fromPublishId } }
+        ? { action: "published", entityType: "publish", entityId: id, userId, changes: { productCount: snapshot.products.length, summary } }
+        : { action: "rollback", entityType: "publish", entityId: id, userId, changes: { fromPublishId, summary } }
     );
     await removeOrphanImages().catch(err => console.error("[Publish] Image clean-up failed:", err.message));
   } catch (err) {
@@ -453,10 +487,30 @@ export async function markInterruptedPublishes() {
 }
 
 /**
- * The product-by-product list of what "Publish changes" will change, against
- * the newest published snapshot. Null before the first publish.
+ * What one past publish changed, against the version that was live before it.
+ * `first` when there was none; null when either copy is no longer kept.
  */
-export async function pendingProductChanges(): Promise<CatalogueChange[] | null> {
+export async function publishChanges(id: number): Promise<({ first: false } & PublishChanges) | { first: true } | null> {
+  const db = await requireDb();
+  const [row] = await db.select({ status: publishes.status, snapshot: publishes.snapshot }).from(publishes).where(eq(publishes.id, id)).limit(1);
+  if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Publish not found." });
+  if (!row.snapshot?.products) return null;
+  const before = await snapshotBefore(id);
+  if (before) return { first: false, ...diffSnapshots(row.snapshot, before.snapshot) };
+  // Nothing earlier is kept: either this was the first, or the earlier copies were pruned.
+  const [earlier] = await db
+    .select({ id: publishes.id })
+    .from(publishes)
+    .where(and(lt(publishes.id, id), inArray(publishes.status, ["success", "rollback"])))
+    .limit(1);
+  return earlier ? null : { first: true };
+}
+
+/**
+ * What "Publish changes" will change, against the newest published snapshot.
+ * Null before the first publish.
+ */
+export async function pendingPublishChanges(): Promise<PublishChanges | null> {
   const db = await requireDb();
   const [latest] = await db
     .select({ snapshot: publishes.snapshot })
@@ -465,5 +519,5 @@ export async function pendingProductChanges(): Promise<CatalogueChange[] | null>
     .orderBy(desc(publishes.id))
     .limit(1);
   if (!latest?.snapshot?.products) return null;
-  return listCatalogueDiff(await loadCatalogueEntries(), latest.snapshot.products as CatalogueEntry[]);
+  return diffSnapshots(await snapshotFromDatabase(), latest.snapshot);
 }

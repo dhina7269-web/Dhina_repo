@@ -24,6 +24,7 @@ export function ProductCard({ p }: { p: Product }) {
             <span>Image available on request</span>
           </div>
         )}
+        {p.availability === "out_of_stock" && <span className="product-stock">Out of stock</span>}
       </Link>
       <div className="product-copy pc2">
         <span className="pc3-cat">
