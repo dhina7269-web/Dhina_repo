@@ -82,12 +82,15 @@ export function QuotePanel() {
   const [focusName, setFocusName] = useState("");
   const [category, setCategory] = useState("");
   const [pick, setPick] = useState("");
+  // The category and product choice stays closed until asked for.
+  const [adding, setAdding] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const show = () => {
       setSent(null);
       setError("");
+      setAdding(false);
       setOpen(true);
     };
     const onClick = (e: MouseEvent) => {
@@ -171,6 +174,7 @@ export function QuotePanel() {
     }
     setError("");
     setPick("");
+    setAdding(false);
     setFocusName(entry.name);
   }
 
@@ -258,6 +262,7 @@ export function QuotePanel() {
             setFocusName("");
             setSent(null);
             setError("");
+            setAdding(false);
             setOpen(true);
           }}
         >
@@ -343,11 +348,36 @@ export function QuotePanel() {
                 </ul>
               )}
 
-              {count < MAX_ITEMS && (
+              {count > 0 && count < MAX_ITEMS && !adding && (
+                <button
+                  type="button"
+                  className="qp-more"
+                  onClick={() => setAdding(true)}
+                >
+                  <Plus size={17} aria-hidden="true" /> Add another product
+                </button>
+              )}
+              {count < MAX_ITEMS && (adding || count === 0) && (
                 <div className="qp-add">
+                  {count > 0 && (
+                    <div className="qp-add-head">
+                      <b>Add another product</b>
+                      <button
+                        type="button"
+                        aria-label="Close add another product"
+                        onClick={() => {
+                          setAdding(false);
+                          setPick("");
+                        }}
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
                   <label className="qp-select">
                     <span>Category</span>
                     <select
+                      autoFocus={adding}
                       value={category}
                       onChange={e => {
                         setCategory(e.target.value);

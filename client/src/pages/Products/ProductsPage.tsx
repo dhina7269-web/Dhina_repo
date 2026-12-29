@@ -17,8 +17,10 @@ import {
 import { useLocation } from "wouter";
 import { PageIntro } from "@/components/PageIntro";
 import { ProductCard } from "@/components/ProductCard";
-import { slug, products, cats, brand, sku, productPath } from "@/lib/catalog";
+import { useSearchSuggest } from "@/components/SearchSuggest";
+import { slug, products, cats, brand, productPath } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
+import { matchesSearch } from "@/lib/productSearch";
 import { saveListState, savedListState } from "@/lib/scrollMemory";
 import "./ProductsPage.css";
 
@@ -81,6 +83,7 @@ export function ProductsPage({
     [heroSearchGone, setHeroSearchGone] = useState(false);
   const catalogRef = useRef<HTMLElement>(null);
   const heroSearchRef = useRef<HTMLFormElement>(null);
+  const heroInputRef = useRef<HTMLInputElement>(null);
   const toolsRef = useRef<HTMLDivElement>(null);
 
   // The pinned bar gets its own search field once the one in the hero has
@@ -136,10 +139,7 @@ export function ProductsPage({
     p =>
       (!cat || p.category === cat) &&
       (!br || brand(p) === br) &&
-      (!qNorm ||
-        `${p.name} ${p.category} ${sku(p)} ${brand(p)}`
-          .toLowerCase()
-          .includes(qNorm))
+      matchesSearch(p, qNorm)
   );
   if (sort === "price-low")
     list = [...list].sort(
@@ -184,6 +184,15 @@ export function ProductsPage({
     });
   };
 
+  // The grid already follows the search; "See all" also lifts the filters that
+  // the suggestions do not look at, then goes down to it.
+  const suggest = useSearchSuggest(heroInputRef, query, () => {
+    setCat("");
+    setBr("");
+    setPage(1);
+    scrollToCatalog();
+  });
+
   const goToPage = (nextPage: number) => {
     setPage(nextPage);
     scrollToCatalog();
@@ -227,7 +236,10 @@ export function ProductsPage({
               }}
               placeholder="Product, category, catalogue no."
               aria-label="Search products"
+              ref={heroInputRef}
+              {...suggest.inputProps}
             />
+            {suggest.panel}
             <select
               value={cat}
               onChange={e => {
