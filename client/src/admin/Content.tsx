@@ -475,6 +475,31 @@ export function ContentReviews() {
   const byId = new Map((list.data ?? []).map(r => [r.id, r]));
   const rows = order.map(id => byId.get(id)).filter((r): r is Review => Boolean(r));
 
+  const [search, setSearch] = useState("");
+  const [rating, setRating] = useState(0);
+  const [show, setShow] = useState<"all" | "shown" | "hidden">("all");
+  const needle = search.trim().toLowerCase();
+  const narrowed = Boolean(needle || rating || show !== "all");
+  const clear = () => { setSearch(""); setRating(0); setShow("all"); };
+  const hiddenCount = rows.filter(r => !r.visible).length;
+  const matching = rows.filter(r => {
+    // The review being edited stays in view whatever the filters say.
+    if (r.id === editing) return true;
+    if (needle && ![r.name, r.place, r.product, r.comment, r.reply].join(" ").toLowerCase().includes(needle)) return false;
+    if (rating && r.rating !== rating) return false;
+    return show === "all" || r.visible === (show === "shown");
+  });
+
+  function setVisible(r: Review, visible: boolean) {
+    update.mutate({ id: r.id, visible }, {
+      onSuccess: () => {
+        refresh();
+        void utils.dashboard.overview.invalidate();
+        toast(`The review by ${r.name} is ${visible ? "shown" : "hidden"}. Publish changes to update the website.`);
+      },
+    });
+  }
+
   function startEdit(r: Review) {
     setEditing(r.id);
     setForm({
@@ -577,7 +602,7 @@ export function ContentReviews() {
 
       <div className="adm-card">
         <div className="adm-card-head">
-          <h2>Reviews ({rows.length})</h2>
+          <h2>{narrowed ? `${matching.length} of ${rows.length} reviews` : `Reviews (${rows.length})`}</h2>
           {changed && (
             <div className="adm-head-actions">
               <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => reorder.mutate({ ids: order }, { onSuccess: () => { refresh(); toast("Order saved."); } })} disabled={reorder.isPending}>
@@ -586,17 +611,46 @@ export function ContentReviews() {
             </div>
           )}
         </div>
+        {rows.length > 0 && (
+          <div className="adm-filters">
+            <div className="adm-search">
+              <input className="adm-input" type="search" placeholder="Search name, place, product or text" value={search} onChange={e => setSearch(e.target.value)} aria-label="Search reviews" />
+            </div>
+            <label className="adm-filter-label">
+              <span>Rating</span>
+              <select className="adm-select" value={rating} onChange={e => setRating(Number(e.target.value))}>
+                <option value={0}>All ratings</option>
+                {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} star{n > 1 ? "s" : ""} ({rows.filter(r => r.rating === n).length})</option>)}
+              </select>
+            </label>
+            <label className="adm-filter-label">
+              <span>Show</span>
+              <select className="adm-select" value={show} onChange={e => setShow(e.target.value as typeof show)}>
+                <option value="all">All reviews</option>
+                <option value="shown">On the website ({rows.length - hiddenCount})</option>
+                <option value="hidden">Hidden ({hiddenCount})</option>
+              </select>
+            </label>
+            {narrowed && <button className="adm-btn adm-btn-ghost" type="button" onClick={clear}>Clear filters</button>}
+          </div>
+        )}
+        {narrowed && matching.length > 0 && <p className="adm-muted adm-small" style={{ margin: "10px 0" }}>Clear the filters to change the order.</p>}
         {rows.length === 0 ? (
           <p className="adm-muted">No reviews yet.</p>
+        ) : matching.length === 0 ? (
+          <div className="adm-empty">
+            <h2>No reviews match these filters</h2>
+            <button className="adm-btn" type="button" onClick={clear}>Clear filters</button>
+          </div>
         ) : (
           <div className="adm-users-table-wrap">
             <table className="adm-table">
               <thead><tr><th>Order</th><th>Reviewer</th><th>Rating</th><th>Product</th><th>Shown</th><th></th></tr></thead>
               <tbody>
-                {rows.map((r, i) => (
+                {matching.map((r, i) => (
                   <tr key={r.id}>
                     <td style={{ whiteSpace: "nowrap" }}>
-                      {editing === r.id ? "" : <OrderButtons i={i} n={rows.length} onMove={d => move(i, d)} />}
+                      {editing === r.id ? "" : <OrderButtons i={i} n={rows.length} onMove={d => move(i, d)} disabled={narrowed} />}
                     </td>
                     {editing === r.id ? (
                       <td colSpan={5}>{reviewForm(form, setForm, onSave, "Save review", update.isPending, () => setEditing(null))}</td>
@@ -608,6 +662,7 @@ export function ContentReviews() {
                         <td>{r.visible ? <span className="adm-status s-closed">Yes</span> : <span className="adm-status s-spam">Hidden</span>}</td>
                         <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>
                           <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" onClick={() => startEdit(r)}>Edit</button>{" "}
+                          <button className="adm-btn adm-btn-ghost adm-btn-sm" type="button" disabled={update.isPending} onClick={() => setVisible(r, !r.visible)}>{r.visible ? "Hide" : "Show"}</button>{" "}
                           <button className="adm-btn adm-btn-danger adm-btn-sm" type="button" onClick={() => void onDelete(r)} disabled={remove.isPending}>Delete</button>
                         </td>
                       </>

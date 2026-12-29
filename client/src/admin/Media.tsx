@@ -73,11 +73,20 @@ export function Media() {
   const utils = trpc.useUtils();
   const [view, setView] = useState<View>("sections");
   const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
   const list = trpc.media.list.useQuery(undefined, { staleTime: 30_000 });
   const remove = trpc.media.remove.useMutation({
-    onSuccess: () => {
+    onSuccess: ({ deleted, kept }) => {
       void utils.media.list.invalidate();
-      toast("Image deleted.");
+      setPicked(new Set());
+      if (deleted) toast(deleted === 1 ? "Image deleted." : `${deleted} images deleted.`);
+      if (kept.length)
+        toast(
+          kept.length === 1
+            ? `${kept[0].name} was kept: ${kept[0].reason}.`
+            : `${kept.length} images were kept, for example ${kept[0].name}: ${kept[0].reason}.`,
+          "error"
+        );
     },
     onError: e => toast(e.message, "error"),
   });
@@ -145,14 +154,26 @@ export function Media() {
   const shown = groups.filter(g => g.rows.length > 0);
   const total = shown.reduce((n, g) => n + g.rows.length, 0);
 
-  async function onDelete(name: string) {
+  const canDelete = (f: Row) => f.unused && (isAdmin || UPLOADED.test(f.name));
+  // Only what is on screen can be selected, so nothing out of sight is deleted.
+  const selectable = view === "unused" || view === "all" ? (shown[0]?.rows ?? []).filter(canDelete) : [];
+  const selected = selectable.filter(f => picked.has(f.name));
+  const toggle = (name: string) =>
+    setPicked(old => {
+      const next = new Set(old);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
+
+  async function onDelete(names: string[]) {
+    const one = names.length === 1;
     const ok = await confirm({
-      title: `Delete ${name}?`,
-      body: "No product, page, live site or rollback copy uses this image. This cannot be undone.",
-      confirmLabel: "Delete image",
+      title: one ? `Delete ${names[0]}?` : `Delete ${names.length} images?`,
+      body: `No product, page, live site or rollback copy uses ${one ? "this image" : "these images"}. This cannot be undone.`,
+      confirmLabel: one ? "Delete image" : `Delete ${names.length} images`,
       danger: true,
     });
-    if (ok) remove.mutate({ name });
+    if (ok) remove.mutate({ names });
   }
 
   const grid = (rows: Row[]) => (
@@ -160,8 +181,18 @@ export function Media() {
       {rows.map(f => (
         <div
           key={f.name}
-          className={`adm-media-cell${f.unused ? " is-unused" : ""}`}
+          className={`adm-media-cell${f.unused ? " is-unused" : ""}${selected.includes(f) ? " is-picked" : ""}`}
         >
+          {selectable.includes(f) && (
+            <label className="adm-media-pick">
+              <input
+                type="checkbox"
+                checked={picked.has(f.name)}
+                onChange={() => toggle(f.name)}
+                aria-label={`Select ${f.name}`}
+              />
+            </label>
+          )}
           <img
             src={`/images/${f.name}`}
             alt=""
@@ -181,12 +212,12 @@ export function Media() {
               {fmtSize(f.size)} · {usage(f)}
             </span>
           </div>
-          {f.unused && (isAdmin || UPLOADED.test(f.name)) && (
+          {canDelete(f) && (
             <button
               className="adm-btn adm-btn-sm adm-btn-danger"
               type="button"
               disabled={remove.isPending}
-              onClick={() => void onDelete(f.name)}
+              onClick={() => void onDelete([f.name])}
             >
               Delete
             </button>
@@ -224,7 +255,10 @@ export function Media() {
             role="tab"
             aria-selected={view === v}
             className={view === v ? "on" : ""}
-            onClick={() => setView(v)}
+            onClick={() => {
+              setView(v);
+              setPicked(new Set());
+            }}
           >
             {label} <span>{n}</span>
           </button>
@@ -248,6 +282,38 @@ export function Media() {
           />
         </div>
       </div>
+
+      {selectable.length > 0 && (
+        <label className="adm-check">
+          <input
+            type="checkbox"
+            checked={selected.length === selectable.length}
+            ref={el => {
+              if (el) el.indeterminate = selected.length > 0 && selected.length < selectable.length;
+            }}
+            onChange={e => setPicked(new Set(e.target.checked ? selectable.map(f => f.name) : []))}
+          />
+          Select all {selectable.length} unused image{selectable.length === 1 ? "" : "s"}
+        </label>
+      )}
+      {selected.length > 0 && (
+        <div className="adm-bulkbar" role="region" aria-label="Selected images">
+          <strong>
+            {selected.length} selected ({fmtSize(selected.reduce((n, f) => n + f.size, 0))})
+          </strong>
+          <button
+            className="adm-btn adm-btn-sm adm-btn-danger"
+            type="button"
+            disabled={remove.isPending}
+            onClick={() => void onDelete(selected.map(f => f.name))}
+          >
+            {remove.isPending ? "Deleting…" : "Delete selected"}
+          </button>
+          <button className="adm-btn adm-btn-sm" type="button" disabled={remove.isPending} onClick={() => setPicked(new Set())}>
+            Clear selection
+          </button>
+        </div>
+      )}
 
       {list.isError && <p className="adm-error">{list.error.message}</p>}
       {list.data && total === 0 && (

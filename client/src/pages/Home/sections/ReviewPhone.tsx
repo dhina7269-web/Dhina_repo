@@ -45,9 +45,10 @@ const FIRST = 0.04;
 const STEP = 0.19;
 const MOVING = "(prefers-reduced-motion: no-preference) and (min-height: 561px)";
 
-/** "27-July-26" → "27 Jul 2026" */
+/** "27-July-26" → "27 Jul 2026"; anything else as typed. */
 const shortDate = (d: string) => {
   const [day, month, year] = d.split("-");
+  if (!Number(day) || !month || !/^\d\d$/.test(year ?? "")) return d;
   return `${Number(day)} ${month.slice(0, 3)} 20${year}`;
 };
 

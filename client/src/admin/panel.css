@@ -464,8 +464,12 @@
 .adm-shell .adm-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 14px; }
 .adm-shell .adm-media-group > .adm-media-grid { padding: 4px 18px 18px; }
 .adm-shell .adm-media-cell { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 10px; border: 1px solid var(--a-line); border-radius: 10px; background: #fff; }
+.adm-shell .adm-media-cell { position: relative; }
 .adm-shell .adm-media-cell.is-unused { border-style: dashed; border-color: #a9b7c8; opacity: 1; }
 .adm-shell .adm-media-cell img { width: 100%; height: 124px; border-radius: 6px; background: #fff; object-fit: contain; }
+.adm-shell .adm-media-cell.is-picked { border-style: solid; border-color: var(--area); box-shadow: 0 0 0 1px var(--area); }
+.adm-shell .adm-media-pick { position: absolute; top: 0; left: 0; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; cursor: pointer; }
+.adm-shell .adm-media-pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--area); cursor: pointer; }
 .adm-shell .adm-media-meta { display: grid; gap: 3px; min-width: 0; }
 .adm-shell .adm-media-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; word-break: normal; }
 .adm-shell .adm-media-cell .adm-btn { margin-top: auto; }

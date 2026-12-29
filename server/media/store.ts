@@ -139,27 +139,40 @@ export async function listMedia(): Promise<MediaFile[]> {
   return out.sort((a, b) => b.modified.localeCompare(a.modified));
 }
 
+export type MediaDeletion = "deleted" | "in_use" | "on_site" | "not_found" | "protected";
+
 /**
- * Delete an image that nothing references: no product, content row or page,
+ * Delete images that nothing references: no product, content row or page,
  * and not the live site or a kept rollback copy. Pictures that came with the
  * website (not uploaded here) are for admins only.
  */
 export async function deleteMedia(
-  name: string,
+  names: string[],
   isAdmin: boolean
-): Promise<"deleted" | "in_use" | "on_site" | "not_found" | "protected"> {
-  if (!isAdmin && !UPLOADED_IMAGE.test(name)) return "protected";
+): Promise<Map<string, MediaDeletion>> {
   // Only names from the folder's own list are ever deleted, never a path.
-  const files = await listMedia();
-  const f = files.find(x => x.name === name);
-  if (!f) return "not_found";
-  if (f.usedBy > 0 || f.products.length > 0 || f.sections.length > 0)
-    return "in_use";
-  if (f.onSite) return "on_site";
-  await unlink(path.join(publicImagesDir(), name));
-  // Its smaller copy for phones, when there is one.
-  await unlink(path.join(publicImagesDir(), "phone", name)).catch(() => {});
-  return "deleted";
+  const files = new Map((await listMedia()).map(f => [f.name, f]));
+  const remove = async (name: string): Promise<MediaDeletion> => {
+    if (!isAdmin && !UPLOADED_IMAGE.test(name)) return "protected";
+    const f = files.get(name);
+    if (!f) return "not_found";
+    if (f.usedBy > 0 || f.products.length > 0 || f.sections.length > 0)
+      return "in_use";
+    if (f.onSite) return "on_site";
+    try {
+      await unlink(path.join(publicImagesDir(), name));
+    } catch (err) {
+      // Someone else deleted it a moment ago.
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return "not_found";
+      throw err;
+    }
+    // Its smaller copy for phones, when there is one.
+    await unlink(path.join(publicImagesDir(), "phone", name)).catch(() => {});
+    return "deleted";
+  };
+  const out = new Map<string, MediaDeletion>();
+  for (const name of new Set(names)) out.set(name, await remove(name));
+  return out;
 }
 
 /** Names of uploaded images nothing references — for the cleanup report. */
