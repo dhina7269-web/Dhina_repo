@@ -10,13 +10,19 @@
     linear-gradient(180deg, #0b1c2e 0%, #050b14 45%, #081a2e 100%);
 }
 
-/* Blue-field video fills the footer behind the content; the shade keeps the
-   link text readable over the sky and lets the flower field show at the bottom. */
+/* Blue-field video fills the footer behind the content. Its horizon (plain sky
+   above, textured field below) falls at about half the footer's height at every
+   width and looked like a seam, so the shade is solid navy past that line and
+   then thins out in small steps: the field rises out of the navy with no edge. */
 .footer-video, .footer-video-shade { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .footer-video { object-fit: cover; object-position: center 62%; background: #081a2e; }
 .footer-video-shade {
   background:
-    linear-gradient(180deg, rgba(5, 11, 20, .72) 0%, rgba(5, 11, 20, .45) 45%, rgba(5, 11, 20, .1) 75%, rgba(5, 11, 20, .35) 100%);
+    linear-gradient(180deg, transparent 80%, rgba(5, 11, 20, .35) 100%),
+    linear-gradient(180deg,
+      #04101f 0%, #041530 30%, #051a3c 48%,
+      rgba(5, 27, 62, .96) 54%, rgba(5, 27, 63, .86) 61%, rgba(5, 28, 65, .68) 69%,
+      rgba(5, 28, 66, .45) 77%, rgba(5, 28, 66, .24) 85%, rgba(5, 28, 66, .09) 93%, rgba(5, 28, 66, 0) 100%);
 }
 
 .footer-grid {
