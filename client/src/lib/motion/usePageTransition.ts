@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { BaseLocationHook, BaseSearchHook } from "wouter";
 import { loadCatalogue, mustLoadFor } from "@/routes/catalogueLoader";
+import { playLiquidRise } from "./liquidRise";
 import { MOTION } from "./tokens";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
@@ -15,6 +16,7 @@ type Snapshot = {
 };
 
 type ViewTransitionLike = {
+  ready: Promise<void>;
   finished: Promise<void>;
   skipTransition: () => void;
 };
@@ -58,7 +60,9 @@ function whenReady(pathname: string, go: () => void, url = pathname) {
   );
 }
 
-function runTransition(applyUrl: () => void, isSameRoute: boolean) {
+const isAdmin = (pathname: string) => /^\/admin(\/|$)/.test(pathname);
+
+function runTransition(applyUrl: () => void, isSameRoute: boolean, nextPath: string) {
   const doc = document as Document & {
     startViewTransition?: (cb: () => void) => ViewTransitionLike;
   };
@@ -77,7 +81,12 @@ function runTransition(applyUrl: () => void, isSameRoute: boolean) {
     try {
       activeVt?.skipTransition?.();
     } catch {}
+    // Another page of the website: the liquid rise. Filters and search on the same
+    // page, and the admin panel, keep the quick fade.
+    const liquid =
+      nextPath !== snapshot.pathname && !isAdmin(nextPath) && !isAdmin(snapshot.pathname);
     document.documentElement.classList.add("m-vt-active");
+    document.documentElement.classList.toggle("m-vt-liquid", liquid);
     const vt = doc.startViewTransition(() => {
       applyUrl();
       flushSync(() => {
@@ -89,10 +98,19 @@ function runTransition(applyUrl: () => void, isSameRoute: boolean) {
       });
     });
     activeVt = vt;
+    // Not ready = skipped (a newer click, a hidden tab): the page simply changes.
+    let rise: Animation | undefined;
+    vt.ready.then(
+      () => {
+        if (liquid) rise = playLiquidRise();
+      },
+      () => {}
+    );
     vt.finished.finally(() => {
+      rise?.cancel();
       if (activeVt === vt) {
         activeVt = null;
-        document.documentElement.classList.remove("m-vt-active");
+        document.documentElement.classList.remove("m-vt-active", "m-vt-liquid");
       }
     });
     return;
@@ -112,7 +130,7 @@ if (typeof window !== "undefined") {
     const nextPath = window.location.pathname;
     const nextSearch = window.location.search;
     const isSame = nextPath === snapshot.pathname && nextSearch === snapshot.search;
-    whenReady(nextPath, () => runTransition(() => {}, isSame), window.location.href);
+    whenReady(nextPath, () => runTransition(() => {}, isSame, nextPath), window.location.href);
   });
 
   window.addEventListener("hashchange", () => {
@@ -139,7 +157,7 @@ export function motionNavigate<S = unknown>(
       const target = document.getElementById(decodeURIComponent(resolved.hash.slice(1)));
       target?.scrollIntoView();
     }
-  }, isSameRoute), resolved.href);
+  }, isSameRoute, resolved.pathname), resolved.href);
 }
 
 /** Custom wouter location hook triggering <main>-scoped page transitions (Effect 2). */
