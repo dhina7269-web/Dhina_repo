@@ -11,7 +11,7 @@ html body main .home-categories-section.home-categories-section {
   justify-content: flex-start;
   margin: 0 !important;
   padding: 0 0 clamp(32px, 5vh, 56px) !important;
-  background: #b5e3fb url("/images/category-drop-bg.webp") center -5.5vw / 100% auto no-repeat !important;
+  background: #b5e3fb url("/images/category-drop-bg.webp") 68.7% -5.4vw / 105% auto no-repeat !important;
   border-top: 1px solid rgba(13, 71, 121, .08) !important;
   border-bottom: 0 !important;
   border-radius: 0 !important;
@@ -21,8 +21,8 @@ html body main .home-categories-section.home-categories-section {
 
 @media (min-width: 768px) and (max-width: 1080px) {
   html body main .home-categories-section.home-categories-section {
-    background-size: 130% auto !important;
-    background-position: 35% -50px !important;
+    background-size: 136.5% auto !important;
+    background-position: 41% -48px !important;
   }
 }
 
@@ -67,7 +67,7 @@ html body main .home-categories-section .section-head {
   gap: 16px 28px;
   margin-bottom: 0;
   /* The space below the heading shows more of the picture. */
-  padding: 26px 0 clamp(64px, 5vw, 96px);
+  padding: 26px 0 clamp(88px, 7vw, 132px);
 }
 
 html body main .home-categories-section .eyebrow {
@@ -137,7 +137,8 @@ html body main .home-categories-section .home-cat-actions {
   html body main .home-categories-section.home-categories-section {
     padding: 0 0 40px !important;
     background-image: url("/images/category-drop-bg-phone.webp") !important;
-    background-position: center top !important;
+    background-size: 105% auto !important;
+    background-position: 65% -3.6vw !important;
   }
 
   html body main .home-categories-section > .wrap {
@@ -161,7 +162,7 @@ html body main .home-categories-section .home-cat-actions {
     align-items: flex-start;
     justify-content: flex-start;
     gap: 14px;
-    min-height: 107vw;
+    min-height: 113vw;
     padding: 44px 14px 0;
   }
 }
