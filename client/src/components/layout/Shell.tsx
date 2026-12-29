@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { Announcement } from "@/components/layout/Announcement";
 import { QuotePanelLoader } from "@/components/QuotePanelLoader";
 import { useCursorGlow } from "@/lib/motion/useCursorGlow";
+import { useSiteCursor } from "@/lib/motion/useSiteCursor";
 import { useHeaderTone } from "@/lib/motion/useHeaderTone";
 import { useImageFade } from "@/lib/motion/useImageFade";
 import { useFallbackPageTransition } from "@/lib/motion/usePageTransition";
@@ -21,6 +22,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useReveal(pageKey);
   useImageFade(pageKey);
   useCursorGlow(pageKey);
+  useSiteCursor();
   useHeaderTone(pageKey);
   return (
     <>
