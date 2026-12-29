@@ -1518,3 +1518,11 @@ html:is(.on-home, main .home-hero) body :is(.section-soft, .gst-certificate-head
   .footer .footer-grid > div:has(> a + a) { row-gap: 0; }
   .footer .footer-grid > div:has(> a + a) > a { padding-block: 9px; }
 }
+
+/* An open panel, dialog or menu (Radix) stops the page from scrolling by
+   setting overflow: hidden on <body>. <html> has an overflow of its own here,
+   so that would make <body> a scrolling box: position: sticky then stops
+   working and the pinned Home sections jump behind the panel. Hold the page
+   itself instead; it also hides the scroll bar, whose width Radix makes up for. */
+html:has(> body[data-scroll-locked]) { overflow: hidden; }
+html > body[data-scroll-locked][data-scroll-locked] { overflow: clip visible !important; }

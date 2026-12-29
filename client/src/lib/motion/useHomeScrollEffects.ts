@@ -1039,6 +1039,9 @@ export function useHomeScrollEffects(
       wheelMultiplier: 0.95,
       smoothWheel: true,
       syncTouch: false,
+      // With a panel or menu open (Radix marks the body), the wheel belongs to
+      // it: the page behind stays put and the panel scrolls.
+      prevent: () => document.body.hasAttribute("data-scroll-locked"),
     });
     const stopLenis = () => lenis?.scrollTo(window.scrollY, { immediate: true, force: true });
 
