@@ -1,0 +1,81 @@
+/* Styles for components/SearchSuggest.tsx (only rules for this component). */
+.ss-panel {
+  position: fixed;
+  z-index: 1200;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 8px;
+  border: 1px solid var(--blue-line, #c4d7ea);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 28px 60px -20px rgba(4, 24, 48, .5);
+  color: #0a2a47;
+  text-align: left;
+  animation: ss-in .18s ease-out;
+}
+@keyframes ss-in { from { opacity: 0; transform: translateY(-6px); } }
+.ss-list { display: grid; gap: 2px; }
+.ss-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px 7px 7px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.ss-row.is-active, .ss-all.is-active { background: #e8f0f8; }
+@media (hover: hover) { .ss-row:hover, .ss-all:hover { background: #f1f6fb; } }
+.ss-photo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 1px solid #e3ebf3;
+  border-radius: 10px;
+  background: #fff;
+  color: #0d4779;
+}
+.ss-photo img { width: 100%; height: 100%; padding: 3px; object-fit: contain; }
+.ss-copy { display: grid; gap: 2px; min-width: 0; }
+.ss-copy b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ss-copy small {
+  overflow: hidden;
+  color: #55687c;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ss-price { color: #0d4779; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ss-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #b8480c;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ss-none { margin: 0; padding: 14px 12px; color: #3b4552; font-size: 14px; line-height: 1.5; }
+@media (max-width: 480px) {
+  .ss-row { grid-template-columns: 46px minmax(0, 1fr); }
+  .ss-photo { width: 46px; height: 46px; }
+  .ss-price { grid-column: 2; margin-top: -4px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .ss-panel { animation: none; } }

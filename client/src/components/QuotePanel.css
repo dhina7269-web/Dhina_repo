@@ -152,6 +152,37 @@
 }
 .qp-remove:hover, .qp-remove:focus-visible { color: #b42318; background: #fdecea; }
 
+/* Opens the category and product choice below */
+.qp-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 12px;
+  border: 1.5px dashed #8fb3d3;
+  border-radius: 14px;
+  background: #f6f9fc;
+  color: var(--logo, #0d4779);
+  font-size: 14px;
+  font-weight: 700;
+}
+.qp-more:hover, .qp-more:focus-visible { border-color: var(--logo, #0d4779); background: #e8f0f8; }
+.qp-add-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+.qp-add-head button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted, #6b7280);
+}
+.qp-add-head button:hover, .qp-add-head button:focus-visible { background: #e3edf6; color: var(--logo, #0d4779); }
+
 /* Add more products: category, then product */
 .qp-add {
   display: grid;

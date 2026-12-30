@@ -1,0 +1,62 @@
+/* Microscope lens over the product photo (ZoomPhoto.tsx). */
+/* The lens may stick out past the photo's edge. */
+main.has-detail.has-detail .zp { overflow: visible; }
+.zp.is-zooming { touch-action: none; user-select: none; -webkit-user-select: none; }
+.zp-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  width: 220px;
+  height: 220px;
+  overflow: hidden;
+  border: 5px solid #0d4779;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #fff, 0 24px 46px -14px rgba(4, 24, 48, .55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s ease;
+}
+.zp-lens.is-on { opacity: 1; }
+main.has-detail.has-detail.has-detail .zp .zp-lens img {
+  position: absolute;
+  inset: auto;
+  top: 0;
+  left: 0;
+  max-width: none;
+  padding: 0;
+  object-fit: fill;
+  filter: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+  transition: none;
+}
+/* Glass: light along the upper rim, and a faint measuring cross. */
+.zp-lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    linear-gradient(rgba(13, 71, 121, .4), rgba(13, 71, 121, .4)) 50% 50% / 18px 1px no-repeat,
+    linear-gradient(rgba(13, 71, 121, .4), rgba(13, 71, 121, .4)) 50% 50% / 1px 18px no-repeat;
+  box-shadow: inset 0 8px 18px rgba(255, 255, 255, .8), inset 0 0 22px rgba(13, 71, 121, .22);
+}
+.zp-button {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #c4d7ea;
+  border-radius: 50%;
+  background: #fff;
+  color: #0d4779;
+  box-shadow: 0 8px 18px -10px rgba(4, 24, 48, .5);
+}
+.zp-button:focus-visible { outline: 3px solid rgba(13, 71, 121, .45); outline-offset: 2px; }
+@media (max-width: 640px) { .zp-lens { width: 180px; height: 180px; } }

@@ -3,6 +3,7 @@ import { ArrowRight, Menu, Search, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useHeaderScroll } from "@/lib/motion/useHeaderScroll";
 import { navItems, extraNavItems } from "@/lib/site";
+import { useSearchSuggest } from "@/components/SearchSuggest";
 import { useQuoteList } from "@/lib/quoteList";
 import "./Header.css";
 
@@ -20,6 +21,7 @@ export function Header() {
       </span>
     ) : null;
   const mobileInputRef = useRef<HTMLInputElement>(null);
+  const suggest = useSearchSuggest(mobileInputRef, q);
   const [location, go] = useLocation();
   const { scrolled, compact, hidden } = useHeaderScroll(headerRef, open || searchOpen);
   const current = (href: string) =>
@@ -169,6 +171,7 @@ export function Header() {
                 placeholder="Search products, categories or cat. no."
                 value={q}
                 onChange={e => setQ(e.target.value)}
+                {...suggest.inputProps}
               />
               <button type="submit" className="button button-small">
                 Search
@@ -184,6 +187,7 @@ export function Header() {
             </form>
           </div>
         )}
+        {searchOpen && suggest.panel}
       </header>
     </>
   );

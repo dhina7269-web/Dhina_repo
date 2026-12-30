@@ -24,6 +24,7 @@ import {
 import { meta } from "@/lib/meta";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { NotFound } from "@/pages/NotFound/NotFound";
+import { ZoomPhoto } from "./ZoomPhoto";
 import "./ProductDetail.css";
 
 /** Badge text for the availability set in the admin panel. */
@@ -119,19 +120,19 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
       </div>
       <section className="wrap detail-layout">
         <div className="detail-gallery">
-          <div className="detail-main-image">
-            {images.length ? (
-              <img
-                src={imgSrc(images[Math.min(active, images.length - 1)])}
-                alt={product.name}
-              />
-            ) : (
+          {images.length ? (
+            <ZoomPhoto
+              src={imgSrc(images[Math.min(active, images.length - 1)])}
+              alt={product.name}
+            />
+          ) : (
+            <div className="detail-main-image">
               <div className="product-placeholder">
                 <FlaskConical />
                 <span>Image available on request</span>
               </div>
-            )}
-          </div>
+            </div>
+          )}
           {images.length > 1 && (
             <div className="thumb-row">
               {images.map((im, i) => (
