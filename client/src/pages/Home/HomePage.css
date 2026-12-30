@@ -5854,6 +5854,14 @@ html body main .why-cat-stack>.stack-card-film-m {
   }
 }
 
+/* Phones: the Why OPRL rows are plain text, not links. A tap left the hover
+   look (white box, shadow) stuck on the row, as if it could be clicked. */
+@media (max-width: 640px) {
+  html body main .why-section .why-list>div {
+    pointer-events: none;
+  }
+}
+
 /* Phones: the video badge up to a readable size. */
 @media (max-width: 640px) {
   html body main .video-badge {

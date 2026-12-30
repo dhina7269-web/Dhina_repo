@@ -3,6 +3,7 @@ import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { Link } from "wouter";
 import { ChevronLeft, ChevronRight, MessageSquareQuote } from "lucide-react";
 import type { FeaturedItem } from "@/components/FeaturedSpotlight";
+import { holdSoffit } from "./soffitGradient";
 import "./FeaturedCarousel.css";
 
 /**
@@ -33,6 +34,11 @@ const canRefract = () =>
     navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }
   ).userAgentData?.brands.some(b => b.brand === "Chromium");
 
+/** Phones, where the cards follow the finger (same width as in the CSS). */
+const isPhone = () => window.matchMedia("(max-width: 700px)").matches;
+/** A little longer than the phone slide in the CSS. */
+const SLIDE_MS = 480;
+
 /**
  * Featured products as a centred carousel: the active product sits in the
  * middle at full size, its neighbours step down in size on either side
@@ -45,12 +51,39 @@ export function FeaturedCarousel({ items, label }: { items: FeaturedItem[]; labe
   const [active, setActive] = useState(0);
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const swiped = useRef(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const drag = useRef({ on: false, dx: 0, frame: 0 });
   const [lens] = useState(canRefract);
 
   const go = useCallback(
-    (to: number) => setActive(((to % n) + n) % n),
+    (to: number) => {
+      if (isPhone()) holdSoffit(SLIDE_MS);
+      setActive(((to % n) + n) % n);
+    },
     [n],
   );
+
+  // While a finger drags on a phone, the cards on screen move with it. Set
+  // straight on the elements: a React update per move would be too slow.
+  const moveCards = () => {
+    const d = drag.current;
+    d.frame = 0;
+    stage.current
+      ?.querySelectorAll<HTMLElement>('.fc-card:is([data-pos="0"], [data-pos="1"], [data-pos="-1"])')
+      .forEach(c => (c.style.translate = `${d.dx}px 0`));
+  };
+  // Let go: from here the CSS slides the cards to their places.
+  const endDrag = useCallback(() => {
+    const d = drag.current;
+    if (d.frame) cancelAnimationFrame(d.frame);
+    d.frame = 0;
+    if (!d.on) return;
+    d.on = false;
+    holdSoffit(SLIDE_MS);
+    stage.current?.classList.remove("is-dragging");
+    stage.current?.querySelectorAll<HTMLElement>(".fc-card").forEach(c => (c.style.translate = ""));
+  }, []);
+  useEffect(() => endDrag, [endDrag]);
 
   // Signed distance from the active card, the short way round the loop.
   const offsetOf = (i: number) => {
@@ -75,10 +108,27 @@ export function FeaturedCarousel({ items, label }: { items: FeaturedItem[]; labe
     swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     swiped.current = false;
   };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const s = swipe.current;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    const d = drag.current;
+    if (!d.on) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - s.y) || !isPhone()) return;
+      d.on = true;
+      stage.current?.classList.add("is-dragging");
+    }
+    const max = (stage.current?.clientWidth ?? 360) * .8;
+    d.dx = Math.round(Math.max(-max, Math.min(max, dx)));
+    holdSoffit(200);
+    if (!d.frame) d.frame = requestAnimationFrame(moveCards);
+  };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = swipe.current;
-    swipe.current = null;
     if (!s || s.id !== e.pointerId) return;
+    swipe.current = null;
+    if (drag.current.on) swiped.current = true;
+    endDrag();
     const dx = e.clientX - s.x;
     const dy = e.clientY - s.y;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
@@ -148,9 +198,14 @@ export function FeaturedCarousel({ items, label }: { items: FeaturedItem[]; labe
       )}
       <div
         className="fc-stage"
+        ref={stage}
         onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => (swipe.current = null)}
+        onPointerCancel={() => {
+          swipe.current = null;
+          endDrag();
+        }}
       >
         {items.map((item, i) => {
           const o = offsetOf(i);

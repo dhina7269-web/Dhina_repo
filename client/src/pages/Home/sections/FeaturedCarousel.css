@@ -503,3 +503,72 @@ html body main .fc .fc-card .fc-quote {
   html body main .fc .fc-badge { font-size: 11px; }
   html body main .fc .fc-spec small { font-size: 11.5px; }
 }
+
+/* Phones: a light slide. The cards follow the finger (is-dragging) and only
+   move and fade, which the graphics chip does alone. Side cards are drawn
+   exactly like the middle one, so nothing is laid out or painted again when
+   they swap places. */
+@media (max-width: 700px) {
+  .fc-card {
+    transition:
+      transform .42s cubic-bezier(.22, .8, .24, 1),
+      translate .42s cubic-bezier(.22, .8, .24, 1),
+      opacity .3s ease,
+      visibility .3s ease;
+  }
+  .fc-card:is([data-pos="0"], [data-pos="1"], [data-pos="-1"], [data-pos="2"], [data-pos="-2"]) {
+    will-change: transform, translate, opacity;
+  }
+  .fc-stage.is-dragging .fc-card { transition: none; }
+  .fc-visual { isolation: isolate; }
+
+  html body main .fc .fc-card.fc-card[data-pos],
+  html body main .featured-open .fc .fc-card.fc-card[data-pos] {
+    border-color: rgba(255, 255, 255, .5);
+    box-shadow:
+      inset 0 1px 2px rgba(255, 255, 255, .85),
+      inset 1px 0 1px rgba(255, 255, 255, .3),
+      inset 0 -1px 2px rgba(255, 255, 255, .42),
+      inset 0 0 28px rgba(255, 255, 255, .14),
+      0 20px 36px -24px rgba(3, 14, 32, .7);
+  }
+  .fc .fc-card .fc-foot { flex-wrap: wrap; row-gap: 10px; }
+  .fc .fc-card .fc-price { flex: 1 0 100%; font-size: 16px; }
+  .fc .fc-card .fc-actions { flex: 1 0 100%; }
+  html body main .fc .fc-card .fc-details.fc-details {
+    display: inline-flex;
+    flex: 0 0 38%;
+    justify-content: center;
+    align-items: center;
+    min-height: 42px;
+    border: 1px solid rgba(200, 225, 255, .45);
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font-weight: 800;
+    box-shadow: none;
+  }
+  .fc .fc-card .fc-quote.fc-quote {
+    display: inline-flex;
+    flex: 1 1 auto;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    width: auto;
+    height: auto;
+    min-height: 42px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-weight: 800;
+  }
+  .fc .fc-card .fc-quote.fc-quote span {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: reduce) {
+  .fc-card { transition: none; }
+}
