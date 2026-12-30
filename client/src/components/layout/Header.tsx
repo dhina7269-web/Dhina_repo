@@ -72,10 +72,7 @@ export function Header() {
             className="brand-lock"
             aria-label="Oprl Biosciences Home"
           >
-            <img src="/images/oprl-logo.png" alt="Oprl Biosciences" />
-            <span className="brand-text">
-              OPRL <b>BIOSCIENCES</b>
-            </span>
+            <img src="/images/oprl-logo-v3.png" alt="Oprl Biosciences" />
           </Link>
           <Link
             href="/"

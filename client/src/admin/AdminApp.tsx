@@ -25,7 +25,7 @@ import "./panel.css";
 function Brand() {
   return (
     <div className="adm-brand">
-      <img src="/images/oprl-logo.png" alt="" />
+      <img src="/images/oprl-logo-v3.png" alt="" />
       <div>
         <b>OPRL</b>
         <small>Admin</small>
@@ -123,7 +123,7 @@ function LoginScene() {
         <div className="adm-core">
           <div className="adm-core-glow" />
           <div className="adm-core-tile">
-            <img src="/images/oprl-logo.png" alt="" />
+            <img src="/images/oprl-logo-v3.png" alt="" />
           </div>
           <div className="adm-core-name">OPRL</div>
         </div>

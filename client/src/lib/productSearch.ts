@@ -65,3 +65,33 @@ export function searchProducts(products: Product[], query: string): Product[] {
     .sort((a, b) => b.s - a.s || a.p.name.length - b.p.name.length)
     .map(r => r.p);
 }
+
+/**
+ * What "Refine results" offers: only categories and brands that the search
+ * really has, each with the number of products picking it would show (so the
+ * category counts respect the chosen brand, and the other way round).
+ */
+export function refineOptions(products: Product[], query: string, cat: string, br: string) {
+  const categories = new Map<string, number>();
+  const brands = new Map<string, number>();
+  let found = 0;
+  let inBrand = 0;
+  let inCategory = 0;
+  for (const p of products) {
+    if (!matchesSearch(p, query)) continue;
+    found++;
+    const b = brand(p);
+    if (!br || b === br) {
+      inBrand++;
+      categories.set(p.category, (categories.get(p.category) ?? 0) + 1);
+    }
+    if (!cat || p.category === cat) {
+      inCategory++;
+      if (b) brands.set(b, (brands.get(b) ?? 0) + 1);
+    }
+  }
+  // A choice already made stays listed, so it can be taken off again.
+  if (cat && !categories.has(cat)) categories.set(cat, 0);
+  if (br && !brands.has(br)) brands.set(br, 0);
+  return { found, categories, brands, allCategories: inBrand, allBrands: inCategory };
+}

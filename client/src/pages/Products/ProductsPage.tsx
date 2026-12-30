@@ -22,7 +22,7 @@ import { slug, products, cats, brand, productPath } from "@/lib/catalog";
 import { priceValue } from "@/lib/catalogueCore";
 import { rupees } from "@/lib/priceScale";
 import { meta } from "@/lib/meta";
-import { matchesSearch } from "@/lib/productSearch";
+import { matchesSearch, refineOptions } from "@/lib/productSearch";
 import { saveListState, savedListState } from "@/lib/scrollMemory";
 import { PriceRange, type PriceLimits } from "./PriceRange";
 import "./ProductsPage.css";
@@ -142,13 +142,17 @@ export function ProductsPage({
     }
   }, [initialCategory, setLocation]);
 
-  const brands = [...new Set(products.map(brand).filter(Boolean))].sort();
   const qNorm = query.trim().toLowerCase();
   const priced = limits.min !== null || limits.max !== null;
   const inPrice = (p: (typeof products)[number]) => {
     const n = priceValue(p);
     return n > 0 && n >= (limits.min ?? 0) && n <= (limits.max ?? Infinity);
   };
+  // The counts say what a click would show, so they respect the price too.
+  const refine = refineOptions(priced ? products.filter(inPrice) : products, qNorm, cat, br);
+  const searchFound = refine.found > 0 || products.some(p => matchesSearch(p, qNorm));
+  const refineCats = cats.filter(c => refine.categories.has(c.name));
+  const brands = [...refine.brands.keys()].sort();
   let list = products.filter(
     p =>
       (!cat || p.category === cat) &&
@@ -174,7 +178,7 @@ export function ProductsPage({
     total = Math.ceil(list.length / per);
   const safePage = total > 0 ? Math.min(page, total) : 1;
   const activeCount = (cat ? 1 : 0) + (br ? 1 : 0) + (priced ? 1 : 0) + (qNorm ? 1 : 0);
-  const visibleCats = cats.filter(
+  const visibleCats = refineCats.filter(
     c =>
       !catFilter.trim() ||
       c.name.toLowerCase().includes(catFilter.trim().toLowerCase())
@@ -219,7 +223,9 @@ export function ProductsPage({
     : "Search the product range by name, category, catalogue number or brand.";
 
   return (
-    <main className="products-main has-catalog">
+    <main
+      className={`products-main has-catalog${filtersOpen ? " is-refining" : ""}`}
+    >
       <PageIntro
         eyebrow={initialCategory ? "CATEGORY" : "PRODUCT DIRECTORY"}
         title={initialCategory || "Explore the catalogue"}
@@ -377,120 +383,140 @@ export function ProductsPage({
             className={filtersOpen ? "ps-filters open" : "ps-filters"}
             inert={!filtersOpen}
           >
-            {HIGHEST > LOWEST && (
-              <PriceRange
-                lowest={LOWEST}
-                highest={HIGHEST}
-                value={limits}
-                count={list.length}
-                onChange={next => {
-                  setLimits(next);
-                  setPage(1);
-                }}
-              />
-            )}
-            <div className="filter-group is-category">
-              <div className="filter-head">
-                Category<em>{cats.length}</em>
-              </div>
-              <div className="filter-mini-search">
-                <Search size={14} aria-hidden="true" />
-                <input
-                  type="search"
-                  value={catFilter}
-                  onChange={e => setCatFilter(e.target.value)}
-                  placeholder="Filter categories…"
-                  aria-label="Filter categories"
-                />
-                {catFilter && (
-                  <button
-                    type="button"
-                    aria-label="Clear category search"
-                    onClick={() => setCatFilter("")}
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-              <div className="filter-list" role="group" aria-label="Category">
-                {!catFilter.trim() && (
-                  <button
-                    type="button"
-                    className={!cat ? "active" : ""}
-                    aria-pressed={!cat}
-                    onClick={() => {
-                      setCat("");
-                      setPage(1);
-                      setFiltersOpen(false);
-                    }}
-                  >
-                    <i />
-                    All categories<small>{products.length}</small>
-                  </button>
-                )}
-                {visibleCats.map(c => (
-                  <button
-                    type="button"
-                    key={c.slug}
-                    className={cat === c.name ? "active" : ""}
-                    aria-pressed={cat === c.name}
-                    onClick={() => {
-                      setCat(cat === c.name ? "" : c.name);
-                      setPage(1);
-                      setFiltersOpen(false);
-                    }}
-                  >
-                    <i />
-                    {c.name}
-                    <small>{c.items.length}</small>
-                  </button>
-                ))}
-                {visibleCats.length === 0 && (
-                  <div className="filter-empty">No categories match</div>
-                )}
-              </div>
-            </div>
-            <div className="filter-group is-brand">
-              <div className="filter-head">
-                Brand<em>{brands.length}</em>
-              </div>
-              <div className="filter-list" role="group" aria-label="Brand">
+            {!searchFound ? (
+              <div className="filter-none">
+                <p>
+                  Nothing to refine: no product matches “{query.trim()}”.
+                </p>
                 <button
                   type="button"
-                  className={!br ? "active" : ""}
-                  aria-pressed={!br}
+                  className="filter-clear-all"
                   onClick={() => {
-                    setBr("");
+                    setQuery("");
                     setPage(1);
-                    setFiltersOpen(false);
                   }}
                 >
-                  <i />
-                  All brands<small>{products.length}</small>
+                  Clear search
                 </button>
-                {brands.map(b => (
-                  <button
-                    type="button"
-                    key={b}
-                    className={br === b ? "active" : ""}
-                    aria-pressed={br === b}
-                    onClick={() => {
-                      setBr(br === b ? "" : b);
-                      setPage(1);
-                      setFiltersOpen(false);
-                    }}
-                  >
-                    <i />
-                    {b}
-                    <small>{products.filter(p => brand(p) === b).length}</small>
-                  </button>
-                ))}
               </div>
-            </div>
-            <div className="filter-note">
-              All product details are shown as supplied in the catalogue.
-              Missing source details are not inferred.
-            </div>
+            ) : (
+              <>
+                {HIGHEST > LOWEST && (
+                  <PriceRange
+                    lowest={LOWEST}
+                    highest={HIGHEST}
+                    value={limits}
+                    count={list.length}
+                    onChange={next => {
+                      setLimits(next);
+                      setPage(1);
+                    }}
+                  />
+                )}
+                <div className="filter-group is-category">
+                  <div className="filter-head">
+                    Category<em>{refineCats.length}</em>
+                  </div>
+                  <div className="filter-mini-search">
+                    <Search size={14} aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={catFilter}
+                      onChange={e => setCatFilter(e.target.value)}
+                      placeholder="Filter categories…"
+                      aria-label="Filter categories"
+                    />
+                    {catFilter && (
+                      <button
+                        type="button"
+                        aria-label="Clear category search"
+                        onClick={() => setCatFilter("")}
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </div>
+                  <div className="filter-list" role="group" aria-label="Category">
+                    {!catFilter.trim() && (
+                      <button
+                        type="button"
+                        className={!cat ? "active" : ""}
+                        aria-pressed={!cat}
+                        onClick={() => {
+                          setCat("");
+                          setPage(1);
+                          setFiltersOpen(false);
+                        }}
+                      >
+                        <i />
+                        All categories<small>{refine.allCategories}</small>
+                      </button>
+                    )}
+                    {visibleCats.map(c => (
+                      <button
+                        type="button"
+                        key={c.slug}
+                        className={cat === c.name ? "active" : ""}
+                        aria-pressed={cat === c.name}
+                        onClick={() => {
+                          setCat(cat === c.name ? "" : c.name);
+                          setPage(1);
+                          setFiltersOpen(false);
+                        }}
+                      >
+                        <i />
+                        {c.name}
+                        <small>{refine.categories.get(c.name)}</small>
+                      </button>
+                    ))}
+                    {visibleCats.length === 0 && (
+                      <div className="filter-empty">No categories match</div>
+                    )}
+                  </div>
+                </div>
+                <div className="filter-group is-brand">
+                  <div className="filter-head">
+                    Brand<em>{brands.length}</em>
+                  </div>
+                  <div className="filter-list" role="group" aria-label="Brand">
+                    <button
+                      type="button"
+                      className={!br ? "active" : ""}
+                      aria-pressed={!br}
+                      onClick={() => {
+                        setBr("");
+                        setPage(1);
+                        setFiltersOpen(false);
+                      }}
+                    >
+                      <i />
+                      All brands<small>{refine.allBrands}</small>
+                    </button>
+                    {brands.map(b => (
+                      <button
+                        type="button"
+                        key={b}
+                        className={br === b ? "active" : ""}
+                        aria-pressed={br === b}
+                        onClick={() => {
+                          setBr(br === b ? "" : b);
+                          setPage(1);
+                          setFiltersOpen(false);
+                        }}
+                      >
+                        <i />
+                        {b}
+                        <small>{refine.brands.get(b)}</small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="filter-note">
+                  All product details are shown as supplied in the catalogue.
+                  Missing source details are not inferred.
+                </div>
+              </>
+            )}
           </div>
         </div>
 
