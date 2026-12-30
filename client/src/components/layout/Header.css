@@ -486,10 +486,10 @@ html body .header .nav > a.button {
   html body .header.header.header.scrolled .nav > .brand-lock { translate: calc(var(--to-bar) + 14px) 0; }
   html body .header.header.header.scrolled .nav > a.button { translate: calc(-1 * var(--to-bar) - 14px) 0; }
 
-  /* Large at the top of the page, so the small word in the logo shows; smaller to fit the bar. */
+  /* Large at the top of the page, so the small word in the logo shows; smaller to fit the bar.
+     The change of size of the logo, menu and button is animated in useHeaderResize.ts. */
   html body .header.header.header .brand-lock img {
     width: 99px; height: 80px; border-radius: 18px;
-    transition: width var(--hdr-move), height var(--hdr-move), border-radius var(--hdr-move);
   }
   html body .header.header.header.scrolled .brand-lock img { width: 59px; height: 48px; border-radius: 12px; }
 
@@ -504,7 +504,7 @@ html body .header .nav > a.button {
     border: 0;
     border-radius: 18px;
     font-size: 15px;
-    transition: translate var(--hdr-move), height var(--hdr-move), padding var(--hdr-move), border-radius var(--hdr-move), color .2s ease, background-color .2s ease;
+    transition: translate var(--hdr-move), color .2s ease, background-color .2s ease;
   }
   html body .header.header.header.scrolled .nav > a.button { height: 48px; padding: 0 20px; border-radius: 12px; font-size: 14px; }
   html body .header.header.header .nav > a.button:hover { color: #fff; background: var(--quote); }
@@ -534,7 +534,7 @@ html body .header .nav > a.button {
   }
   html body .header.header.header .nav-links.has-pill > a {
     padding: 8px 17px;
-    transition: color .35s ease, padding var(--hdr-move), font-size var(--hdr-move);
+    transition: color .35s ease;
   }
   /* A little larger at the top of the page. */
   html body .header.header.header:not(.scrolled) .nav-links.has-pill > a { padding: 10px 20px; font-size: 15px; }
@@ -555,6 +555,5 @@ html body .header .nav > a.button {
   html body .header.header.header::before,
   html body .header.header.header .nav > :is(.brand-lock, .button),
   html body .header.header.header .nav.wrap,
-  html body .header.header.header .nav-links.has-pill > a,
-  html body .header.header.header .brand-lock img { transition: none; }
+  html body .header.header.header .nav-links.has-pill > a { transition: none; }
 }

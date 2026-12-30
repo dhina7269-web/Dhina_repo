@@ -1,3 +1,4 @@
+import { scrollPos } from "./scrollPos";
 import { useEffect } from "react";
 import { MOTION } from "./tokens";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
@@ -268,7 +269,7 @@ export function useReveal(pageKey: string) {
       const now = performance.now();
       const dt = now - lastT;
       if (dt < 12) return;
-      const y = window.scrollY;
+      const y = scrollPos();
       // px per ms; a pause since the last event counts as slow.
       fast = dt < 400 && Math.abs(y - lastY) / dt > 2.2;
       lastY = y;

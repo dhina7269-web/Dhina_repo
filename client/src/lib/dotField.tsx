@@ -1,6 +1,7 @@
 // Decorative dotted background that reacts to the mouse (or a finger on touch screens).
 // Dots near the pointer grow, drift away from it and take on an accent colour, then ease back.
 // Purely visual: aria-hidden, pointer-events none, paused when off screen, static for reduced motion.
+import { isScrolling } from "./motion/scrollPos";
 import { useEffect, useRef } from "react";
 import { whenPageShown } from "@/lib/motion/phoneCover";
 
@@ -264,7 +265,14 @@ export function MoleculeField() {
       }
     };
 
-    const loop = () => { step(); draw(); frame = visible && !document.hidden ? requestAnimationFrame(loop) : 0; };
+    let odd = false;
+    const loop = () => {
+      step();
+      // While the page scrolls, every other frame: the scroll needs the time.
+      odd = !odd;
+      if (odd || !isScrolling()) draw();
+      frame = visible && !document.hidden ? requestAnimationFrame(loop) : 0;
+    };
     const start = () => { if (!still && !frame && visible && !document.hidden) frame = requestAnimationFrame(loop); };
 
     const onMove = (e: PointerEvent) => {

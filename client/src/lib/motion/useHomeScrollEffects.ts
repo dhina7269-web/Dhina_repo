@@ -113,6 +113,8 @@ export function useHomeScrollEffects(
       (main.querySelector(".facts-deck")?.nextElementSibling as HTMLElement | null) ??
       main.querySelector<HTMLElement>(".home-categories-section");
     const hcHead = hcSection?.querySelector<HTMLElement>(".hc-parallax-head") ?? null;
+    // The heading lines with a parallax of their own (motion.css, "Text parallax").
+    const hcLines = Array.from(hcHead?.querySelectorAll<HTMLElement>(".eyebrow, h2, .text-link") ?? []);
     const hcBody = hcSection?.querySelector<HTMLElement>(".hc-parallax-body") ?? null;
 
     let card1H = 560;
@@ -706,8 +708,10 @@ export function useHomeScrollEffects(
     const applyCategories = (p: number) => {
       if (!hcHead || !hcBody || !changed(p, lastHcP, 0.003)) return;
       lastHcP = p;
-      if (p < 1) hcHead.style.setProperty("--cat-tp", String(p));
-      else hcHead.style.removeProperty("--cat-tp");
+      for (const line of hcLines) {
+        if (p < 1) line.style.setProperty("--cat-tp", String(p));
+        else line.style.removeProperty("--cat-tp");
+      }
       hcHead.style.willChange = "";
       hcBody.style.willChange = "";
       hcHead.style.transform = "";
@@ -793,13 +797,22 @@ export function useHomeScrollEffects(
       }
       // Text parallax: each line of hero copy lifts at its own speed
       // (eyebrow fastest, search box slowest). The speeds live in CSS
-      // (motion.css, "Text parallax"); this only sets the progress, so a
-      // headline remounted by the slide change picks it up straight away.
-      if (heroCenter) {
-        if (heroP > 0) heroCenter.style.setProperty("--hero-tp", String(heroP));
-        else heroCenter.style.removeProperty("--hero-tp");
+      // (motion.css, "Text parallax"); this only sets the progress.
+      setHeroLines(heroP);
+    };
+    const setHeroLines = (heroP: number) => {
+      if (!heroCenter) return;
+      for (const line of Array.from(heroCenter.children) as HTMLElement[]) {
+        if (!line.matches(".eyebrow, h1, p")) continue;
+        if (heroP > 0) line.style.setProperty("--hero-tp", String(heroP));
+        else line.style.removeProperty("--hero-tp");
       }
     };
+    // The slide change replaces the headline: the new one takes the progress over.
+    const heroLinesMo = new MutationObserver(() => {
+      if (lastHeroP > 0) setHeroLines(lastHeroP);
+    });
+    if (heroCenter) heroLinesMo.observe(heroCenter, { childList: true });
 
     // These glide after the scroll, so a hard flick plays them through
     // instead of jumping to their end. What is pinned or held still against
@@ -1201,8 +1214,9 @@ export function useHomeScrollEffects(
         heroCenter.style.transform = "";
         heroCenter.style.opacity = "";
       }
-      heroCenter?.style.removeProperty("--hero-tp");
-      hcHead?.style.removeProperty("--cat-tp");
+      heroLinesMo.disconnect();
+      setHeroLines(0);
+      hcLines.forEach(line => line.style.removeProperty("--cat-tp"));
       if (whyCatStack) {
         whyCatStack.style.removeProperty("--stack-why-top");
         whyCatStack.style.removeProperty("--stack-video-top");

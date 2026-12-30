@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Menu, Search, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useHeaderScroll } from "@/lib/motion/useHeaderScroll";
+import { useHeaderResize } from "@/lib/motion/useHeaderResize";
 import { navItems, extraNavItems } from "@/lib/site";
 import { useSearchSuggest } from "@/components/SearchSuggest";
 import { useQuoteList } from "@/lib/quoteList";
@@ -24,6 +25,7 @@ export function Header() {
   const suggest = useSearchSuggest(mobileInputRef, q);
   const [location, go] = useLocation();
   const { scrolled, compact, hidden } = useHeaderScroll(headerRef, open || searchOpen);
+  useHeaderResize(headerRef, scrolled);
   const current = (href: string) =>
     (
       href === "/"
