@@ -74,14 +74,6 @@ export function Header() {
           >
             <img src="/images/oprl-logo-v3.png" alt="Oprl Biosciences" />
           </Link>
-          <Link
-            href="/"
-            className="brand-center"
-            aria-hidden="true"
-            tabIndex={-1}
-          >
-            OPRL <b>BIOSCIENCES</b>
-          </Link>
           {/* has-pill: the sliding highlight (navPill.ts). Set here too, or
               opening the phone menu would drop it. */}
           <nav
