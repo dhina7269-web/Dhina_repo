@@ -60,6 +60,9 @@ export const price = (p: Product) =>
   p.price?.trim()
     ? `Approx. Rs ${p.price} / ${p.unit || "unit"}`
     : "Ask for Price";
+/** The price as a number; 0 when there is none. */
+export const priceValue = (p: Product) =>
+  parseFloat((p.price ?? "").replace(/,/g, "")) || 0;
 export const catPath = (name: string) => `/category/${slug(name)}`;
 export const productPath = (p: Product) => `/products/${p.slug}`;
 export const nameWords = (s: string) =>

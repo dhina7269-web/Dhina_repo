@@ -6,6 +6,7 @@ import { refreshScroll } from "@/lib/motion/refreshScroll";
 import { whenPageShown } from "@/lib/motion/phoneCover";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { useHome, type Home } from "@/lib/homeContent";
+import { RangeTicker } from "./RangeTicker";
 import "./BrandStorySection.css";
 import { scrubTo } from "@/lib/motion/scrubTo";
 
@@ -81,7 +82,7 @@ function topIn(el: HTMLElement, root: HTMLElement) {
  * scrolling up.
  *
  * Desktop / tablet: a large film card with the two photo cards beside it, and
- * a line of category names that glides with the scroll.
+ * a running line of category names, faster while scrolling.
  * Phone: one panel with three rows, photo melting into the caption side; the
  * whole section fits one screen. No film (it is a card of
  * the Why OPRL deck there); a still photo takes its place.
@@ -184,8 +185,6 @@ export function BrandStorySection() {
     );
     const orbs = section.querySelector<HTMLElement>(".bs-orbs");
     const cards = Array.from(section.querySelectorAll<HTMLElement>(".bs-orb"));
-    const range = section.querySelector<HTMLElement>(".bs-range");
-    const rangeTrack = section.querySelector<HTMLElement>(".bs-range-track");
 
     /** Everything tied to the scroll position. Returns a cleanup function. */
     const build = () => {
@@ -242,15 +241,6 @@ export function BrandStorySection() {
         );
       }
 
-      if (range && rangeTrack && range.offsetHeight) {
-        const travel = Math.min(rangeTrack.scrollWidth - range.offsetWidth, window.innerWidth * 0.6);
-        stops.push(
-          scrubTo(
-            gsap.fromTo(rangeTrack, { x: 0 }, { x: -Math.max(0, travel), ease: "none", paused: true }),
-            { trigger: range, start: "top bottom", end: "bottom top", scrub: 0.6 }
-          )
-        );
-      }
       return () => stops.forEach(stop => stop());
     };
 
@@ -280,7 +270,7 @@ export function BrandStorySection() {
           w = window.innerWidth;
           h = window.innerHeight;
           stop();
-          gsap.set([head, ...cards, ...(rangeTrack ? [rangeTrack] : [])], { clearProps: "transform,opacity" });
+          gsap.set([head, ...cards], { clearProps: "transform,opacity" });
           stop = build();
           refreshScroll();
           // The film shows only from tablet width up: start it if it just appeared.
@@ -409,14 +399,7 @@ export function BrandStorySection() {
         </div>
       </div>
 
-      {/* Decorative: the same names are links in Browse by category above. */}
-      <div className="bs-range" aria-hidden="true">
-        <div className="bs-range-track">
-          {RANGE_NAMES.map(name => (
-            <span key={name}>{name}</span>
-          ))}
-        </div>
-      </div>
+      <RangeTicker names={RANGE_NAMES} />
     </section>
   );
 }

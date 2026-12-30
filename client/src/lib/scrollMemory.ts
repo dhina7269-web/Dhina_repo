@@ -42,7 +42,7 @@ export function isHistoryNavigation() {
 }
 
 /** Remember a list page's filters/page so Back returns to the same results. */
-export type ListState = { query: string; cat: string; br: string; sort: string; page: number };
+export type ListState = { query: string; cat: string; br: string; sort: string; page: number; price?: { min: number | null; max: number | null } };
 const LIST_KEY = "oprl-list-state";
 export function savedListState(): ListState | null {
   if (!popPending) return null;

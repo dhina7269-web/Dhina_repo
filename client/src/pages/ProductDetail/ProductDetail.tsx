@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -11,19 +11,19 @@ import { trpc } from "@/lib/trpc";
 import type { Product } from "@/lib/catalog";
 import {
   cardImage,
-  products,
   imgSrc,
   brand,
   sku,
   price,
   bySlug,
   catPath,
-  productPath,
   legacyProductTarget,
 } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { NotFound } from "@/pages/NotFound/NotFound";
+import { PhoneQuoteBar } from "./PhoneQuoteBar";
+import { RelatedProducts } from "./RelatedProducts";
 import { ZoomPhoto } from "./ZoomPhoto";
 import "./ProductDetail.css";
 
@@ -38,6 +38,7 @@ const AVAILABILITY: Record<string, string> = {
 /** ?preview=<id> renders the unpublished database version (staff only). */
 export function ProductDetail({ slug: routeSlug }: { slug: string }) {
   const [active, setActive] = useState(0);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const search = useSearch();
   const previewId = Math.floor(Number(new URLSearchParams(search).get("preview"))) || 0;
   const draft = trpc.products.get.useQuery({ id: previewId }, { enabled: previewId > 0, retry: false });
@@ -178,7 +179,7 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
             Product information is provided from the supplied catalogue. Contact
             us for a quotation and availability.
           </p>
-          <div className="detail-actions">
+          <div className="detail-actions" ref={actionsRef}>
             <Link
               className="button"
               href={`/contact?product=${encodeURIComponent(product.name)}#enquiry`}
@@ -285,28 +286,9 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
             </div>
           )}
         </div>
-        <aside className="related">
-          <div className="eyebrow">
-            <span />
-            YOU MAY ALSO NEED
-          </div>
-          <h3>Related products</h3>
-          {products
-            .filter(p => p.category === product.category && p.id !== product.id)
-            .slice(0, 4)
-            .map(p => (
-              <Link className="related-link" key={p.id} href={productPath(p)}>
-                {p.name}
-                <ArrowUpRight size={14} />
-              </Link>
-            ))}
-          {siteSettings.phone && (
-            <p className="small">
-              Questions? Call <a href={phoneHref}>{siteSettings.phone}</a>
-            </p>
-          )}
-        </aside>
       </section>
+      <RelatedProducts product={product} />
+      <PhoneQuoteBar key={product.id} product={product} actions={actionsRef} />
     </main>
   );
 }

@@ -216,7 +216,7 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
   line-height: 1.6;
 }
 
-/* ===== Category names gliding with the scroll ===== */
+/* ===== Running line of category names (RangeTicker.tsx) ===== */
 .bs-range {
   position: relative;
   z-index: 2;
@@ -228,7 +228,7 @@ html body main .brand-story-section .bs-orb-film .bs-orb-cap h3 {
 .bs-range-track {
   display: flex;
   width: max-content;
-  padding-left: max(32px, calc((100% - 1240px) / 2));
+  max-width: none;
   white-space: nowrap;
   will-change: transform;
 }

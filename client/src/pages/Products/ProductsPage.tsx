@@ -19,10 +19,18 @@ import { PageIntro } from "@/components/PageIntro";
 import { ProductCard } from "@/components/ProductCard";
 import { useSearchSuggest } from "@/components/SearchSuggest";
 import { slug, products, cats, brand, productPath } from "@/lib/catalog";
+import { priceValue } from "@/lib/catalogueCore";
+import { rupees } from "@/lib/priceScale";
 import { meta } from "@/lib/meta";
 import { matchesSearch } from "@/lib/productSearch";
 import { saveListState, savedListState } from "@/lib/scrollMemory";
+import { PriceRange, type PriceLimits } from "./PriceRange";
 import "./ProductsPage.css";
+
+const ANY_PRICE: PriceLimits = { min: null, max: null };
+const PRICES = products.map(priceValue).filter(n => n > 0);
+const LOWEST = PRICES.length ? Math.min(...PRICES) : 0;
+const HIGHEST = PRICES.length ? Math.max(...PRICES) : 0;
 
 const FEATURED_CATEGORIES = [
   { category: "Elisa Kit", label: "ELISA Kits", Icon: TestTubes },
@@ -77,6 +85,7 @@ export function ProductsPage({
     [cat, setCat] = useState(saved?.cat ?? (initialCategory || "")),
     [br, setBr] = useState(saved?.br ?? ""),
     [sort, setSort] = useState(saved?.sort ?? "featured"),
+    [limits, setLimits] = useState<PriceLimits>(saved?.price ?? ANY_PRICE),
     [page, setPage] = useState(saved?.page ?? 1),
     [filtersOpen, setFiltersOpen] = useState(false),
     [catFilter, setCatFilter] = useState(""),
@@ -120,8 +129,8 @@ export function ProductsPage({
   }, [filtersOpen]);
 
   useEffect(() => {
-    saveListState({ query, cat, br, sort, page });
-  }, [query, cat, br, sort, page]);
+    saveListState({ query, cat, br, sort, page, price: limits });
+  }, [query, cat, br, sort, page, limits]);
 
   useEffect(() => {
     if (initialCategory && window.location.hash) {
@@ -135,23 +144,28 @@ export function ProductsPage({
 
   const brands = [...new Set(products.map(brand).filter(Boolean))].sort();
   const qNorm = query.trim().toLowerCase();
+  const priced = limits.min !== null || limits.max !== null;
+  const inPrice = (p: (typeof products)[number]) => {
+    const n = priceValue(p);
+    return n > 0 && n >= (limits.min ?? 0) && n <= (limits.max ?? Infinity);
+  };
   let list = products.filter(
     p =>
       (!cat || p.category === cat) &&
       (!br || brand(p) === br) &&
+      (!priced || inPrice(p)) &&
       matchesSearch(p, qNorm)
   );
   if (sort === "price-low")
     list = [...list].sort(
       (a, b) =>
-        (parseFloat(a.price.replace(/,/g, "")) || Infinity) -
-        (parseFloat(b.price.replace(/,/g, "")) || Infinity)
+        (priceValue(a) || Infinity) -
+        (priceValue(b) || Infinity)
     );
   if (sort === "price-high")
     list = [...list].sort(
       (a, b) =>
-        (parseFloat(b.price.replace(/,/g, "")) || 0) -
-        (parseFloat(a.price.replace(/,/g, "")) || 0)
+        priceValue(b) - priceValue(a)
     );
   if (sort === "name")
     list = [...list].sort((a, b) => a.name.localeCompare(b.name));
@@ -159,7 +173,7 @@ export function ProductsPage({
   const per = 24,
     total = Math.ceil(list.length / per);
   const safePage = total > 0 ? Math.min(page, total) : 1;
-  const activeCount = (cat ? 1 : 0) + (br ? 1 : 0) + (qNorm ? 1 : 0);
+  const activeCount = (cat ? 1 : 0) + (br ? 1 : 0) + (priced ? 1 : 0) + (qNorm ? 1 : 0);
   const visibleCats = cats.filter(
     c =>
       !catFilter.trim() ||
@@ -189,6 +203,7 @@ export function ProductsPage({
   const suggest = useSearchSuggest(heroInputRef, query, () => {
     setCat("");
     setBr("");
+    setLimits(ANY_PRICE);
     setPage(1);
     scrollToCatalog();
   });
@@ -362,7 +377,19 @@ export function ProductsPage({
             className={filtersOpen ? "ps-filters open" : "ps-filters"}
             inert={!filtersOpen}
           >
-            <div className="filter-group">
+            {HIGHEST > LOWEST && (
+              <PriceRange
+                lowest={LOWEST}
+                highest={HIGHEST}
+                value={limits}
+                count={list.length}
+                onChange={next => {
+                  setLimits(next);
+                  setPage(1);
+                }}
+              />
+            )}
+            <div className="filter-group is-category">
               <div className="filter-head">
                 Category<em>{cats.length}</em>
               </div>
@@ -423,7 +450,7 @@ export function ProductsPage({
                 )}
               </div>
             </div>
-            <div className="filter-group">
+            <div className="filter-group is-brand">
               <div className="filter-head">
                 Brand<em>{brands.length}</em>
               </div>
@@ -493,6 +520,24 @@ export function ProductsPage({
                 Brand: {br} <X size={13} aria-hidden="true" />
               </button>
             )}
+            {priced && (
+              <button
+                type="button"
+                className="filter-chip"
+                onClick={() => {
+                  setLimits(ANY_PRICE);
+                  setPage(1);
+                }}
+              >
+                Price:{" "}
+                {limits.min === null
+                  ? `up to ${rupees(limits.max ?? HIGHEST)}`
+                  : limits.max === null
+                    ? `from ${rupees(limits.min)}`
+                    : `${rupees(limits.min)} – ${rupees(limits.max)}`}{" "}
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
             {qNorm && (
               <button
                 type="button"
@@ -512,6 +557,7 @@ export function ProductsPage({
                 setQuery("");
                 setCat("");
                 setBr("");
+                setLimits(ANY_PRICE);
                 setPage(1);
               }}
             >
@@ -585,6 +631,7 @@ export function ProductsPage({
                 setQuery("");
                 setCat("");
                 setBr("");
+                setLimits(ANY_PRICE);
                 setPage(1);
               }}
             >

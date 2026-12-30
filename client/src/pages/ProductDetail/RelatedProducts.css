@@ -1,0 +1,25 @@
+/* Related products under a product (RelatedProducts.tsx). The cards look as on
+   the Products page: their rules are in pages/Products/ProductsPage.css. */
+.has-detail { --ps-ink: #0b2138; --ps-text: #44566a; --ps-line: #dde5ee; }
+.related-products { padding-bottom: 72px; }
+.related-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; margin-bottom: 18px; }
+.related-head h2 { margin: 6px 0 0; color: var(--ps-ink); font-size: clamp(22px, 2.2vw, 30px); line-height: 1.2; }
+.related-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 1080px) {
+  /* Swiped sideways; the next card peeks in. */
+  .related-grid {
+    display: flex;
+    gap: 12px;
+    margin-inline: calc(50% - 50vw);
+    max-width: none;
+    padding: 4px max(14px, calc(50vw - 50%)) 14px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: max(14px, calc(50vw - 50%));
+    scrollbar-width: none;
+  }
+  .related-grid::-webkit-scrollbar { display: none; }
+  .related-grid .product-card { flex: 0 0 min(64vw, 260px); scroll-snap-align: start; }
+}
+@media (max-width: 640px) { .related-products { padding-bottom: 48px; } }
