@@ -228,7 +228,7 @@ html body main .review-phone .button-outline {
 }
 .rp-note.is-waiting { opacity: 0; visibility: hidden; transform: translateY(calc(-46 * var(--u))) scale(.55); transition: transform .3s ease-in, opacity .2s ease-in, visibility 0s .3s; }
 .rp-note.is-gone { opacity: 0; transform: translateY(calc(3.6 * 70 * var(--u))) scale(.86); }
-.rp-note > img { flex: none; width: calc(28 * var(--u)); height: calc(28 * var(--u)); padding: calc(3 * var(--u)); object-fit: contain; border-radius: calc(8 * var(--u)); background: #fff; box-shadow: 0 0 0 1px rgba(13, 71, 121, .14); }
+.rp-note > img { flex: none; width: calc(35 * var(--u)); height: calc(28 * var(--u)); object-fit: contain; border-radius: calc(6 * var(--u)); background: #fff; box-shadow: 0 0 0 1px rgba(13, 71, 121, .14); }
 .rp-note > div { flex: 1; min-width: 0; }
 .rp-line { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .rp-stars { display: inline-flex; gap: calc(1 * var(--u)); }

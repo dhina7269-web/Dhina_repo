@@ -194,7 +194,7 @@ function HomeVersion() {
                             one is on top); fades as they split. */}
                         {s[0] === "01" && (
                           <div className="steps-core" aria-hidden="true">
-                            <img src="/images/oprl-logo-white.png" alt="" />
+                            <img src="/images/oprl-logo-white-v3.png" alt="" />
                             <b>From search to quote</b>
                             <small>in four steps</small>
                           </div>

@@ -397,10 +397,11 @@ html body .header .brand-lock {
   gap: 9px;
 }
 html body .header .brand-lock img {
-  width: 40px;
-  height: 34px;
-  padding: 3px;
-  border-radius: 10px;
+  /* No padding: the file has its own margin, so the corners never cut the word. */
+  width: 62px;
+  height: 50px;
+  padding: 0;
+  border-radius: 12px;
 }
 html body .header .nav-search {
   height: 40px;
@@ -465,4 +466,112 @@ html body .header .nav > a.button {
     backdrop-filter: blur(22px) saturate(160%);
     box-shadow: 0 20px 44px -16px rgba(4, 24, 48, .50);
   }
+}
+
+/* ---------- PC: two states ----------
+   Top of the page: no bar; logo far left, menu centred, quote button far right.
+   Scrolled: the glass bar fades in and the logo and button glide into its ends. */
+@media (min-width: 901px) {
+  html body .header.header.header {
+    --hdr-gap: clamp(20px, 3vw, 56px);
+    --hdr-move: .6s cubic-bezier(.45, .05, .15, 1);
+    width: calc(100% - 2 * var(--hdr-gap));
+    /* The empty space between the three parts must not block the page below. */
+    pointer-events: none;
+  }
+  /* The bar: page-content width, whatever the width of the header around it. */
+  html body .header.header.header::before {
+    --bar: min(1360px, calc(100% + 2 * var(--hdr-gap) - 40px));
+    right: auto;
+    left: calc((100% - var(--bar)) / 2);
+    width: var(--bar);
+    opacity: 0;
+    scale: 1.05 1;
+    transition: opacity .45s ease, scale var(--hdr-move), background-color .35s ease, border-color .35s ease;
+  }
+  html body .header.header.header.scrolled::before { opacity: 1; scale: 1; pointer-events: auto; }
+
+  /* A size container, so 100cqw below is the header's own width. */
+  html body .header.header.header .nav.wrap {
+    container-type: inline-size;
+    padding: 0;
+    /* Without the bar the row sits a little lower, clear of the screen edge. */
+    translate: 0 8px;
+    transition: translate var(--hdr-move);
+  }
+  html body .header.header.header.scrolled .nav.wrap { translate: 0 0; }
+  html body .header.header.header .nav > :is(.brand-lock, .nav-links, .button) { pointer-events: auto; }
+  html body .header.header.header .nav > :is(.brand-lock, .button) {
+    /* From the header's edge to the bar's edge. */
+    --to-bar: calc((100cqw - min(1360px, 100cqw + 2 * var(--hdr-gap) - 40px)) / 2);
+    transition: translate var(--hdr-move), background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+  }
+  html body .header.header.header.scrolled .nav > .brand-lock { translate: calc(var(--to-bar) + 14px) 0; }
+  html body .header.header.header.scrolled .nav > a.button { translate: calc(-1 * var(--to-bar) - 14px) 0; }
+
+  /* Large at the top of the page, so the small word in the logo shows; smaller to fit the bar. */
+  html body .header.header.header .brand-lock img {
+    width: 99px; height: 80px; border-radius: 18px;
+    transition: width var(--hdr-move), height var(--hdr-move), border-radius var(--hdr-move);
+  }
+  html body .header.header.header.scrolled .brand-lock img { width: 59px; height: 48px; border-radius: 12px; }
+
+  /* Request quote: the same glass box as the logo; orange on hover. */
+  html body .header.header.header .nav > a.button {
+    gap: 10px;
+    height: 56px;
+    min-height: 0;
+    margin-left: auto;
+    padding: 0 24px;
+    color: #0b3a66;
+    border: 0;
+    border-radius: 18px;
+    font-size: 15px;
+    transition: translate var(--hdr-move), height var(--hdr-move), padding var(--hdr-move), border-radius var(--hdr-move), color .2s ease, background-color .2s ease;
+  }
+  html body .header.header.header.scrolled .nav > a.button { height: 48px; padding: 0 20px; border-radius: 12px; font-size: 14px; }
+  html body .header.header.header .nav > a.button:hover { color: #fff; background: var(--quote); }
+  html body .header.header.header .nav > a.button .quote-count { margin: 0; color: #fff; background: var(--quote); transition: color .2s ease, background-color .2s ease; }
+  html body .header.header.header .nav > a.button:hover .quote-count { color: var(--quote); background: #fff; }
+  /* Both boxes: light frosted glass, bright enough for the dark blue logo on any
+     picture, with a lit top edge. */
+  html body .header.header.header .nav > a.button:not(:hover),
+  html body .header.header.header .brand-lock img {
+    background: linear-gradient(145deg, rgba(255, 255, 255, .8) 0%, rgba(255, 255, 255, .64) 100%);
+  }
+  html body .header.header.header .nav > a.button,
+  html body .header.header.header .brand-lock img {
+    -webkit-backdrop-filter: blur(16px) saturate(160%) brightness(1.15);
+    backdrop-filter: blur(16px) saturate(160%) brightness(1.15);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .8), 0 12px 28px -16px rgba(4, 24, 48, .55);
+  }
+  /* The passing light is white, unseen on a white box: blue here. */
+  html.js-motion body .header.header.header .nav > a.button:not(:hover)::before { background: linear-gradient(105deg, transparent 0%, rgba(47, 127, 193, .22) 50%, transparent 100%); }
+
+  html body .header.header.header .nav > .nav-links.has-pill {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    margin: 0;
+    transform: translate(-50%, -50%);
+  }
+  html body .header.header.header .nav-links.has-pill > a { padding: 8px 17px; }
+  /* Without the bar the menu is its own glass. */
+  html body .header.header.header:not(.scrolled) .nav > .nav-links.has-pill {
+    background: rgba(255, 255, 255, .8);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
+  }
+  html body .header.header.header:not(.scrolled)[data-over="dark"] .nav > .nav-links.has-pill {
+    background: rgba(8, 30, 54, .5);
+    border-color: rgba(255, 255, 255, .26);
+  }
+  /* Pages without a banner start right under the logo: a little room for it. */
+  html body .header ~ main .breadcrumbs { margin-top: 14px; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  html body .header.header.header::before,
+  html body .header.header.header .nav > :is(.brand-lock, .button),
+  html body .header.header.header .nav.wrap,
+  html body .header.header.header .brand-lock img { transition: none; }
 }

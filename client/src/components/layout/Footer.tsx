@@ -67,7 +67,7 @@ export function Footer() {
       <div className="wrap footer-grid">
         <div className="footer-about">
           <Link className="footer-brand" href="/">
-            <img src="/images/oprl-logo.png" alt="" width={48} height={48} loading="lazy" /> Oprl Biosciences
+            <img src="/images/oprl-logo-v3.png" alt="" width={104} height={84} loading="lazy" /> Oprl Biosciences
           </Link>
           <p>
             Exporter & manufacturer of biotech kits, reagents and laboratory

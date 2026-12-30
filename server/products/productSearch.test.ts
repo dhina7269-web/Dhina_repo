@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "../../client/src/lib/catalogueCore";
-import { matchesSearch, searchProducts } from "../../client/src/lib/productSearch";
+import { matchesSearch, refineOptions, searchProducts } from "../../client/src/lib/productSearch";
 
 const product = (id: number, name: string, category: string, code = "") =>
   ({ id, slug: String(id), name, category, additional: [], specs: code ? [["Model Name/Number", code]] : [] }) as unknown as Product;
@@ -32,5 +32,41 @@ describe("product search", () => {
   it("shows no suggestions, but filters nothing out, for an empty search", () => {
     expect(ids(" - ")).toEqual([]);
     expect(matchesSearch(list[0], " ")).toBe(true);
+  });
+});
+
+describe("refine options", () => {
+  const branded = [
+    { ...list[0], specs: [["Brand", "Elabscience"]] },
+    { ...list[1], specs: [["Brand", "Orange"]] },
+    { ...list[2], specs: [["Brand", "Orange"]] },
+  ] as unknown as Product[];
+  const of = (q: string, cat = "", br = "") => {
+    const r = refineOptions(branded, q, cat, br);
+    return { found: r.found, cats: Object.fromEntries(r.categories), brands: Object.fromEntries(r.brands) };
+  };
+
+  it("offers nothing when the search finds nothing", () => {
+    expect(of("hospital chairs")).toEqual({ found: 0, cats: {}, brands: {} });
+  });
+  it("offers everything without a search", () => {
+    expect(of("")).toEqual({
+      found: 3,
+      cats: { "Elisa Kit": 2, "Electrophoresis Power Supply": 1 },
+      brands: { Elabscience: 1, Orange: 2 },
+    });
+  });
+  it("offers only what the search has", () => {
+    expect(of("mouse")).toEqual({ found: 2, cats: { "Elisa Kit": 2 }, brands: { Elabscience: 1, Orange: 1 } });
+  });
+  it("counts what a click would show, given the other choice", () => {
+    expect(of("", "Elisa Kit", "Orange")).toEqual({
+      found: 3,
+      cats: { "Elisa Kit": 1, "Electrophoresis Power Supply": 1 },
+      brands: { Elabscience: 1, Orange: 1 },
+    });
+  });
+  it("keeps a choice listed when the search leaves it empty", () => {
+    expect(of("mouse", "Electrophoresis Power Supply").cats).toEqual({ "Elisa Kit": 2, "Electrophoresis Power Supply": 0 });
   });
 });

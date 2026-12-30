@@ -43,7 +43,7 @@
   display: inline-flex; align-items: center; gap: 12px; margin-bottom: 16px; color: #fff;
   font-family: var(--font-display); font-size: 18px; font-weight: 500; font-synthesis: none;
 }
-.footer-brand img { width: 48px; height: 48px; padding: 2px; object-fit: cover; background: #fff; border-radius: 10px; }
+.footer-brand img { width: 104px; height: 84px; object-fit: contain; background: #fff; border-radius: 14px; }
 
 .footer-line { display: flex; align-items: flex-start; gap: 12px; }
 .footer-line svg { flex: 0 0 auto; margin-top: 2px; color: #8fc0ea; }

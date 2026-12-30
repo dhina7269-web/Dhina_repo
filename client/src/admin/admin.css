@@ -8,7 +8,7 @@
 .adm-login { display: grid; place-items: center; padding: 48px 16px; }
 .adm-login-card { width: 100%; max-width: 400px; background: #fff; border: 1px solid rgba(15, 30, 45, .08); border-radius: 18px; padding: 32px 28px 28px; box-shadow: 0 12px 32px -20px rgba(15, 30, 45, .3); }
 .adm-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
-.adm-brand img { width: 36px; height: 36px; border-radius: 9px; background: #fff; border: 1px solid rgba(15, 30, 45, .08); object-fit: contain; padding: 3px; }
+.adm-brand img { width: 54px; height: 44px; border-radius: 9px; background: #fff; border: 1px solid rgba(15, 30, 45, .08); object-fit: contain; }
 .adm-brand b { display: block; font-size: 15px; color: #0b2138; line-height: 1.1; }
 .adm-brand small { display: block; font-size: 11px; color: #6b7684; letter-spacing: .08em; text-transform: uppercase; }
 .adm-login h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
@@ -165,7 +165,7 @@
 .adm-core { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 12px; }
 .adm-core-glow { position: absolute; left: 50%; top: 42px; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; background: radial-gradient(circle, rgba(90, 160, 230, .45), transparent 65%); filter: blur(6px); animation: adm-pulse 4.5s ease-in-out infinite; }
 .adm-core-tile { position: relative; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 10px rgba(255, 255, 255, .05), 0 20px 40px -12px rgba(0, 0, 0, .55); animation: adm-bob 6s ease-in-out infinite; }
-.adm-core-tile img { width: 60px; height: 60px; object-fit: contain; }
+.adm-core-tile img { width: 80px; height: 65px; object-fit: contain; }
 .adm-core-name { position: relative; font-size: 13px; font-weight: 800; letter-spacing: .5em; padding-left: .5em; color: #d6e8fb; text-shadow: 0 0 18px rgba(90, 160, 230, .8); }
 @keyframes adm-pulse { 0%, 100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
 @keyframes adm-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
@@ -208,7 +208,7 @@
 .adm-orbit.o2 { border-color: rgba(140, 195, 245, .3); }
 .adm-orbit.o3 { border-color: rgba(140, 195, 245, .38); }
 .adm-core-tile { width: 96px; height: 96px; border-radius: 26px; }
-.adm-core-tile img { width: 68px; height: 68px; }
+.adm-core-tile img { width: 92px; height: 74px; }
 .adm-core-glow { top: 48px; width: 220px; height: 220px; margin: -110px 0 0 -110px; }
 .adm-chip-float.c2 { right: -26%; }
 .adm-helix { right: 3%; }

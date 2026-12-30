@@ -282,7 +282,7 @@ export function ReviewPhone() {
                 const state = age < 0 ? " is-waiting" : age === 0 ? " is-new" : age >= FIT ? " is-gone" : "";
                 return (
                   <li key={i} className={`rp-note${state}`} style={{ "--age": Math.max(0, age) } as React.CSSProperties}>
-                    <img src="/images/oprl-logo.png" alt="" loading="lazy" />
+                    <img src="/images/oprl-logo-v3.png" alt="" loading="lazy" />
                     <div>
                       <div className="rp-line">
                         <span className="rp-stars" role="img" aria-label={`${stars} out of 5 stars`}>

@@ -35,7 +35,8 @@ export function useHeaderTone(pageKey: string) {
       frame = 0;
       // The bar's resting place: it may be sliding out of or into view.
       const y = parseFloat(getComputedStyle(header).top) + header.offsetHeight / 2;
-      const wide = header.offsetWidth * 0.75;
+      // 1360: the width of the page content; on PC the header is wider.
+      const wide = Math.min(header.offsetWidth, 1360) * 0.75;
       let over = base;
       // Later sections slide over earlier ones, so the last match counts.
       for (const zone of zones) {

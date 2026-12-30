@@ -252,6 +252,8 @@ main.products-main > .page-intro.has-video-banner.has-filled-banner:first-child 
 .filter-label-mobile { display: none; }
 
 /* ---------- Filter panel (drops from the bar) ---------- */
+/* Few results make a short page: the panel then reaches past it, over the footer. */
+.products-main.is-refining { z-index: 1; }
 .ps-filters {
   position: absolute;
   top: calc(100% + 8px);
@@ -342,6 +344,8 @@ main.products-main > .page-intro.has-video-banner.has-filled-banner:first-child 
 }
 .filter-list button small { color: #56687b; font-size: 12px; font-variant-numeric: tabular-nums; }
 .filter-empty { padding: 8px; color: #56687b; font-size: 13.5px; }
+.filter-none { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; }
+.products-main .filter-none p { min-width: 0; margin: 0; color: var(--ps-text); font-size: 14.5px; overflow-wrap: anywhere; }
 
 html body .ps-filters .filter-note.filter-note {
   grid-column: 1 / -1;
