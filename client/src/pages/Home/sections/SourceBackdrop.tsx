@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
+import { whenPageShown } from "@/lib/motion/phoneCover";
 import { startSoffit, type SoffitHandle } from "./soffitGradient";
 import "./SourceBackdrop.css";
 
@@ -50,7 +51,7 @@ export function SourceBackdrop() {
 
   // The gradient: still with reduced motion, and only animating while the
   // band with the circles is on screen (update() below switches it).
-  useEffect(() => {
+  useEffect(() => whenPageShown(() => {
     const el = circles.current;
     const a = canvasA.current;
     const b = canvasB.current;
@@ -69,7 +70,7 @@ export function SourceBackdrop() {
       glRef.current = [];
       el.classList.remove("has-gl");
     };
-  }, [reduced]);
+  }), [reduced]);
 
   useEffect(() => {
     const ring = circles.current;

@@ -28,7 +28,7 @@ const categories = [...new Map(products.map((product) => [product.category, prod
 const categoryPath = (category) => `/category/${slug(category)}`;
 
 const pages = [
-  { path: '/', title: 'Oprl Biosciences | Biotech kits & lab equipment', description: 'Biotech kits, ELISA kits, reagents and laboratory equipment from Oprl Biosciences, Chennai.', kind: 'home' },
+  { path: '/', title: 'Oprl Biosciences', description: 'Biotech kits, ELISA kits, reagents and laboratory equipment from Oprl Biosciences, Chennai.', kind: 'home' },
   { path: '/about', title: 'About Oprl Biosciences | Chennai', description: 'Company profile, facility, quality and manufacturing information for Oprl Biosciences Pvt. Ltd.', kind: 'about' },
   { path: '/products', title: 'Product catalogue | Oprl Biosciences', description: 'Search 554 biotech, ELISA, teaching kit, reagent and laboratory equipment entries.', kind: 'catalogue' },
   { path: '/photos', title: 'Photos | Oprl Biosciences', description: 'Product photo gallery from Oprl Biosciences.', kind: 'photos' },

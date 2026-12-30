@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { follow } from "@/lib/motion/follow";
 import "./HexBackdrop.css";
 
 /**
@@ -94,17 +95,24 @@ export function HexBackdrop() {
     let raf = 0;
     let onScreen = false;
     let lastP = -1;
+    // The lights glide after the scroll, so a hard flick does not make them leap.
+    const lights = follow(
+      p => {
+        if (Math.abs(p - lastP) < 0.0005) return;
+        lastP = p;
+        for (const g of groups) {
+          const off = (((g.start - g.laps * p * 100) % 100) + 100) % 100;
+          for (const path of g.paths) path.style.strokeDashoffset = off.toFixed(2);
+        }
+      },
+      { time: 0.16, maxSpeed: 0.8 }
+    );
     const update = () => {
       raf = 0;
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight || 1;
       const p = Math.min(1, Math.max(0, (vh - r.top) / Math.max(1, vh + r.height)));
-      if (Math.abs(p - lastP) < 0.0005) return;
-      lastP = p;
-      for (const g of groups) {
-        const off = (((g.start - g.laps * p * 100) % 100) + 100) % 100;
-        for (const path of g.paths) path.style.strokeDashoffset = off.toFixed(2);
-      }
+      lights.to(p, !onScreen);
     };
     const onScroll = () => {
       if (onScreen && !raf) raf = requestAnimationFrame(update);
@@ -118,6 +126,7 @@ export function HexBackdrop() {
     update();
     return () => {
       io.disconnect();
+      lights.stop();
       window.removeEventListener("scroll", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };

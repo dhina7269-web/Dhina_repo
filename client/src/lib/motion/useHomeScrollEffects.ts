@@ -3,6 +3,7 @@ import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { refreshScroll } from "./refreshScroll";
+import { follow } from "./follow";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 import { checkFinished, resetFinished } from "./pageFinish";
 import { releasedAbove, releasedTotal, releasePassed } from "./pinRelease";
@@ -19,6 +20,9 @@ const clamp = (v: number, min: number, max: number) =>
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const r1 = (v: number) => Math.round(v * 10) / 10;
+/** Worth writing: changed enough to see, or arrived at either end. */
+const changed = (v: number, last: number, eps: number) =>
+  Math.abs(v - last) > eps || (v !== last && (v === 0 || v === 1));
 
 /**
  * High-FPS continuous scroll-linked motion driver for Home (`/`) only:
@@ -664,8 +668,8 @@ export function useHomeScrollEffects(
     // Mobile Skiper-16 deck: 3 uniform sticky cards (Intro, 3 Pillars, Film)
     // scale progressively as later cards dock above them.
     const applyMobileDeck = (p: number, coverP: number) => {
-      const pChanged = Math.abs(p - lastMobileP) > 0.002;
-      const cChanged = Math.abs(coverP - lastMobileCoverP) > 0.002;
+      const pChanged = changed(p, lastMobileP, 0.002);
+      const cChanged = changed(coverP, lastMobileCoverP, 0.002);
 
       if (pChanged || cChanged) {
         lastMobileP = p;
@@ -700,7 +704,7 @@ export function useHomeScrollEffects(
     // text has parallax. Eyebrow, title and "All categories" link settle at
     // different speeds as p goes 0 -> 1 (speeds in motion.css, "Text parallax").
     const applyCategories = (p: number) => {
-      if (!hcHead || !hcBody || Math.abs(p - lastHcP) <= 0.003) return;
+      if (!hcHead || !hcBody || !changed(p, lastHcP, 0.003)) return;
       lastHcP = p;
       if (p < 1) hcHead.style.setProperty("--cat-tp", String(p));
       else hcHead.style.removeProperty("--cat-tp");
@@ -711,7 +715,7 @@ export function useHomeScrollEffects(
     };
 
     const applySteps = (splitP: number, lineP: number) => {
-      if (stepsSection && Math.abs(splitP - lastSplitP) > 0.002) {
+      if (stepsSection && changed(splitP, lastSplitP, 0.002)) {
         lastSplitP = splitP;
         // Hold circles unified in [0..0.12], then ease cleanly out along grid diagonals
         const u = clamp((splitP - 0.12) / 0.88, 0, 1);
@@ -757,12 +761,72 @@ export function useHomeScrollEffects(
         }
       }
 
-      if (Math.abs(lineP - lastStepP) > 0.003) {
+      if (changed(lineP, lastStepP, 0.003)) {
         lastStepP = lineP;
         if (isDesktopSteps && stepsLine) {
           stepsLine.style.transform = `scaleX(${lineP})`;
         }
       }
+    };
+
+    const applyHero = (heroP: number) => {
+      if (!changed(heroP, lastHeroP, 0.002)) return;
+      lastHeroP = heroP;
+      const heroActive = heroP > 0 && heroP < 1;
+      if (hcSlides) {
+        hcSlides.style.willChange = heroActive ? "transform" : "";
+        hcSlides.style.transform =
+          heroP > 0 ? `translate3d(0, ${r1(heroP * (isPhone ? 14 : 34))}px, 0)` : "";
+      }
+      if (heroCenter) {
+        if (heroP > 0) {
+          const lift = r1(heroP * (isPhone ? -18 : -30));
+          const op = heroP > 0.14 ? r3(1 - ((heroP - 0.14) / 0.86) * (isPhone ? 0.34 : 0.48)) : 1;
+          heroCenter.style.willChange = heroActive ? "transform, opacity" : "";
+          heroCenter.style.transform = `translate3d(0, ${lift}px, 0)`;
+          heroCenter.style.opacity = op < 0.999 ? String(op) : "";
+        } else {
+          heroCenter.style.willChange = "";
+          heroCenter.style.transform = "";
+          heroCenter.style.opacity = "";
+        }
+      }
+      // Text parallax: each line of hero copy lifts at its own speed
+      // (eyebrow fastest, search box slowest). The speeds live in CSS
+      // (motion.css, "Text parallax"); this only sets the progress, so a
+      // headline remounted by the slide change picks it up straight away.
+      if (heroCenter) {
+        if (heroP > 0) heroCenter.style.setProperty("--hero-tp", String(heroP));
+        else heroCenter.style.removeProperty("--hero-tp");
+      }
+    };
+
+    // These glide after the scroll, so a hard flick plays them through
+    // instead of jumping to their end. What is pinned or held still against
+    // the scroll is set directly in updateFrame, or it would shake.
+    const heroGlide = follow(v => applyHero(r3(v)), { time: 0.1, maxSpeed: 4 });
+    let deckNow = 0;
+    let deckCoverNow = 0;
+    const deckGlide = follow(v => applyMobileDeck((deckNow = r3(v)), deckCoverNow), { time: 0.1, maxSpeed: 3 });
+    const deckCoverGlide = follow(v => applyMobileDeck(deckNow, (deckCoverNow = r3(v))), { time: 0.1, maxSpeed: 3 });
+    const categoriesGlide = follow(v => applyCategories(r3(v)), { time: 0.14, maxSpeed: 2.2 });
+    let splitNow = 0;
+    let lineNow = 0;
+    let lineWanted = 0;
+    const lineGlide = follow(v => applySteps(splitNow, (lineNow = r3(v))), { time: 0.14, maxSpeed: 1.6 });
+    // The line waits for the circles to be apart.
+    const splitGlide = follow(
+      v => {
+        splitNow = r3(v);
+        applySteps(splitNow, lineNow);
+        lineGlide.to(splitNow >= 0.97 ? lineWanted : 0);
+      },
+      { time: 0.14, maxSpeed: 1.9 }
+    );
+    const glideSteps = (splitP: number, lineP: number, snap = false) => {
+      lineWanted = lineP;
+      if (snap) lineGlide.to(lineP, true);
+      splitGlide.to(splitP, snap);
     };
 
     // Scroll position the last frame was worked out for (see onNativeScroll).
@@ -786,36 +850,7 @@ export function useHomeScrollEffects(
       const heroHoldLimit = !isPhone && expandPinStartY > 120 ? expandPinStartY : heroH;
       const heroParallaxSpan = Math.max(240, heroHoldLimit);
       const heroP = r3(clamp(Math.min(y, heroParallaxSpan) / heroParallaxSpan, 0, 1));
-      if (Math.abs(heroP - lastHeroP) > 0.002) {
-        lastHeroP = heroP;
-        const heroActive = heroP > 0 && heroP < 1;
-        if (hcSlides) {
-          hcSlides.style.willChange = heroActive ? "transform" : "";
-          hcSlides.style.transform =
-            heroP > 0 ? `translate3d(0, ${r1(heroP * (isPhone ? 14 : 34))}px, 0)` : "";
-        }
-        if (heroCenter) {
-          if (heroP > 0) {
-            const lift = r1(heroP * (isPhone ? -18 : -30));
-            const op = heroP > 0.14 ? r3(1 - ((heroP - 0.14) / 0.86) * (isPhone ? 0.34 : 0.48)) : 1;
-            heroCenter.style.willChange = heroActive ? "transform, opacity" : "";
-            heroCenter.style.transform = `translate3d(0, ${lift}px, 0)`;
-            heroCenter.style.opacity = op < 0.999 ? String(op) : "";
-          } else {
-            heroCenter.style.willChange = "";
-            heroCenter.style.transform = "";
-            heroCenter.style.opacity = "";
-          }
-        }
-        // Text parallax: each line of hero copy lifts at its own speed
-        // (eyebrow fastest, search box slowest). The speeds live in CSS
-        // (motion.css, "Text parallax"); this only sets the progress, so a
-        // headline remounted by the slide change picks it up straight away.
-        if (heroCenter) {
-          if (heroP > 0) heroCenter.style.setProperty("--hero-tp", String(heroP));
-          else heroCenter.style.removeProperty("--hero-tp");
-        }
-      }
+      heroGlide.to(heroP, y > heroH + viewH * 2);
 
       // Mobile: 4-card Skiper-16 split Why OPRL + Video sticky deck
       // Desktop/Tablet: 2-card Why OPRL (photo zoom) + Video stack
@@ -833,7 +868,9 @@ export function useHomeScrollEffects(
           const coverSpan = Math.max(200, Math.min(hcH, deckBottom - mStickyTops[mStickyTops.length - 1]));
           coverP = r3(clamp((deckBottom - hcViewTop) / coverSpan, 0, 1));
         }
-        applyMobileDeck(p, coverP);
+        const deckAway = y < mLockY[0] - viewH || coverP === 1;
+        deckGlide.to(p, deckAway);
+        deckCoverGlide.to(coverP, deckAway);
         applyHeroHold(0, 0, false, 0);
         // Behind the stats the photo rests: no slide changes, no buttons.
         heroSection?.classList.toggle("is-scroll-held", y > heroH - heroPinBottom - 40);
@@ -925,13 +962,13 @@ export function useHomeScrollEffects(
       // speeds while the sheet slides over Why OPRL (not before).
       if (hcSection) {
         if (coverP >= 0) {
-          applyCategories(coverP);
+          categoriesGlide.to(coverP, hcTop > viewBottom || hcTop + hcH < y);
         } else if (hcTop + hcH < y - viewH * 0.2) {
-          applyCategories(1);
+          categoriesGlide.to(1, true);
         } else if (viewBottom < hcTop - viewH * 0.2) {
-          applyCategories(0);
+          categoriesGlide.to(0, true);
         } else {
-          applyCategories(r3(clamp((viewBottom - hcTop) / Math.max(280, viewH * 0.78), 0, 1)));
+          categoriesGlide.to(r3(clamp((viewBottom - hcTop) / Math.max(280, viewH * 0.78), 0, 1)));
         }
       }
 
@@ -941,9 +978,9 @@ export function useHomeScrollEffects(
         if (stepsStage && stepsFrame) {
           const pinStartY = stepsStageTopY - stepsStickyTop;
           if (y + viewH < stepsTop - viewH * 0.25) {
-            applySteps(0, 0);
+            glideSteps(0, 0, true);
           } else if (y > pinStartY + stepsRunwayPx + stepsH + viewH * 0.25) {
-            applySteps(1, 1);
+            glideSteps(1, 1, true);
           } else {
             const pinP = r3(clamp((y - pinStartY) / Math.max(1, stepsRunwayPx), 0, 1));
             const splitP = r3(clamp(pinP / stepsSplitShare, 0, 1));
@@ -951,13 +988,13 @@ export function useHomeScrollEffects(
               pinP < stepsSplitShare
                 ? 0
                 : r3(clamp((pinP - stepsSplitShare) / 0.44, 0, 1));
-            applySteps(splitP, seqP);
+            glideSteps(splitP, seqP);
           }
         } else {
           if (stepsTop + stepsH < y - viewH * 0.25) {
-            applySteps(1, 1);
+            glideSteps(1, 1, true);
           } else if (viewBottom < stepsTop - viewH * 0.25) {
-            applySteps(0, 0);
+            glideSteps(0, 0, true);
           } else {
             const gridCenter = stepsGridTop + stepsGridH * 0.5;
             const splitP = r3(
@@ -967,7 +1004,7 @@ export function useHomeScrollEffects(
               splitP < 0.995
                 ? 0
                 : r3(clamp((y + viewH * 0.46 - gridCenter) / Math.max(150, viewH * 0.22), 0, 1));
-            applySteps(splitP, lineP);
+            glideSteps(splitP, lineP);
           }
         }
       }
@@ -1135,6 +1172,7 @@ export function useHomeScrollEffects(
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
       resetFinished();
+      [heroGlide, deckGlide, deckCoverGlide, categoriesGlide, splitGlide, lineGlide].forEach(g => g.stop());
       if (raf) cancelAnimationFrame(raf);
       if (roFrame) cancelAnimationFrame(roFrame);
       if (lenisRaf) cancelAnimationFrame(lenisRaf);

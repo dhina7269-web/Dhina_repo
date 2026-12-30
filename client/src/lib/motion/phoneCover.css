@@ -1,0 +1,40 @@
+/* Phones: the liquid that covers the screen between pages (phoneCover.ts).
+   Only transforms move, so it stays smooth while the next page is being built. */
+.liquid-cover {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147482000;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  background: linear-gradient(180deg, #1a6cb0 0%, #0d4779 45%, #0a3a66 100%);
+  pointer-events: none;
+  will-change: transform;
+}
+/* The wavy edges: above for rising, below for running off. The picture holds
+   the same wave twice and slides by one, so it has no visible seam. */
+.liquid-cover::before,
+.liquid-cover::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 200%;
+  max-width: none;
+  height: 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 34' preserveAspectRatio='none'%3E%3Cpath d='M0 20C17 2 33 2 50 18S83 34 100 20 133 2 150 18 183 34 200 20V34H0Z' fill='%231a6cb0'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  will-change: transform;
+}
+.liquid-cover::before {
+  bottom: calc(100% - 1px);
+  animation: liquid-drift 1.1s linear infinite;
+}
+.liquid-cover::after {
+  top: calc(100% - 1px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 34' preserveAspectRatio='none'%3E%3Cpath d='M0 14C17 32 33 32 50 16S83 0 100 14 133 32 150 16 183 0 200 14V0H0Z' fill='%230a3a66'/%3E%3C/svg%3E");
+  animation: liquid-drift 1.1s linear infinite;
+}
+@keyframes liquid-drift {
+  to { transform: translateX(-50%); }
+}
+@media print { .liquid-cover { display: none; } }

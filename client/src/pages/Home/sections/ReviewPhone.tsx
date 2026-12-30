@@ -9,6 +9,7 @@ import { reviewRows, satisfaction } from "@/lib/reviews";
 import { useHome } from "@/lib/homeContent";
 import "./ReviewPhone.css";
 
+import { follow } from "@/lib/motion/follow";
 import { isFinished } from "@/lib/motion/pageFinish";
 import { registerPin, released } from "@/lib/motion/pinRelease";
 
@@ -40,6 +41,8 @@ const emojisFor = (words: string, product: string) =>
     EMOJI_SETS.find(([re]) => re.test(product)) ?? [null, ["🔬", "🧪", "⭐", "👍", "🧫", "✨"]])[1];
 /** How many notifications fit on the phone's screen. */
 const FIT = 4;
+/** Shortest time between two messages, so a fast scroll still brings them one by one. */
+const PACE_MS = 320;
 /** Share of the pinned scroll before the first notification, and for each. */
 const FIRST = 0.04;
 const STEP = 0.19;
@@ -113,6 +116,20 @@ export function ReviewPhone() {
     const mm = gsap.matchMedia();
     mm.add(MOVING, () => {
       let count = 0;
+      let wanted = 0;
+      let timer = 0;
+      const next = () => {
+        timer = 0;
+        if (count >= wanted) return;
+        count += 1;
+        setShown(count);
+        // A short buzz when a new one arrives.
+        phone.current?.animate(
+          [0, -0.9, 0.8, -0.6, 0.4, 0].map(d => ({ transform: `rotate(calc(var(--tilt) + ${d}deg))` })),
+          { duration: 320, easing: "ease-out" }
+        );
+        timer = window.setTimeout(next, PACE_MS);
+      };
       let rise = 0;
       const stage = el.firstElementChild as HTMLElement;
       const left = () => el.offsetHeight - stage.offsetHeight;
@@ -126,6 +143,9 @@ export function ReviewPhone() {
         { y: () => window.innerHeight * 0.85, rotation: 16 },
         { y: 0, rotation: 0, ease: "power2.out", duration: 1, paused: true }
       );
+      // Glides up, also when the section is reached with one hard flick.
+      const glide = follow(p => void lift.progress(p), { time: 0.2, maxSpeed: 1.7 });
+      glide.to(0, true);
       // Both only ever go forward; see the reset below.
       ScrollTrigger.create({
         trigger: el,
@@ -134,7 +154,7 @@ export function ReviewPhone() {
         onUpdate: self => {
           if (self.progress <= rise) return;
           rise = self.progress;
-          gsap.to(lift, { progress: rise, duration: 0.5, ease: "power2.out", overwrite: true });
+          glide.to(rise);
         },
       });
       ScrollTrigger.create({
@@ -147,14 +167,9 @@ export function ReviewPhone() {
           const rest = left();
           const p = self.progress > 0 ? (gone + self.progress * rest) / Math.max(1, gone + rest) : 0;
           const n = Math.min(NOTES.length, Math.floor((p - FIRST) / STEP) + 1);
-          if (n <= count) return;
-          count = n;
-          setShown(n);
-          // A short buzz when a new one arrives.
-          phone.current?.animate(
-            [0, -0.9, 0.8, -0.6, 0.4, 0].map(d => ({ transform: `rotate(calc(var(--tilt) + ${d}deg))` })),
-            { duration: 320, easing: "ease-out" }
-          );
+          if (n <= wanted) return;
+          wanted = n;
+          if (!timer) next();
         },
       });
       // Back above the section, out of sight: ready to play again.
@@ -163,15 +178,20 @@ export function ReviewPhone() {
         start: "top bottom",
         onLeaveBack: () => {
           if (isFinished()) return;
+          window.clearTimeout(timer);
+          timer = 0;
           count = 0;
+          wanted = 0;
           rise = 0;
-          gsap.killTweensOf(lift);
-          lift.invalidate().progress(0);
+          lift.invalidate();
+          glide.to(0, true);
           setShown(0);
         },
       });
       return () => {
         unregister();
+        window.clearTimeout(timer);
+        glide.stop();
         el.style.removeProperty("--rp-gone");
         setShown(NOTES.length);
       };
