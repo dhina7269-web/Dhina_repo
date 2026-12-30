@@ -6,8 +6,14 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Pages that are not pre-rendered fall back to the app, which shows its own page or 404
+# Pages that exist only in the app. Any other address that is not a built page
+# gets 404.html with a real 404 status, which Netlify does by itself.
 [[redirects]]
-  from = "/*"
+  from = "/admin/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/request/*"
   to = "/index.html"
   status = 200

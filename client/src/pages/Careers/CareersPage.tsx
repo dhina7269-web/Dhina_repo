@@ -3,18 +3,14 @@ import jobsData from "@/data/jobs.json";
 import { ContactForm } from "@/components/ContactForm";
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
+import { PAGE_SEO } from "@shared/seo.mjs";
 import "./CareersPage.css";
 
 const jobs = jobsData as { title: string; location: string; points: string[]; requirements?: string[]; onHold?: boolean }[];
 const openJobs = jobs.filter(j => !j.onHold);
 
 export function CareersPage() {
-  meta(
-    "Careers",
-    openJobs.length
-      ? `Current opening${openJobs.length > 1 ? "s" : ""} at Oprl Biosciences Pvt. Ltd.`
-      : "Careers at Oprl Biosciences Pvt. Ltd."
-  );
+  meta(PAGE_SEO["/careers"].title, PAGE_SEO["/careers"].description, true);
   return (
     <main>
       <PageIntro

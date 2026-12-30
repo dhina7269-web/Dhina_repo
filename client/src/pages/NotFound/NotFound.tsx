@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { useEffect } from "react";
 import { Link } from "wouter";
 import { meta } from "@/lib/meta";
 import "./NotFound.css";
@@ -8,6 +9,18 @@ export function NotFound() {
     "Page not found",
     "The requested Oprl Biosciences page could not be found."
   );
+  useEffect(() => {
+    // Keep missing pages out of search engines. 404.html already has this tag.
+    let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robots) {
+      robots = document.createElement("meta");
+      robots.name = "robots";
+      document.head.appendChild(robots);
+    }
+    robots.content = "noindex";
+    const tag = robots;
+    return () => tag.remove();
+  }, []);
   return (
     <main className="not-found wrap">
       <div className="eyebrow">

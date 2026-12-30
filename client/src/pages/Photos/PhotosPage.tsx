@@ -3,10 +3,11 @@ import { PageIntro } from "@/components/PageIntro";
 import photoData from "@/data/photos.json";
 import { products, imgSrc, productPath } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
+import { PAGE_SEO } from "@shared/seo.mjs";
 import "./PhotosPage.css";
 
 export function PhotosPage() {
-  meta("Photos", "Product photo gallery from Oprl Biosciences.");
+  meta(PAGE_SEO["/photos"].title, PAGE_SEO["/photos"].description, true);
   return (
     <main>
       <PageIntro

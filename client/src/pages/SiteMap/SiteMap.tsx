@@ -1,8 +1,11 @@
 import { Link } from "wouter";
 import { PageIntro } from "@/components/PageIntro";
 import { products, cats, catPath } from "@/lib/catalog";
+import { meta } from "@/lib/meta";
+import { PAGE_SEO } from "@shared/seo.mjs";
 
 export function SiteMap() {
+  meta(PAGE_SEO["/site-map"].title, PAGE_SEO["/site-map"].description, true);
   return (
     <main>
       <PageIntro

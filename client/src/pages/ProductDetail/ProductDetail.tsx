@@ -20,8 +20,10 @@ import {
   catPath,
   productPath,
   legacyProductTarget,
+  takenNames,
 } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
+import { productSeo } from "@shared/seo.mjs";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { NotFound } from "@/pages/NotFound/NotFound";
 import { ZoomPhoto } from "./ZoomPhoto";
@@ -88,13 +90,8 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
     const target = legacyProductTarget(routeSlug);
     return target ? <Redirect to={target} /> : <NotFound />;
   }
-  const seoTitle = product.seoTitle?.trim();
-  meta(
-    seoTitle || product.name,
-    product.seoDescription?.trim() ||
-      `${product.name} from Oprl Biosciences. View available specifications and request a quotation.`,
-    Boolean(seoTitle)
-  );
+  const seo = productSeo(product, sku(product), takenNames);
+  meta(seo.title, seo.description, true);
   const baseImages = product.images?.length ? product.images : [];
   const firstImage = cardImage(product);
   const images =

@@ -21,6 +21,7 @@ import { useSearchSuggest } from "@/components/SearchSuggest";
 import { slug, products, cats, brand, productPath } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
 import { matchesSearch, refineOptions } from "@/lib/productSearch";
+import { PAGE_SEO, categorySeo } from "@shared/seo.mjs";
 import { saveListState, savedListState } from "@/lib/scrollMemory";
 import "./ProductsPage.css";
 
@@ -64,10 +65,10 @@ export function ProductsPage({
 }: {
   initialCategory?: string;
 }) {
-  meta(
-    initialCategory || "Products",
-    "Search and browse biotech kits, ELISA kits, reagents and laboratory equipment from Oprl Biosciences."
-  );
+  const seo = initialCategory
+    ? categorySeo(initialCategory, cats.find(c => c.name === initialCategory)?.items[0]?.categoryDescription)
+    : PAGE_SEO["/products"];
+  meta(seo.title, seo.description, true);
   const [, setLocation] = useLocation();
   const params = new URLSearchParams(
     typeof window !== "undefined" ? window.location.search : ""

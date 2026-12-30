@@ -3,6 +3,9 @@ import { useEffect } from "react";
 /** The site's public address, from SITE_URL at build time (see vite.config.ts). */
 declare const __SITE_ORIGIN__: string;
 
+/** The one address of this page: no slash at the end, as in the sitemap. */
+const pagePath = () => window.location.pathname.replace(/\/+$/, "") || "/";
+
 export function meta(title: string, description: string, rawTitle = false) {
   useEffect(() => {
     const fullTitle = rawTitle ? title : `${title} | Oprl Biosciences`;
@@ -32,7 +35,7 @@ export function meta(title: string, description: string, rawTitle = false) {
     });
     upsert('meta[property="og:url"]', {
       property: "og:url",
-      content: `${__SITE_ORIGIN__}${window.location.pathname}`,
+      content: `${__SITE_ORIGIN__}${pagePath()}`,
     });
     upsert('meta[name="twitter:card"]', {
       name: "twitter:card",
@@ -54,6 +57,11 @@ export function meta(title: string, description: string, rawTitle = false) {
       c.rel = "canonical";
       document.head.appendChild(c);
     }
-    c.href = `${__SITE_ORIGIN__}${window.location.pathname}`;
+    c.href = `${__SITE_ORIGIN__}${pagePath()}`;
+    // Product details written into the page for search engines
+    // (scripts/prerender.mjs) belong only to the page the visitor arrived on.
+    document
+      .querySelectorAll<HTMLElement>("script[data-page]")
+      .forEach(el => el.dataset.page !== pagePath() && el.remove());
   }, [title, description, rawTitle]);
 }
