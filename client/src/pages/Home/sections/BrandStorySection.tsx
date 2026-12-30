@@ -3,6 +3,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import catalogue from "virtual:home-catalogue";
 import { refreshScroll } from "@/lib/motion/refreshScroll";
+import { whenPageShown } from "@/lib/motion/phoneCover";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { useHome, type Home } from "@/lib/homeContent";
 import "./BrandStorySection.css";
@@ -129,7 +130,7 @@ export function BrandStorySection() {
     };
   }, []);
 
-  useEffect(() => {
+  useEffect(() => whenPageShown(() => {
     const section = sectionRef.current;
     const head = headRef.current;
     const film = filmRef.current;
@@ -301,7 +302,7 @@ export function BrandStorySection() {
       mm.revert();
       videos.forEach(v => !v.paused && v.pause());
     };
-  }, [reduced]);
+  }), [reduced]);
 
   return (
     <section ref={sectionRef} className="brand-story-section" aria-label="Our range">

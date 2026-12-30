@@ -181,6 +181,14 @@ function hexToVec3(hex: string): [number, number, number] {
  * screens draw on every second refresh. */
 const FRAME_MS = 30;
 
+/** The light keeps still until this time (performance.now()). */
+let heldUntil = 0;
+/** Pause the drifting light briefly, so the graphics chip is free for a
+ * movement the visitor is making (phones). */
+export const holdSoffit = (ms: number) => {
+  heldUntil = Math.max(heldUntil, performance.now() + ms);
+};
+
 export type SoffitHandle = {
   /** Run the animation only while the gradient can be seen. */
   setActive: (on: boolean) => void;
@@ -296,7 +304,7 @@ export function startSoffit(canvas: HTMLCanvasElement, still: boolean, maxSide =
     raf = requestAnimationFrame(frame);
     // The light drifts slowly: about 30 drawings a second look the same as
     // one per screen refresh and leave the graphics chip free for scrolling.
-    if (prevT && now - prevT < FRAME_MS) return;
+    if (now < heldUntil || (prevT && now - prevT < FRAME_MS)) return;
     const raw = prevT ? now - prevT : 16.7;
     prevT = now;
     // Clamped clock: a dropped frame or background tab costs a pause, never a jump.

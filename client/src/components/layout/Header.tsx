@@ -85,8 +85,10 @@ export function Header() {
           >
             OPRL <b>BIOSCIENCES</b>
           </Link>
+          {/* has-pill: the sliding highlight (navPill.ts). Set here too, or
+              opening the phone menu would drop it. */}
           <nav
-            className={open ? "nav-links shown" : "nav-links"}
+            className={open ? "nav-links has-pill shown" : "nav-links has-pill"}
             aria-label="Main navigation"
           >
             {navItems.map(([href, label]) => (

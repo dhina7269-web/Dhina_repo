@@ -79,6 +79,17 @@ html.js-motion.m-vt-active main {
   view-transition-name: page-main;
 }
 
+/* Liquid rise (liquidRise.ts): the whole screen under the header is one picture,
+   so the new page can fill it from the bottom. */
+html.js-motion.m-vt-liquid :is(main, .footer, .to-top) {
+  view-transition-name: none;
+}
+
+/* Only the new header: two see-through ones on top of each other look blurred. */
+html.m-vt-liquid::view-transition-old(site-header) {
+  display: none;
+}
+
 ::view-transition-group(site-header),
 ::view-transition-group(site-footer),
 ::view-transition-group(site-top),

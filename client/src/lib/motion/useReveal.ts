@@ -5,7 +5,8 @@ import { prefersReducedMotion } from "./usePrefersReducedMotion";
 /**
  * Scroll-triggered reveal observer (Effect 1).
  * Observes major sections, their heading blocks, and staggered child cards.
- * - Never hides `.home-hero` or content already inside/above the initial viewport.
+ * - Never hides `.home-hero`, `.why-section` (Why OPRL has no entrance) or content
+ *   already inside/above the initial viewport.
  * - Uses threshold 0.15 + rootMargin "0px 0px -8% 0px", adding `.is-in` once and unobsering.
  * - Caps per-group sibling stagger (`--i`) at 6 items (indices 0..5).
  * - Adds a self-removing passive scroll sweep so fast scrollbar jumps never leave skipped
@@ -14,7 +15,7 @@ import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
 const SECTION_HEAD_SELECTOR = [
   ":is(main > section, .why-cat-stack > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero):not(.home-categories-section) .section-head",
-  ":is(main > section, .why-cat-stack > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero) .panel-head",
+  ":is(main > section, .why-cat-stack > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero):not(.why-section) .panel-head",
   ":is(main > section, .why-cat-stack > section, .steps-pin-stage > section, .steps-pin-frame > section):not(.home-hero) .callout-head",
   ".about-lead-head",
   ".about-grid-head",
@@ -31,7 +32,6 @@ const SECTION_HEAD_SELECTOR = [
 // on a fast scroll their cards were on screen before the entrance could start,
 // so visitors saw empty space.
 const STAGGER_GROUPS: Array<{ container: string; child: string; rowTrigger?: boolean }> = [
-  { container: ".why-panel .why-list", child: ":scope > div" },
   { container: ".shelf-track", child: ":scope > .shelf-card", rowTrigger: true },
   { container: ".video-grid", child: ":scope > .video-card", rowTrigger: true },
   { container: ".review-slider .review-strip", child: ":scope > .review-card", rowTrigger: true },
@@ -149,7 +149,7 @@ export function useReveal(pageKey: string) {
     });
 
     const looseWords = Array.from(document.querySelectorAll<HTMLElement>(".scroll-words"))
-      .filter(w => !w.closest(".m-reveal") && !w.closest(".home-categories-section"))
+      .filter(w => !w.closest(".m-reveal") && !w.closest(".home-categories-section, .why-section"))
       .map(w => ({ w, visible: isAlreadyVisibleOrAbove(w) }));
 
     // Write phase after all geometry measurements (avoids mount layout thrashing)

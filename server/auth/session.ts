@@ -1,15 +1,16 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { CookieOptions, NextFunction, Request, Response } from "express";
 import { parse as parseCookies } from "cookie";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lte, or } from "drizzle-orm";
 import { COOKIE_NAME } from "@shared/const";
 import { sessions, users, type User } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { ENV } from "../_core/env";
 
+/** Everyone is signed out this long after signing in, however active they are. */
 const SESSION_DAYS = 7;
 const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
-/** Extend a session's expiry at most once an hour while it is used. */
+/** Update a session's "last active" time at most once an hour while it is used. */
 const TOUCH_EVERY_MS = 60 * 60 * 1000;
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -28,6 +29,13 @@ export function clientIp(req: Request): string {
   return (req.ip || req.socket?.remoteAddress || "").slice(0, 64);
 }
 
+/**
+ * Sessions still inside their week. The sign-in time is checked as well as
+ * expiresAt, because older sessions had their expiry extended while in use.
+ */
+export const liveSession = (now = new Date()) =>
+  and(gt(sessions.expiresAt, now), gt(sessions.createdAt, new Date(now.getTime() - SESSION_MS)));
+
 export async function createSession(req: Request, res: Response, userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database is not available");
@@ -41,7 +49,13 @@ export async function createSession(req: Request, res: Response, userId: number)
     ip: clientIp(req),
   });
   // Remove this user's expired sessions while we are here.
-  await db.delete(sessions).where(and(eq(sessions.userId, userId), lt(sessions.expiresAt, new Date())));
+  const now = new Date();
+  await db.delete(sessions).where(
+    and(
+      eq(sessions.userId, userId),
+      or(lte(sessions.expiresAt, now), lte(sessions.createdAt, new Date(now.getTime() - SESSION_MS))),
+    ),
+  );
   res.cookie(COOKIE_NAME, token, { ...sessionCookieOptions(), maxAge: SESSION_MS });
 }
 
@@ -63,14 +77,14 @@ export async function userFromRequest(req: Request): Promise<User | null> {
     .select({ session: sessions, user: users })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, sha256(token)), gt(sessions.expiresAt, now)))
+    .where(and(eq(sessions.tokenHash, sha256(token)), liveSession(now)))
     .limit(1);
   const row = rows[0];
   if (!row || !row.user.active) return null;
   if (now.getTime() - row.session.lastSeenAt.getTime() > TOUCH_EVERY_MS) {
     await db
       .update(sessions)
-      .set({ lastSeenAt: now, expiresAt: new Date(now.getTime() + SESSION_MS) })
+      .set({ lastSeenAt: now })
       .where(eq(sessions.id, row.session.id));
   }
   return row.user;

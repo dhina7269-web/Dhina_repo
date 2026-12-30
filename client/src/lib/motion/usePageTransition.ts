@@ -5,7 +5,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { BaseLocationHook, BaseSearchHook } from "wouter";
 import { loadCatalogue, mustLoadFor } from "@/routes/catalogueLoader";
-import { circleTransition } from "./circleTransition";
+import { playLiquidRise } from "./liquidRise";
+import { changePageUnderCover, isPhoneScreen } from "./phoneCover";
 import { MOTION } from "./tokens";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
@@ -16,6 +17,7 @@ type Snapshot = {
 };
 
 type ViewTransitionLike = {
+  ready: Promise<void>;
   finished: Promise<void>;
   skipTransition: () => void;
 };
@@ -61,12 +63,18 @@ function whenReady(pathname: string, go: () => void, url = pathname) {
 
 const isAdmin = (pathname: string) => /^\/admin(\/|$)/.test(pathname);
 
-function runTransition(applyUrl: () => void, isSameRoute: boolean, nextPath: string) {
+function runTransition(
+  applyUrl: () => void,
+  isSameRoute: boolean,
+  nextPath: string,
+  /** The browser has already shown its own animation (swipe back on a phone). */
+  alreadyAnimated = false
+) {
   const doc = document as Document & {
     startViewTransition?: (cb: () => void) => ViewTransitionLike;
   };
 
-  if (isSameRoute || prefersReducedMotion()) {
+  if (isSameRoute || alreadyAnimated || prefersReducedMotion()) {
     applyUrl();
     commit({
       pathname: window.location.pathname,
@@ -76,10 +84,13 @@ function runTransition(applyUrl: () => void, isSameRoute: boolean, nextPath: str
     return;
   }
 
-  // Another page of the site: the blue circle reveal. Filters and search on the same
-  // page, and the admin panel, keep the quick fade below.
-  if (nextPath !== snapshot.pathname && !isAdmin(nextPath) && !isAdmin(snapshot.pathname)) {
-    void circleTransition(() => {
+  // Another page of the website: the liquid rise. Filters and search on the same
+  // page, and the admin panel, keep the quick fade.
+  const liquid =
+    nextPath !== snapshot.pathname && !isAdmin(nextPath) && !isAdmin(snapshot.pathname);
+
+  if (liquid && isPhoneScreen()) {
+    void changePageUnderCover(() => {
       applyUrl();
       flushSync(() => {
         commit({
@@ -97,6 +108,7 @@ function runTransition(applyUrl: () => void, isSameRoute: boolean, nextPath: str
       activeVt?.skipTransition?.();
     } catch {}
     document.documentElement.classList.add("m-vt-active");
+    document.documentElement.classList.toggle("m-vt-liquid", liquid);
     const vt = doc.startViewTransition(() => {
       applyUrl();
       flushSync(() => {
@@ -108,10 +120,19 @@ function runTransition(applyUrl: () => void, isSameRoute: boolean, nextPath: str
       });
     });
     activeVt = vt;
+    // Not ready = skipped (a newer click, a hidden tab): the page simply changes.
+    let rise: Animation | undefined;
+    vt.ready.then(
+      () => {
+        if (liquid) rise = playLiquidRise();
+      },
+      () => {}
+    );
     vt.finished.finally(() => {
+      rise?.cancel();
       if (activeVt === vt) {
         activeVt = null;
-        document.documentElement.classList.remove("m-vt-active");
+        document.documentElement.classList.remove("m-vt-active", "m-vt-liquid");
       }
     });
     return;
@@ -127,11 +148,12 @@ function runTransition(applyUrl: () => void, isSameRoute: boolean, nextPath: str
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("popstate", () => {
+  window.addEventListener("popstate", e => {
+    const animated = Boolean((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition);
     const nextPath = window.location.pathname;
     const nextSearch = window.location.search;
     const isSame = nextPath === snapshot.pathname && nextSearch === snapshot.search;
-    whenReady(nextPath, () => runTransition(() => {}, isSame, nextPath), window.location.href);
+    whenReady(nextPath, () => runTransition(() => {}, isSame, nextPath, animated), window.location.href);
   });
 
   window.addEventListener("hashchange", () => {

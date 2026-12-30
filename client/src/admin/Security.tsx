@@ -45,7 +45,7 @@ export function Devices() {
     <div className="adm-card adm-panel">
       <h2>Signed-in devices</h2>
       <p className="adm-muted">
-        Everywhere this login is currently signed in. If you do not recognise a device, sign out everywhere and change your password.
+        Everywhere this login is currently signed in. Each device is signed out automatically 7 days after signing in. If you do not recognise a device, sign out everywhere and change your password.
       </p>
       {sessions.isLoading && <p className="adm-muted">Loading…</p>}
       {sessions.data && (

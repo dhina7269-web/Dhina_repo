@@ -2,6 +2,7 @@
 // Dots near the pointer grow, drift away from it and take on an accent colour, then ease back.
 // Purely visual: aria-hidden, pointer-events none, paused when off screen, static for reduced motion.
 import { useEffect, useRef } from "react";
+import { whenPageShown } from "@/lib/motion/phoneCover";
 
 export type DotVariant = "hero" | "panel" | "steps" | "intro" | "strip" | "grid";
 
@@ -183,7 +184,7 @@ export function DotField({ variant, ambient = false }: { variant: DotVariant; am
 export function MoleculeField() {
   const ref = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => {
+  useEffect(() => whenPageShown(() => {
     const canvas = ref.current;
     const host = canvas?.parentElement;
     const ctx = canvas?.getContext("2d");
@@ -290,7 +291,7 @@ export function MoleculeField() {
       window.removeEventListener("blur", onLeave);
       document.removeEventListener("visibilitychange", start);
     };
-  }, []);
+  }), []);
 
   return <canvas ref={ref} className="dot-field molecule-field" aria-hidden="true" />;
 }

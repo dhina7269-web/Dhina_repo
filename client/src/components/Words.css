@@ -2,3 +2,6 @@
 
 /* each word: faded, blurred and lower -> rises into place once JS motion is active */
 html.js-motion .word { display: inline-block; opacity: 0; transform: translate3d(0, 20px, 0); animation: word-in .7s cubic-bezier(.2, .7, .2, 1) forwards; animation-delay: calc(var(--i) * 110ms + 150ms); }
+
+/* Why OPRL has no entrance: its heading is simply there. */
+html.js-motion .why-section .word { opacity: 1; transform: none; animation: none; }

@@ -9,7 +9,7 @@ import { sendFollowUpDigests } from "../followups/digest";
 import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { getDummyHash, hashPassword, passwordProblem, verifyPassword } from "./password";
 import { createLimiter, loginByEmail, loginByIp, twoFactorByUser } from "./rateLimit";
-import { clientIp, createSession, endAllSessions, endSession, readToken, sha256 } from "./session";
+import { clientIp, createSession, endAllSessions, endSession, liveSession, readToken, sha256 } from "./session";
 import { logActivity } from "../activity/store";
 import { newTotp, qrDataUrl, verifyTotp } from "./totp";
 import { maskPhone, newSmsCode, normalisePhone, sendSms, smsConfigured } from "../sms/twilio";
@@ -396,7 +396,7 @@ export const authRouter = router({
         tokenHash: sessions.tokenHash,
       })
       .from(sessions)
-      .where(eq(sessions.userId, ctx.user.id))
+      .where(and(eq(sessions.userId, ctx.user.id), liveSession()))
       .orderBy(desc(sessions.lastSeenAt))
       .limit(50);
     return rows.map(r => ({

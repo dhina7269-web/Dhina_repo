@@ -65,8 +65,9 @@ function HomeVersion() {
   const heroSlides = useMemo(() => heroSlidesFor(device), [device]);
   const videos = useMemo(() => videosOf(home), [home]);
   meta(
-    "Biotech kits, ELISA kits & lab equipment",
-    "Browse biotech kits, ELISA kits, reagents and electrophoresis equipment from Oprl Biosciences, Chennai."
+    "Oprl Biosciences",
+    "Browse biotech kits, ELISA kits, reagents and electrophoresis equipment from Oprl Biosciences, Chennai.",
+    true
   );
   const reduced = usePrefersReducedMotion();
   const [slide, setSlide] = useState(0);
