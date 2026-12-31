@@ -3,6 +3,7 @@ import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { PublishProgress, usePublishJob } from "./publishing";
 import { useUi } from "./ui";
+import { youtubeId } from "@shared/homeContent";
 import { GAPS, type Gap as Missing } from "@shared/gaps";
 
 type Visibility = "all" | "live" | "hidden";
@@ -549,7 +550,7 @@ function payloadOf(form: Form, descText: string, addText: string, ytText: string
     description: toLines(descText),
     additional: toLines(addText),
     images: form.images,
-    youtube: toLines(ytText),
+    youtube: toLines(ytText).map(v => youtubeId(v) ?? v),
     extraTables: form.extraTables,
   };
 }
@@ -987,8 +988,9 @@ export function ProductEdit({ id }: { id: string }) {
           <Field label="Additional information" hint="One line per item">
             <textarea className="adm-textarea" rows={4} value={addText} onChange={e => setAddText(e.target.value)} />
           </Field>
-          <Field label="YouTube videos" hint="One video ID per line (e.g. MgNicWbANkA)">
+          <Field label="YouTube videos" hint="One YouTube link or video ID per line. It plays on the product page.">
             <textarea className="adm-textarea" rows={3} value={ytText} onChange={e => setYtText(e.target.value)} />
+            {toLines(ytText).some(v => !youtubeId(v)) && <small className="adm-error">One of these is not a YouTube video link, so it will not show on the product page.</small>}
           </Field>
           {form.extraTables.length > 0 && (
             <p className="adm-hint">This product also has {form.extraTables.length} extra table{form.extraTables.length === 1 ? "" : "s"} from the original catalogue. They are kept as imported and are not editable here.</p>

@@ -30,8 +30,6 @@
 .spec-table tr:nth-child(even) td { background: #fafbfc; }
 .table-block { margin-top: 28px; }
 .table-block h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }
-.video-block { margin-top: 36px; }
-.video-block .text-link { margin-right: 20px; }
 @media (max-width: 1080px) {
   .detail-layout { grid-template-columns: 1fr; gap: 24px; }
   .detail-main-image { height: 400px; }

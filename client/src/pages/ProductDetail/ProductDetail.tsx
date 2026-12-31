@@ -1,17 +1,14 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import {
   ArrowRight,
-  ArrowUpRight,
   ChevronDown,
   ChevronRight,
-  FlaskConical,
 } from "lucide-react";
 import { Link, Redirect, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import type { Product } from "@/lib/catalog";
 import {
   cardImage,
-  imgSrc,
   brand,
   sku,
   price,
@@ -27,7 +24,7 @@ import { NotFound } from "@/pages/NotFound/NotFound";
 import { BrochureButton } from "./BrochureButton";
 import { PhoneQuoteBar } from "./PhoneQuoteBar";
 import { RelatedProducts } from "./RelatedProducts";
-import { ZoomPhoto } from "./ZoomPhoto";
+import { ProductGallery } from "./ProductGallery";
 import "./ProductDetail.css";
 
 /** Badge text for the availability set in the admin panel. */
@@ -40,7 +37,6 @@ const AVAILABILITY: Record<string, string> = {
 
 /** ?preview=<id> renders the unpublished database version (staff only). */
 export function ProductDetail({ slug: routeSlug }: { slug: string }) {
-  const [active, setActive] = useState(0);
   const actionsRef = useRef<HTMLDivElement>(null);
   const search = useSearch();
   const previewId = Math.floor(Number(new URLSearchParams(search).get("preview"))) || 0;
@@ -118,37 +114,7 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
         <span>{product.name}</span>
       </div>
       <section className="wrap detail-layout">
-        <div className="detail-gallery">
-          {images.length ? (
-            <ZoomPhoto
-              src={imgSrc(images[Math.min(active, images.length - 1)])}
-              alt={product.name}
-            />
-          ) : (
-            <div className="detail-main-image">
-              <div className="product-placeholder">
-                <FlaskConical />
-                <span>Image available on request</span>
-              </div>
-            </div>
-          )}
-          {images.length > 1 && (
-            <div className="thumb-row">
-              {images.map((im, i) => (
-                <button
-                  className={active === i ? "thumb active" : "thumb"}
-                  key={im}
-                  onClick={() => setActive(i)}
-                >
-                  <img
-                    src={imgSrc(im)}
-                    alt={`${product.name} image ${i + 1}`}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <ProductGallery key={product.id} name={product.name} images={images} videos={product.youtube ?? []} />
         <div className="detail-info">
           <div className="eyebrow">
             <span />
@@ -258,22 +224,6 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
               </table>
             </div>
           ))}
-          {product.youtube?.length > 0 && (
-            <div className="video-block">
-              <h2>Product video</h2>
-              {product.youtube.map(id => (
-                <a
-                  className="text-link"
-                  key={id}
-                  href={`https://www.youtube.com/watch?v=${id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Watch product video <ArrowUpRight size={15} />
-                </a>
-              ))}
-            </div>
-          )}
         </div>
       </section>
       <RelatedProducts product={product} />
