@@ -224,6 +224,11 @@ WebP pipeline as product images) and are protected from orphan cleanup.
   **Lost phone:** an admin can turn off another login's two-factor under
   Users. If the only admin loses theirs, run on the server:
   `pnpm admin:create --email them@company.com --reset-2fa`.
+- **Orders** (`server/orders`, Admin → Orders): accepting a quote (online or
+  “Mark won”) makes its order in the same transaction. Steps: confirmed,
+  packed, dispatched, delivered, or cancelled; each can email the customer.
+  Payments are entered by hand. Customers see the step and tracking on their
+  request page, and also the balance on the quotation’s own page.
 - **Backups** (`server/backup`, Admin → Backups): every night on the live
   server, the database (`pg_dump`) and all uploaded files go to `BACKUP_DIR`
   and to a second place (S3-compatible storage or `BACKUP_COPY_DIR`). Kept:

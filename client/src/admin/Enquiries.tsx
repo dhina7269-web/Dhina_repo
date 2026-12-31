@@ -5,6 +5,7 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { initials, useUi } from "./ui";
 import { formatInr, greetingName } from "@shared/quote";
 import { QUOTE_STATUS_LABEL } from "./Quotes";
+import { ORDER_SHORT } from "./Orders";
 import { ReplyPicker } from "./SavedReplies";
 
 type Kind = "quote" | "contact" | "job";
@@ -720,6 +721,7 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
                     <span className="adm-muted adm-small">
                       {" "}— {QUOTE_STATUS_LABEL[qt.status]} · {formatInr(qt.totals.total)} · {fmt(qt.sentAt ?? qt.createdAt)}
                     </span>
+                    {qt.order && <>{" "}<Link href={`/admin/orders/${qt.order.id}`} className="adm-dup-link">Order {qt.order.number}: {ORDER_SHORT[qt.order.status]}</Link></>}
                   </li>
                 ))}
               </ul>

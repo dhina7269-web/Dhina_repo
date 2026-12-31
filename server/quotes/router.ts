@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, ilike, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { products, quotes, users } from "../../drizzle/schema";
+import { orders, products, quotes, users } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { answersTo } from "../inbox/config";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
@@ -15,6 +15,8 @@ import { quoteUrl } from "../enquiries/status";
 import { getQuoteDetails, saveQuoteDetails } from "./details";
 import { needsFollowUp } from "./followUp";
 import { quoteEmail } from "./email";
+import { createOrder } from "../orders/store";
+import { orderNumber } from "@shared/order";
 
 const idInput = z.object({ id: z.number().int().positive() });
 const status = z.enum(["draft", "sent", "accepted", "lost"]);
@@ -68,18 +70,24 @@ function present<T extends typeof quotes.$inferSelect>(q: T) {
   return { ...q, number: quoteNumber(q.id, q.createdAt), gstPct: Number(q.gstPct), totals: quoteTotals(q.items, Number(q.gstPct)) };
 }
 
+type OrderRow = { id: number; status: typeof orders.$inferSelect.status; createdAt: Date } | null;
+const orderColumns = { id: orders.id, status: orders.status, createdAt: orders.createdAt };
+/** The order made from a quote, as the panel links to it. */
+const orderLink = (o: OrderRow) => (o ? { id: o.id, status: o.status, number: orderNumber(o.id, o.createdAt) } : null);
+
 async function load(id: number) {
   const db = await requireDb();
   const rows = await db
-    .select({ quote: quotes, createdByName: users.name })
+    .select({ quote: quotes, createdByName: users.name, order: orderColumns })
     .from(quotes)
     .leftJoin(users, eq(users.id, quotes.createdBy))
+    .leftJoin(orders, eq(orders.quoteId, quotes.id))
     .where(eq(quotes.id, id))
     .limit(1);
   if (!rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Quote not found." });
   const q = rows[0].quote;
   // The customer's own page; a draft has none yet.
-  return { ...present(q), createdByName: rows[0].createdByName, link: q.status === "draft" ? "" : quoteUrl(q.id) };
+  return { ...present(q), createdByName: rows[0].createdByName, order: orderLink(rows[0].order), link: q.status === "draft" ? "" : quoteUrl(q.id) };
 }
 
 export const quotesRouter = router({
@@ -175,9 +183,10 @@ export const quotesRouter = router({
       const pageSize = 30;
       const [rows, [{ n }]] = await Promise.all([
         db
-          .select({ quote: quotes, createdByName: users.name })
+          .select({ quote: quotes, createdByName: users.name, order: orderColumns })
           .from(quotes)
           .leftJoin(users, eq(users.id, quotes.createdBy))
+          .leftJoin(orders, eq(orders.quoteId, quotes.id))
           .where(where)
           .orderBy(desc(quotes.id))
           .limit(pageSize)
@@ -185,7 +194,7 @@ export const quotesRouter = router({
         db.select({ n: sql<number>`count(*)` }).from(quotes).where(where),
       ]);
       return {
-        rows: rows.map(r => ({ ...present(r.quote), createdByName: r.createdByName })),
+        rows: rows.map(r => ({ ...present(r.quote), createdByName: r.createdByName, order: orderLink(r.order) })),
         total: Number(n),
         pageSize,
       };
@@ -244,10 +253,14 @@ export const quotesRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
       const current = await load(input.id);
+      if (current.order && input.status !== "accepted") throw new TRPCError({ code: "BAD_REQUEST", message: `This quote is order ${current.order.number}. Cancel the order instead.` });
       const before = new Map(current.enquiryId ? [[current.enquiryId, await currentStep(current.enquiryId)]] : []);
       // "sent" here records a quote handed over another way (WhatsApp, print).
       const patch = input.status === "sent" && !current.sentAt ? { status: input.status, sentAt: new Date() } : { status: input.status };
-      await db.update(quotes).set(patch).where(eq(quotes.id, input.id));
+      await db.transaction(async tx => {
+        const [row] = await tx.update(quotes).set(patch).where(eq(quotes.id, input.id)).returning();
+        if (row && input.status === "accepted") await createOrder(tx, row, { createdBy: ctx.user.id });
+      });
       await logActivity({ action: "status_changed", entityType: "quote", entityId: input.id, userId: ctx.user.id, changes: { status: { from: current.status, to: input.status } } });
       if (input.status !== "sent" && current.enquiryId) {
         // Won or lost settles the enquiry too.
@@ -289,6 +302,7 @@ export const quotesRouter = router({
     if (q.status !== "draft" && ctx.user.role !== "admin") {
       throw new TRPCError({ code: "FORBIDDEN", message: "Only drafts can be deleted. Mark it lost instead." });
     }
+    if (q.order) throw new TRPCError({ code: "BAD_REQUEST", message: `This quote is order ${q.order.number}. Delete the order first.` });
     const db = await requireDb();
     await db.delete(quotes).where(eq(quotes.id, input.id));
     await logActivity({ action: "deleted", entityType: "quote", entityId: input.id, userId: ctx.user.id, changes: { number: q.number, customer: q.customerName } });

@@ -4,6 +4,8 @@ import { quotes, type Enquiry } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { siteUrl } from "../_core/siteUrl";
 import { getEnquiry } from "./store";
+import { orderOfQuotes } from "../orders/store";
+import type { PublicOrder } from "@shared/order";
 import { enquiryRef, itemsSummary, quoteItems, type QuoteItem, type StatusStep } from "@shared/enquiry";
 import { quoteNumber } from "@shared/quote";
 
@@ -69,6 +71,8 @@ export type PublicStatus = {
   items: QuoteItem[];
   step: StatusStep;
   quote: { number: string; sentAt: string } | null;
+  /** Once a quote is accepted. */
+  order: PublicOrder | null;
 };
 
 /** Where an enquiry stands, from its status and any quotes made from it. */
@@ -101,5 +105,6 @@ export async function publicStatus(id: number): Promise<PublicStatus | null> {
     items,
     step: stepFor(e.status, qs),
     quote: sent ? { number: quoteNumber(sent.id, sent.createdAt), sentAt: sent.sentAt!.toISOString() } : null,
+    order: (await orderOfQuotes(qs.filter(q => q.status === "accepted").map(q => q.id)))?.order ?? null,
   };
 }

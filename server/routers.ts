@@ -2,6 +2,7 @@ import { authRouter } from "./auth/router";
 import { enquiriesRouter } from "./enquiries/router";
 import { analyticsRouter } from "./analytics/router";
 import { backupsRouter } from "./backup/router";
+import { ordersRouter } from "./orders/router";
 import { activityRouter } from "./activity/router";
 import { categoriesRouter } from "./categories/router";
 import { contentRouter } from "./content/router";
@@ -25,6 +26,7 @@ export const appRouter = router({
   activity: activityRouter,
   analytics: analyticsRouter,
   backups: backupsRouter,
+  orders: ordersRouter,
   categories: categoriesRouter,
   content: contentRouter,
   media: mediaRouter,

@@ -54,7 +54,7 @@ const database = () => {
 export async function dumpDatabase(file: string): Promise<void> {
   await run("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", "--file", file], database());
   const contents = await run("pg_restore", ["--list", file]);
-  for (const table of ["enquiries", "products", "quotes"])
+  for (const table of ["enquiries", "products", "quotes", "orders"])
     if (!new RegExp(`TABLE DATA \\S+ ${table} `).test(contents)) throw new Error(`The backup file is not complete: ${table} is missing.`);
 }
 

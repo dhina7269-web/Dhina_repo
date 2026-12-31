@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { QuoteItem, StatusStep } from "@shared/enquiry";
+import type { PublicOrder } from "@shared/order";
 import { post } from "./post";
 import { shows } from "./settings";
 
@@ -13,6 +14,7 @@ export type OwnRequest = {
   items: QuoteItem[];
   step: StatusStep;
   quote: { number: string; sentAt: string } | null;
+  order: PublicOrder | null;
 };
 export type ListedRequest = OwnRequest & { link: string };
 export type OwnRequests = { email: string; requests: ListedRequest[] };

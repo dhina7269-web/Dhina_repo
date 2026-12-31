@@ -5,7 +5,7 @@ import { Analytics } from "./Analytics";
 import { Backups } from "./Backups";
 import {
   ArrowLeft, ArrowRight, Briefcase, Contact, ExternalLink, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
-  ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon, ChartLine, DatabaseBackup
+  ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon, ChartLine, DatabaseBackup, Truck
 } from "lucide-react";
 import { ChangePassword } from "./Account";
 import { Devices, TextCodes, TwoFactor } from "./Security";
@@ -22,6 +22,7 @@ import { ContentGallery, ContentHome } from "./ContentHome";
 import { Media } from "./Media";
 import { QuoteEdit, QuoteList, QuotePrint } from "./Quotes";
 import { QuoteDetailsPage } from "./QuoteDetails";
+import { OrderDetail, OrderList } from "./Orders";
 import { SavedReplies } from "./SavedReplies";
 import { CustomerDetail, CustomerList } from "./Customers";
 import { UiProvider, initials, useUi } from "./ui";
@@ -451,6 +452,7 @@ const PAGES: { base: string; area: string; group?: string; title: string; icon: 
   { base: "/admin/enquiries", area: "sales", group: "Sales", title: "Enquiries", icon: Inbox },
   { base: "/admin/applications", area: "team", group: "Hiring", title: "Job applications", icon: Briefcase },
   { base: "/admin/quotes", area: "sales", group: "Sales", title: "Quotes", icon: FileText },
+  { base: "/admin/orders", area: "sales", group: "Sales", title: "Orders", icon: Truck },
   { base: "/admin/customers", area: "sales", group: "Sales", title: "Customers", icon: Contact },
   { base: "/admin/products", area: "catalogue", group: "Catalogue", title: "Products", icon: Package },
   { base: "/admin/categories", area: "catalogue", group: "Catalogue", title: "Categories", icon: FolderTree },
@@ -545,6 +547,7 @@ function Shell({ children }: { children: ReactNode }) {
           <div className="adm-nav-group">Sales</div>
           <NavLink href="/admin/enquiries" icon={Inbox} match={under("/admin/enquiries")} count={newCount}>Enquiries</NavLink>
           <NavLink href="/admin/quotes" icon={FileText} match={under("/admin/quotes")}>Quotes</NavLink>
+          <NavLink href="/admin/orders" icon={Truck} match={under("/admin/orders")}>Orders</NavLink>
           <NavLink href="/admin/customers" icon={Contact} match={under("/admin/customers")}>Customers</NavLink>
 
           <div className="adm-nav-group">Hiring</div>
@@ -689,6 +692,8 @@ export default function AdminApp() {
             <Route path="/admin/products/new">{() => <ProductEdit id="new" />}</Route>
             <Route path="/admin/products">{() => <ProductList />}</Route>
             <Route path="/admin/products/:id">{p => <ProductEdit id={p.id} />}</Route>
+            <Route path="/admin/orders" component={OrderList} />
+            <Route path="/admin/orders/:id">{p => <OrderDetail key={p.id} id={Number(p.id)} />}</Route>
             <Route path="/admin/quotes" component={QuoteList} />
             <Route path="/admin/quotes/details" component={QuoteDetailsPage} />
             <Route path="/admin/quotes/new">{() => <QuoteEdit id="new" />}</Route>

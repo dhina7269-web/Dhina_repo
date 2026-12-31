@@ -4,6 +4,8 @@ import { ArrowLeft, Check, ChevronRight, FlaskConical, Mail, Phone } from "lucid
 import type { ListedRequest, OwnRequest } from "@/lib/ownRequests";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { STATUS_STEPS, type StatusStep } from "@shared/enquiry";
+import { ORDER_LABEL, ORDER_STEPS } from "@shared/order";
+import { DeliveryFacts, ORDER_TEXT } from "@/components/OrderDelivery";
 import "./RequestStatusPage.css";
 
 /** The parts of a visitor's request pages: the list, one request, and whom to ask. */
@@ -17,6 +19,26 @@ const STEP_TEXT: Record<StatusStep, string> = {
   "Order confirmed": "Thank you for your order. Our team will be in touch about delivery.",
   Closed: "This request has been closed. Contact us if you still need help.",
 };
+
+/** Where a request is: its own steps until it is ordered, then those of the order. */
+function progress(r: OwnRequest) {
+  if (r.order)
+    return {
+      title: ORDER_LABEL[r.order.status],
+      say: ORDER_TEXT[r.order.status],
+      steps: r.order.status === "cancelled" ? [] : ORDER_STEPS.map(s => ({ label: ORDER_LABEL[s], date: r.order!.dates[s] })),
+      now: ORDER_STEPS.findIndex(s => s === r.order!.status),
+      finished: r.order.status === "delivered",
+    };
+  const dates: Partial<Record<StatusStep, string>> = { Received: r.received, "Quotation sent": r.quote?.sentAt };
+  return {
+    title: r.step,
+    say: STEP_TEXT[r.step],
+    steps: r.step === "Closed" ? [] : STATUS_STEPS.map(s => ({ label: s as string, date: dates[s] })),
+    now: STATUS_STEPS.findIndex(s => s === r.step),
+    finished: false,
+  };
+}
 
 /** Photo and page of a product by name. The product list is large, so it comes after the page itself. */
 type Known = Map<string, { photo: string; path: string }>;
@@ -42,23 +64,22 @@ function Thumb({ src }: { src?: string }) {
 const names = (r: OwnRequest) => (r.items.length ? r.items : r.subject ? [{ name: r.subject, quantity: "", sku: undefined }] : []);
 
 function Detail({ request: r, known }: { request: OwnRequest; known: Known | null }) {
-  const now = STATUS_STEPS.findIndex(s => s === r.step);
-  const dates: Partial<Record<StatusStep, string>> = { Received: r.received, "Quotation sent": r.quote?.sentAt };
+  const { title, say, steps, now, finished } = progress(r);
   const products = names(r);
   return (
     <article className="rs-detail" aria-labelledby="rs-ref">
       <header className="rs-band">
         <p className="rs-ref" id="rs-ref">{r.reference}</p>
-        <h2>{r.step}</h2>
-        <p className="rs-say">{STEP_TEXT[r.step]}</p>
-        {r.step !== "Closed" && (
+        <h2>{title}</h2>
+        <p className="rs-say">{say}</p>
+        {steps.length > 0 && (
           <ol className="rs-steps">
-            {STATUS_STEPS.map((label, i) => (
-              <li key={label} className={i < now ? "is-done" : i === now ? "is-now" : ""} aria-current={i === now ? "step" : undefined}>
-                <span className="rs-dot">{i < now && <Check size={14} strokeWidth={3} aria-hidden="true" />}</span>
+            {steps.map(({ label, date }, i) => (
+              <li key={label} className={i < now || finished ? "is-done" : i === now ? "is-now" : ""} aria-current={i === now ? "step" : undefined}>
+                <span className="rs-dot">{(i < now || finished) && <Check size={14} strokeWidth={3} aria-hidden="true" />}</span>
                 <span className="rs-label">
                   {label}
-                  {i <= now && dates[label] && <small>{fmtDate(dates[label]!)}</small>}
+                  {i <= now && date && <small>{fmtDate(date)}</small>}
                 </span>
               </li>
             ))}
@@ -66,6 +87,7 @@ function Detail({ request: r, known }: { request: OwnRequest; known: Known | nul
         )}
       </header>
       <div className="rs-panel">
+        {r.order && <DeliveryFacts order={r.order} />}
         {r.quote && (
           <p className="rs-quote">
             Quotation <b>{r.quote.number}</b> was sent on {fmtDate(r.quote.sentAt)}.
@@ -175,7 +197,7 @@ export function RequestBoard({ requests, first, children }: { requests: ListedRe
                     {r.items.length > 1 && `and ${r.items.length - 1} more, `}
                     {fmtDate(r.received)}
                   </small>
-                  <span className="rs-pill" data-step={r.step}>{r.step}</span>
+                  <span className="rs-pill" data-step={r.order?.status === "cancelled" ? "Closed" : r.step}>{progress(r).title}</span>
                 </span>
                 <ChevronRight size={18} aria-hidden="true" />
               </button>

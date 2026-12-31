@@ -26,7 +26,7 @@ const FIRST_DAYS = 30;
 const MAX_TEXT = 100_000;
 const MAX_FILES = 20;
 /** Emails a customer can answer. Alerts and password resets go to staff. */
-const TO_CUSTOMERS = ["enquiry_confirmation", "enquiry_status", "enquiry_reply", "quote", "quote_reminder"];
+const TO_CUSTOMERS = ["enquiry_confirmation", "enquiry_status", "enquiry_reply", "quote", "quote_reminder", "order_update"];
 
 type Head = ThreadHeaders & { from: string; subject: string };
 

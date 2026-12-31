@@ -1,9 +1,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import {
-  AlarmClock, ArrowUpRight, Briefcase, CalendarDays, CalendarRange, FilePen, Hourglass, Inbox, MailOpen, Send, Trophy, TimerReset, type LucideIcon,
-} from "lucide-react";
+import { AlarmClock, ArrowUpRight, Briefcase, CalendarDays, CalendarRange, FilePen, Hourglass, Inbox, MailOpen, Send, Trophy, TimerReset, type LucideIcon, Package, Truck, Wallet } from "lucide-react";
 import { PublishProgress, usePublishJob } from "./publishing";
 import { QuoteFollowUps } from "./Quotes";
 import { useUi } from "./ui";
@@ -274,6 +272,14 @@ export default function Dashboard() {
         <Stat icon={Hourglass} n={d.sales.awaiting} label={`Quotes awaiting reply${d.sales.awaitingValue ? ` · ${inr(d.sales.awaitingValue)}` : ""}`} href="/admin/quotes?status=sent" />
         <Stat icon={Send} n={d.sales.sent30d} label="Quotes sent, 30 days" href="/admin/quotes" />
         <Stat icon={Trophy} ok n={d.sales.won30d} label={`Won, 30 days${d.sales.wonValue30d ? ` · ${inr(d.sales.wonValue30d)}` : ""}`} href="/admin/quotes?status=accepted" />
+      </div>
+
+      <h2 className="adm-stats-title">Orders</h2>
+      <div className="adm-stats">
+        <Stat icon={Package} n={d.orders.toSend} label="Orders to send" href="/admin/orders?view=tosend" warn />
+        <Stat icon={Truck} n={d.orders.onTheWay} label="On the way" href="/admin/orders?view=dispatched" />
+        <Stat icon={AlarmClock} n={d.orders.late} label="Late deliveries" href="/admin/orders?view=late" warn />
+        <Stat icon={Wallet} n={d.orders.unpaid} label={`Not fully paid${d.orders.unpaidValue ? ` · ${inr(d.orders.unpaidValue)}` : ""}`} href="/admin/orders?view=unpaid" />
       </div>
 
       <QuoteFollowUps />

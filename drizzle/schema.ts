@@ -1,14 +1,15 @@
-import { bigint, boolean, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import type { HomeContent, StoredHome } from "../shared/homeContent";
 import type { QuoteDetails } from "../shared/quote";
 import type { CustomerOptions, HideablePart } from "../shared/customerOptions";
+import type { OrderStatus } from "../shared/order";
 
 export const userRoleEnum = pgEnum("user_role", ["admin", "staff"]);
 export const enquiryKindEnum = pgEnum("enquiry_kind", ["quote", "contact", "job"]);
 export const enquirySourceEnum = pgEnum("enquiry_source", ["website", "indiamart"]);
 export const enquiryStatusEnum = pgEnum("enquiry_status", ["new", "contacted", "closed", "spam"]);
 export const activityActionEnum = pgEnum("activity_action", ["created", "updated", "deleted", "status_changed", "published", "rollback", "login", "password_reset", "backup"]);
-export const activityEntityEnum = pgEnum("activity_entity", ["product", "enquiry", "user", "category", "publish", "content", "system", "quote"]);
+export const activityEntityEnum = pgEnum("activity_entity", ["product", "enquiry", "user", "category", "publish", "content", "system", "quote", "order"]);
 export const quoteStatusEnum = pgEnum("quote_status", ["draft", "sent", "accepted", "lost"]);
 
 const createdAt = () => timestamp("createdAt", { withTimezone: true }).defaultNow().notNull();
@@ -253,6 +254,50 @@ export const quotes = pgTable(
     updatedAt: updatedAt(),
   },
   table => [index("quotes_enquiry_idx").on(table.enquiryId), index("quotes_created_idx").on(table.createdAt)],
+);
+
+/** One per accepted quote: what happens after the customer says yes. Customer and items stay on the quote. */
+export const orders = pgTable(
+  "orders",
+  {
+    id: serial("id").primaryKey(),
+    quoteId: integer("quoteId").notNull().unique().references(() => quotes.id),
+    status: varchar("status", { length: 20 }).$type<OrderStatus>().default("confirmed").notNull(),
+    total: numeric("total", { precision: 14, scale: 2 }).notNull(),
+    poNumber: varchar("poNumber", { length: 80 }),
+    address: varchar("address", { length: 1000 }),
+    expectedOn: date("expectedOn"),
+    courier: varchar("courier", { length: 120 }),
+    trackingNo: varchar("trackingNo", { length: 120 }),
+    trackingUrl: varchar("trackingUrl", { length: 500 }),
+    // For the team only.
+    notes: text("notes"),
+    packedAt: timestamp("packedAt", { withTimezone: true }),
+    dispatchedAt: timestamp("dispatchedAt", { withTimezone: true }),
+    deliveredAt: timestamp("deliveredAt", { withTimezone: true }),
+    cancelledAt: timestamp("cancelledAt", { withTimezone: true }),
+    // Null when the customer accepted it online.
+    createdBy: integer("createdBy"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index("orders_status_idx").on(table.status)],
+);
+export type Order = typeof orders.$inferSelect;
+
+export const orderPayments = pgTable(
+  "order_payments",
+  {
+    id: serial("id").primaryKey(),
+    orderId: integer("orderId").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+    receivedOn: date("receivedOn").notNull(),
+    method: varchar("method", { length: 40 }).notNull(),
+    reference: varchar("reference", { length: 120 }),
+    createdBy: integer("createdBy").notNull(),
+    createdAt: createdAt(),
+  },
+  table => [index("order_payments_order_idx").on(table.orderId)],
 );
 
 /** Ready-made answers for the "Reply by email" box on an enquiry. */

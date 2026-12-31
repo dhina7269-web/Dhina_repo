@@ -32,6 +32,7 @@ Pudhu feature panna panna inga serthutte varuvom. Live-la pannadhum tick pannung
 | [ ] | Analytics | nginx pinnaadi irundha `.env`-la `TRUST_PROXY=1` kandippaa venum. Illana ella visitors-um ore aal-aa count aagalaam. |
 | [ ] | Analytics | Live-la oru private window-la website-a thirandhu, Admin → Analytics → **Today**-la 1 visitor varudhaa paarunga. Admin sign-in panna browser count aagaadhu. |
 | [ ] | Terms page | "Enquiry information" pakkathula "enquiries save aagaadhu"-nu pazhaya vari iruku, ippo adhu thappu. Sariyaana privacy vaarthai kudunga. |
+| [ ] | Orders page (31 Dec 2026) | `pnpm db:migrate` (`0018`). Munnaadiye "Won" aana quotes-kku order thaanaa create aagum: Admin → **Orders**-la avaiyoda step-a (Delivered) um, vandha payment-um sari pannunga. |
 | [ ] | Automatic backup (31 Dec 2026) | `pnpm db:migrate` (`0017`), apram Step 8 pannunga. |
 | [ ] | Gmail password | Chat-la share pannadhaala pazhaya app password-a delete pannitu, live-ku pudhusu create pannunga. |
 
@@ -140,7 +141,8 @@ pnpm admin:create --email you@company.com --name "Your Name" --role admin
 - [ ] Oru product maathi Publish pannunga → website-la maaranum.
 - [ ] Phone-la website thirandhu paarunga: pages, form, call, WhatsApp.
 - [ ] Dashboard → Email delivery-la "Failed" 0 irukanum.
-- [ ] Test enquiry, test quote-a delete pannunga.
+- [ ] Test quote-a customer page-la accept panni, Admin → **Orders**-la "Dispatched" varaikkum maathi paarunga. Customer-kku mail varanum.
+- [ ] Test order, test quote, test enquiry-a indha order-la delete pannunga (order irundhaa quote delete aagaadhu).
 
 ### Step 8: Backup (enquiry vara munnaadi pannunga)
 

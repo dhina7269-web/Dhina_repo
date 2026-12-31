@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 
-type Entity = "product" | "enquiry" | "user" | "category" | "publish" | "content" | "system" | "quote";
+type Entity = "product" | "enquiry" | "user" | "category" | "publish" | "content" | "system" | "quote" | "order";
 type Action = "created" | "updated" | "deleted" | "status_changed" | "published" | "rollback" | "login" | "password_reset" | "backup";
 
 const ACTION_LABEL: Record<Action, string> = {
@@ -26,6 +26,7 @@ const ENTITY_LABEL: Record<Entity, string> = {
   content: "Content",
   system: "System",
   quote: "Quote",
+  order: "Order",
 };
 
 /** Where an entry's subject can be opened, if it still has a page. */
@@ -38,6 +39,7 @@ function entityHref(type: string, id: number, action: string): string | null {
   if (type === "content") return "/admin/content";
   if (type === "publish") return "/admin";
   if (type === "quote") return `/admin/quotes/${id}`;
+  if (type === "order") return `/admin/orders/${id}`;
   return null;
 }
 

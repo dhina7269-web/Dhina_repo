@@ -431,7 +431,8 @@ export function QuoteEdit({ id }: { id: string }) {
     onSuccess: d => {
       afterSave(d);
       void utils.enquiries.invalidate();
-      toast(`Marked as ${QUOTE_STATUS_LABEL[d.status].toLowerCase()}.`);
+      void utils.orders.invalidate();
+      toast(d.order ? `Won. Order ${d.order.number} is ready to be packed.` : `Marked as ${QUOTE_STATUS_LABEL[d.status].toLowerCase()}.`);
     },
     onError: e => toast(e.message, "error"),
   });
@@ -558,6 +559,10 @@ export function QuoteEdit({ id }: { id: string }) {
         </div>
         {d && (
           <div className="adm-head-actions">
+            {d.order && <Link href={`/admin/orders/${d.order.id}`} className="adm-btn">Order {d.order.number}</Link>}
+            {d.status === "accepted" && !d.order && (
+              <button className="adm-btn" type="button" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: d.id, status: "accepted" })}>Make the order</button>
+            )}
             <a className="adm-btn adm-btn-ghost" href={`/admin/quotes/${d.id}/print`} target="_blank" rel="noopener">Print / PDF</a>
             {d.link && d.status === "sent" && (
               <button
