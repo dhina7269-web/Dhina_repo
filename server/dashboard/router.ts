@@ -20,6 +20,7 @@ import { missingImagesSql, missingPriceSql, weakSeoSql } from "../products/store
 import { quoteTotals } from "@shared/quote";
 import { SITE_TZ } from "../time";
 import { inboxHealth } from "../inbox/sync";
+import { backupHealth } from "../backup/run";
 
 const DAY = 24 * 60 * 60_000;
 
@@ -214,10 +215,10 @@ async function quoteStats() {
 }
 
 export const dashboardRouter = router({
-  overview: protectedProcedure.query(async () => {
+  overview: protectedProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
 
-    const [enquiryStats, trend, topProducts, health, recent, pending, email, sources, sales] = await Promise.all([
+    const [enquiryStats, trend, topProducts, health, recent, pending, email, sources, sales, backup] = await Promise.all([
       enquiryCounts(),
       enquiryTrend(),
       db
@@ -262,6 +263,7 @@ export const dashboardRouter = router({
       emailHealth(),
       enquirySources(),
       quoteStats(),
+      ctx.user.role === "admin" ? backupHealth() : null,
     ]);
 
     const h = health[0];
@@ -280,6 +282,7 @@ export const dashboardRouter = router({
       pending,
       publishes: recent,
       email,
+      backup,
       timeZone: SITE_TZ,
     };
   }),

@@ -298,22 +298,3 @@ export function TextCodes() {
     </div>
   );
 }
-
-export function Backup() {
-  const { toast } = useUi();
-  const me = trpc.auth.me.useQuery();
-  const last = trpc.system.lastBackup.useQuery(undefined, { enabled: me.data?.role === "admin" });
-  const fmt = last.data?.at ? dtFmt.format(new Date(last.data.at)) : null;
-  return (
-    <div className="adm-card adm-panel">
-      <h2>Database backup</h2>
-      <p className="adm-muted">
-        Downloads the whole database (products, enquiries, settings, accounts) as a file you can keep safe.
-        {fmt ? ` Last downloaded ${fmt}.` : " No backup has been downloaded from this panel yet."}
-      </p>
-      <a className="adm-btn" href="/api/admin/backup" download>
-        Download backup
-      </a>
-    </div>
-  );
-}

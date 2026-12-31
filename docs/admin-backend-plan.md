@@ -224,10 +224,12 @@ WebP pipeline as product images) and are protected from orphan cleanup.
   **Lost phone:** an admin can turn off another login's two-factor under
   Users. If the only admin loses theirs, run on the server:
   `pnpm admin:create --email them@company.com --reset-2fa`.
-- **Database backup**: `GET /api/admin/backup` (admin only) downloads a
-  `pg_dump` .sql when the Postgres tools exist, else a JSON snapshot of
-  every table. Each download is activity-logged and the Account page shows
-  the last download time.
+- **Backups** (`server/backup`, Admin → Backups): every night on the live
+  server, the database (`pg_dump`) and all uploaded files go to `BACKUP_DIR`
+  and to a second place (S3-compatible storage or `BACKUP_COPY_DIR`). Kept:
+  14 days, 8 weeks, 12 months. Needs the PostgreSQL client tools. Restore
+  steps are in GO-LIVE.md. `GET /api/admin/backup` still downloads the
+  current database as .sql.
 
 ## Polish (dashboard, activity, mobile)
 

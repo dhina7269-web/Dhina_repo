@@ -16,6 +16,7 @@ import { startVisitCleanup } from "../analytics/store";
 import { productImageRoutes } from "../products/http";
 import { contentImageRoutes } from "../content/http";
 import { backupRoutes } from "../backup/http";
+import { startBackupScheduler } from "../backup/run";
 import { projectRoot } from "../products/paths";
 import { markInterruptedPublishes } from "../products/publish";
 import { startDigestScheduler } from "../followups/digest";
@@ -34,6 +35,8 @@ async function startServer() {
   startInboxReader();
   // Enquiry emails that failed are sent again (live server only).
   startEmailRetries();
+  // Nightly backup (live server, or where BACKUP_DIR is set).
+  startBackupScheduler();
   // Website visits older than a year are removed.
   startVisitCleanup();
   const app = express();
@@ -70,7 +73,7 @@ async function startServer() {
   // Staff product photo uploads.
   app.use(productImageRoutes);
   app.use(contentImageRoutes);
-  // Admin database backup download.
+  // Backup downloads for admins.
   app.use(backupRoutes);
   // tRPC API
   app.use(

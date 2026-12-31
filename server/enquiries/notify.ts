@@ -102,7 +102,7 @@ export function mailConfigured(): boolean {
   return Boolean(process.env.SMTP_HOST);
 }
 
-export type MailKind = "enquiry_alert" | "enquiry_confirmation" | "enquiry_status" | "email_code" | "password_reset" | "enquiry_reply" | "quote" | "quote_reminder" | "quote_accepted" | "followup_digest" | "followup_digest_test";
+export type MailKind = "enquiry_alert" | "enquiry_confirmation" | "enquiry_status" | "email_code" | "password_reset" | "enquiry_reply" | "quote" | "quote_reminder" | "quote_accepted" | "followup_digest" | "backup_failed" | "followup_digest_test";
 
 /**
  * Send a plain-text email through the configured SMTP (or log mode).

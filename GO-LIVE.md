@@ -32,6 +32,7 @@ Pudhu feature panna panna inga serthutte varuvom. Live-la pannadhum tick pannung
 | [ ] | Analytics | nginx pinnaadi irundha `.env`-la `TRUST_PROXY=1` kandippaa venum. Illana ella visitors-um ore aal-aa count aagalaam. |
 | [ ] | Analytics | Live-la oru private window-la website-a thirandhu, Admin → Analytics → **Today**-la 1 visitor varudhaa paarunga. Admin sign-in panna browser count aagaadhu. |
 | [ ] | Terms page | "Enquiry information" pakkathula "enquiries save aagaadhu"-nu pazhaya vari iruku, ippo adhu thappu. Sariyaana privacy vaarthai kudunga. |
+| [ ] | Automatic backup (31 Dec 2026) | `pnpm db:migrate` (`0017`), apram Step 8 pannunga. |
 | [ ] | Gmail password | Chat-la share pannadhaala pazhaya app password-a delete pannitu, live-ku pudhusu create pannunga. |
 
 ---
@@ -143,14 +144,37 @@ pnpm admin:create --email you@company.com --name "Your Name" --role admin
 
 ### Step 8: Backup (enquiry vara munnaadi pannunga)
 
-- [ ] Dhinamum database backup, vera edathula save aaganum:
+Live-la dhinamum raathiri 2 manikku apram thaanaa backup edukkum: database, CV, customer anuppuna files, admin-la upload panna photos.
+
+- [ ] Server-la PostgreSQL client tools irukanum (`pg_dump`, `pg_restore`). Database version-oda same illa adhukku mela irukanum. Paakka:
 
 ```
-pg_dump "$DATABASE_URL" > oprl-$(date +%F).sql
+pg_dump --version
 ```
 
-- [ ] `client/public/images/` (admin-la upload panna photos), `UPLOAD_DIR` (CV) rendaiyum backup edunga. Idhu git-la irukaadhu.
-- [ ] Oru thadava backup-a restore panni paarunga.
+  Docker-la odunaa: ippo irukura `Dockerfile`-la `pg_dump` illa. Database version-ku yetha `postgresql-client` adhula serkanum, `BACKUP_DIR`-um container-ku veliya irukura volume-aa irukanum.
+
+- [ ] `.env`-la `BACKUP_DIR` podunga, website folder-ku **veliya**, e.g. `/var/oprl/backups`.
+- [ ] **Rendaavadhu edam kandippaa venum.** Illana server ponaa backup-um poidum. Cloudflare R2, Backblaze B2 illa Amazon S3-la oru **private** bucket create panni, `.env`-la `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET` podunga. (Amazon-na endpoint-a empty-aa vidunga, `BACKUP_S3_REGION` podunga.)
+- [ ] Server restart panni, Admin → **Backups** → **Back up now** click pannunga. "Saved"-nu varanum, "Second place"-la unga bucket peyar irukanum.
+- [ ] Aduthha naal kaalaila "Automatic"-nu oru backup vandhuruka-nu paarunga.
+- [ ] Oru thadava keezha irukura maadhiri restore panni paarunga (live database-la illa, oru test database-la).
+
+Backup fail aanaa alert email varum, Dashboard-layum theriyum.
+
+#### Backup-a thirumba kondu vara
+
+**Idhu database-la ippo irukura ellaathaiyum backup-la irukuradhaala maathidum.** Mudhalla website server-a niruthunga.
+
+1. Venum-na backup file-a edunga: `BACKUP_DIR/database/oprl-....dump` (illa Admin → Backups → Download, illa unga bucket-la irundhu).
+2. Database-a thirumba kondu vaanga:
+
+```
+pg_restore --clean --if-exists --no-owner --single-transaction -d "$DATABASE_URL" oprl-2026-12-31-0200.dump
+```
+
+3. `files/uploads/`-la irukuradha `UPLOAD_DIR`-kum, `files/images/`-la irukuradha `client/public/images/`-kum copy pannunga.
+4. `pnpm db:migrate`, `pnpm build` run panni, server start pannunga.
 
 ### Step 9: Google
 
@@ -160,7 +184,7 @@ pg_dump "$DATABASE_URL" > oprl-$(date +%F).sql
 
 ## Part B: Pudhu code live podradhu (ovvoru thadavaiyum)
 
-1. - [ ] Database backup edunga (Step 8).
+1. - [ ] Admin → **Backups** → **Back up now** click pannunga, "Saved"-nu varum varaikkum wait pannunga.
 2. - [ ] Admin-la publish pannaadha changes irundha, mudhalla **Publish changes** click pannunga.
 3. - [ ] Publish pannumbodhu server-la maarina catalogue files-a reset pannunga. Illana `git pull` nikkum. Publish pannadhu database-la safe-aa iruku; step 7 adha thirumba kondu varum.
 
@@ -202,6 +226,7 @@ pnpm build
 
 | Enna aachu | Enna paakanum |
 | --- | --- |
+| Backup "Failed" | Admin → Backups-la kaaranam irukum. "pg_dump was not found"-na PostgreSQL client install pannunga. "server version mismatch"-na pudhu version client venum. |
 | Quotes / Products page error | `pnpm db:migrate` run panneengala? |
 | Mail pogala | `.env`-la `SMTP_...` sariyaa? Dashboard → Email delivery paarunga. |
 | Customer reply admin-la varala | Dashboard → Email delivery-la error iruka paarunga. Gmail-la Spam folder-layum paarunga: Inbox-a mattum dhaan padikkum. |

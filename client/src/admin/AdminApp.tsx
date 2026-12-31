@@ -2,12 +2,13 @@ import React, { useEffect, useState, type FormEvent, type InputHTMLAttributes, t
 import { Link, Route, Switch, useLocation, useSearch } from "wouter";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Analytics } from "./Analytics";
+import { Backups } from "./Backups";
 import {
   ArrowLeft, ArrowRight, Briefcase, Contact, ExternalLink, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
-  ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon, ChartLine
+  ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon, ChartLine, DatabaseBackup
 } from "lucide-react";
 import { ChangePassword } from "./Account";
-import { Backup, Devices, TextCodes, TwoFactor } from "./Security";
+import { Devices, TextCodes, TwoFactor } from "./Security";
 import Activity from "./Activity";
 import Categories from "./Categories";
 import Dashboard from "./Dashboard";
@@ -458,6 +459,7 @@ const PAGES: { base: string; area: string; group?: string; title: string; icon: 
   { base: "/admin/content", area: "website", group: "Website", title: "Site content", icon: LayoutTemplate },
   { base: "/admin/users", area: "team", group: "Team", title: "Logins", icon: UserCog },
   { base: "/admin/activity", area: "team", group: "Team", title: "Activity", icon: History },
+  { base: "/admin/backups", area: "team", group: "Team", title: "Backups", icon: DatabaseBackup },
   { base: "/admin/account", area: "team", title: "Account", icon: KeyRound },
 ];
 const HOME_PAGE = { base: "/admin", area: "home", group: undefined, title: "Dashboard", icon: LayoutDashboard };
@@ -564,6 +566,7 @@ function Shell({ children }: { children: ReactNode }) {
               <div className="adm-nav-group">Team</div>
               <NavLink href="/admin/users" icon={UserCog} match={under("/admin/users")}>Logins</NavLink>
               <NavLink href="/admin/activity" icon={History} match={under("/admin/activity")}>Activity</NavLink>
+              <NavLink href="/admin/backups" icon={DatabaseBackup} match={under("/admin/backups")}>Backups</NavLink>
             </>
           )}
         </nav>
@@ -661,7 +664,6 @@ function AccountPage() {
       <TwoFactor />
       <TextCodes />
       <Devices />
-      {me.data?.role === "admin" && <Backup />}
       </div>
     </>
   );
@@ -705,6 +707,7 @@ export default function AdminApp() {
             <Route path="/admin/content/reviews" component={ContentReviews} />
             <Route path="/admin/categories" component={Categories} />
             <Route path="/admin/activity" component={Activity} />
+            <Route path="/admin/backups" component={Backups} />
             <Route path="/admin/users" component={UsersPage} />
             <Route path="/admin/account" component={AccountPage} />
             <Route>

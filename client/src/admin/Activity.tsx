@@ -14,7 +14,7 @@ const ACTION_LABEL: Record<Action, string> = {
   rollback: "Rolled back",
   login: "Signed in",
   password_reset: "Password reset",
-  backup: "Backup downloaded",
+  backup: "Backup",
 };
 
 const ENTITY_LABEL: Record<Entity, string> = {

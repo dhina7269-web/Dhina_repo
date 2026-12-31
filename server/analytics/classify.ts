@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { linkKey } from "../enquiries/status";
-import { SITE_TZ } from "../time";
+import { siteDay } from "../time";
 
 /** What a visit is turned into before it is stored: no address, no names, no private links. */
 
@@ -61,8 +61,6 @@ export function cleanTerm(raw: string): string | null {
   if (term.length < 2 || term.includes("@") || /\d{8}/.test(term.replace(/[\s()+-]/g, ""))) return null;
   return term;
 }
-
-export const siteDay = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: SITE_TZ, dateStyle: "short" }).format(now);
 
 /**
  * Tells one visitor from another within a day, without a cookie. The address

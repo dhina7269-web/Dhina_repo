@@ -244,6 +244,11 @@ export default function Dashboard() {
       </div>
 
       {emailProblem && <p className="adm-banner" role="alert">{emailProblem}</p>}
+      {d.backup?.late && (
+        <p className="adm-banner" role="alert">
+          {d.backup.lastOkAt ? `The last good backup is from ${when(d.backup.lastOkAt)}.` : "No backup has worked yet."} <Link href="/admin/backups">See what is wrong</Link>
+        </p>
+      )}
       {email.configured && !email.hasAlertRecipient && (
         <p className="adm-banner" role="alert">
           Nobody is emailed about new enquiries: no alert address is set. <Link href="/admin/content/settings">Add one in Site settings</Link>

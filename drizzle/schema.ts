@@ -575,3 +575,20 @@ export const siteEvents = pgTable(
   },
   table => [index("site_events_created_idx").on(table.createdAt)],
 );
+
+/** One row per backup, by itself at night (userId null) or started by an admin. */
+export const backups = pgTable("backups", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId"),
+  startedAt: timestamp("startedAt", { withTimezone: true }).defaultNow().notNull(),
+  finishedAt: timestamp("finishedAt", { withTimezone: true }),
+  // null while it runs
+  ok: boolean("ok"),
+  file: varchar("file", { length: 80 }),
+  bytes: bigint("bytes", { mode: "number" }),
+  // Uploaded files that are in it.
+  files: integer("files"),
+  // The copy away from this server; null when none is set up.
+  awayOk: boolean("awayOk"),
+  error: text("error"),
+});
