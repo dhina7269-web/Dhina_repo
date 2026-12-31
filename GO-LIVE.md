@@ -1,0 +1,200 @@
+# Live pannumbodhu enna pannanum
+
+Last update: 31 Dec 2026
+
+Mela irundhu keezha, order-la pannunga. Mudicha step-la `[ ]`-a `[x]`-nu maathunga.
+
+- **Mudhal thadava live podreengala?** → Part A
+- **Already live-la iruku, pudhu code mattum podanuma?** → Part B
+
+---
+
+## Ippo pending: aduthu live podumbodhu idhai marakkaadheenga
+
+Pudhu feature panna panna inga serthutte varuvom. Live-la pannadhum tick pannunga.
+
+| ✓ | Feature | Live-la enna pannanum |
+| --- | --- | --- |
+| [ ] | Quote follow-up, GST quote, online accept, saved replies, fix list (31 Dec 2026) | `pnpm db:migrate` run pannunga (`0013`). Illana Quotes, Products pages velai seiyaadhu. |
+| [ ] | GST quote | Admin → Quotes → **GST and bank details**-la GSTIN, bank account, usual terms podunga. |
+| [ ] | GST quote | Admin → Products → **Fix list** → HSN code. Oru category-ku motthamaa podalaam. Code-a accountant kitta confirm pannunga. |
+| [ ] | Online accept | `.env`-la `SITE_URL` sariyaa irukanum. Illana quote mail-la link varaadhu, illa thappaana address-ku pogum. |
+| [ ] | Saved replies | Admin → Enquiries → oru enquiry → **Edit saved replies**. 4 ready-made badhil iruku, ungaluku yetha maadhiri maathunga. |
+| [ ] | Announcement bar | Ippo "merry christmas"-nu iruku. Site settings-la maathunga illa empty pannunga, apram Publish. |
+| [ ] | WhatsApp number | Ippo landline number (8047643705) dhaan iruku. WhatsApp irukura mobile number podunga. |
+| [ ] | Gmail password | Chat-la share pannadhaala pazhaya app password-a delete pannitu, live-ku pudhusu create pannunga. |
+
+---
+
+## Part A: Mudhal thadava live podradhu
+
+### Step 1: Server ready pannunga
+
+- [ ] Oru server (VPS) venum. **Netlify mattum podhaadhu:** website theriyum, aana admin, enquiry form, quote link edhuvum velai seiyaadhu.
+- [ ] Server-la Node.js 22, `pnpm`, PostgreSQL install pannunga.
+- [ ] PostgreSQL-la pudhu, empty database onnu create pannunga.
+- [ ] Unga computer-la irukura database-a live-ku copy pannaadheenga. Adhula test login, test data iruku.
+- [ ] Code-a edunga (`git clone`), project folder-kulla poi:
+
+```
+pnpm install
+```
+
+### Step 2: `.env` file fill pannunga
+
+`.env.example`-a copy panni `.env`-nu peyar vainga. `.env`-a yaarukum anuppaadheenga, git-la podaadheenga.
+
+**Kandippaa venum**
+
+| Peyar | Enna podanum |
+| --- | --- |
+| `DATABASE_URL` | Live database address |
+| `PORT` | Server odura port, e.g. `3100` |
+| `SITE_URL` | Unga website address, e.g. `https://www.example.com`. `localhost` podaadheenga. |
+| `TRUST_PROXY` | `1` (nginx pinnaadi irundha) |
+| `UPLOAD_DIR` | CV save aagura folder, website folder-ku **veliya**, e.g. `/var/oprl/uploads` |
+| `LINK_SECRET` | Neelamaana random ezhuthu. Pinnaadi maathaadheenga: maathinaa pazhaya quote link ellaam odanjidum. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Mail anuppura account. Gmail-na `smtp.gmail.com`, `465`, App Password (normal password illa). |
+| `ALERT_TO` | Pudhu enquiry mail yaaruku varanum |
+| `ALERT_FROM` | Mail yaar peyar-la pogum |
+
+**Venumna mattum**
+
+| Peyar | Enna podanum |
+| --- | --- |
+| `DIGEST_HOUR` | Daily follow-up mail ethana maniku. Podalana kaalai 9. |
+| `SITE_TIMEZONE` | Podalana `Asia/Kolkata`. |
+| `TWILIO_...`, `ALERT_SMS_TO` | SMS-ku. Paarunga: `docs/twilio.md`. India number-ku DLT registration thevai padalaam. |
+
+`LINK_SECRET`-ku random ezhuthu edukka:
+
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+### Step 3: Database ready pannunga
+
+Table ellaam create aagum:
+
+```
+pnpm db:migrate
+```
+
+554 products-um ulla pogum:
+
+```
+pnpm products:import
+```
+
+> **Kavanam:** `products:import`-a **ore oru thadava** dhaan run pannanum. Marupadi run panna, admin-la neenga maathina products, categories ellaam azhinju pazhayadhu varum.
+
+### Step 4: Build panni start pannunga
+
+```
+pnpm build
+```
+
+```
+pnpm start
+```
+
+- [ ] `pm2` illa `systemd` moolama odavidunga. Appo dhaan server restart aanaalum site thaanaa odum.
+- [ ] nginx munnaadi vechu HTTPS podunga (Let's Encrypt free). `http://` vandha `https://`-ku maathunga.
+- [ ] nginx-la `client_max_body_size 20m;` podunga. Illana periya photo, CV upload aagaadhu.
+
+### Step 5: Admin login create pannunga
+
+```
+pnpm admin:create --email you@company.com --name "Your Name" --role admin
+```
+
+- [ ] Sign in panni, Account page-la two-factor on pannunga.
+- [ ] Staff-ku Admin → Logins-la thani login create pannunga.
+
+### Step 6: Admin-la details podunga
+
+- [ ] **Site settings:** phone, WhatsApp, email, address sariyaa-nu paarunga.
+- [ ] Mela irukura **"Ippo pending"** list-a mudinga.
+- [ ] Kadaisila **Publish changes** click pannunga. Adhu panna dhaan website-la maarum.
+
+### Step 7: Velai seiyudha-nu paarunga
+
+- [ ] Website form-la test enquiry anuppunga → Admin-la varanum, mail-um varanum.
+- [ ] Unga sondha mail-ku test quote anuppunga → mail-la GSTIN, bank details, HSN sariyaa irukanum.
+- [ ] Andha mail-la irukura link-a thirandhu accept pannunga → admin-la "Won" aaganum, ungaluku mail varanum.
+- [ ] Quote-oda Print / PDF paarunga.
+- [ ] Sign-in page-la "Forgot password?" → mail varanum.
+- [ ] Oru product maathi Publish pannunga → website-la maaranum.
+- [ ] Phone-la website thirandhu paarunga: pages, form, call, WhatsApp.
+- [ ] Dashboard → Email delivery-la "Failed" 0 irukanum.
+- [ ] Test enquiry, test quote-a delete pannunga.
+
+### Step 8: Backup (enquiry vara munnaadi pannunga)
+
+- [ ] Dhinamum database backup, vera edathula save aaganum:
+
+```
+pg_dump "$DATABASE_URL" > oprl-$(date +%F).sql
+```
+
+- [ ] `client/public/images/` (admin-la upload panna photos), `UPLOAD_DIR` (CV) rendaiyum backup edunga. Idhu git-la irukaadhu.
+- [ ] Oru thadava backup-a restore panni paarunga.
+
+### Step 9: Google
+
+- [ ] Google Search Console-la site-a add panni, `https://unga-site/sitemap.xml` submit pannunga.
+
+---
+
+## Part B: Pudhu code live podradhu (ovvoru thadavaiyum)
+
+1. - [ ] Database backup edunga (Step 8).
+2. - [ ] Admin-la publish pannaadha changes irundha, mudhalla **Publish changes** click pannunga.
+3. - [ ] Publish pannumbodhu server-la maarina catalogue files-a reset pannunga. Illana `git pull` nikkum. Publish pannadhu database-la safe-aa iruku; step 7 adha thirumba kondu varum.
+
+```
+git checkout -- client/src/data
+```
+
+4. - [ ] Pudhu code edunga:
+
+```
+git pull
+```
+
+5. - [ ] Packages:
+
+```
+pnpm install
+```
+
+6. - [ ] Database update:
+
+```
+pnpm db:migrate
+```
+
+7. - [ ] Build:
+
+```
+pnpm build
+```
+
+8. - [ ] Server restart pannunga (`pm2 restart ...` illa `systemctl restart ...`).
+9. - [ ] Mela **"Ippo pending"** list-la irukuradha mudichu tick pannunga.
+10. - [ ] Website, admin rendum thirandhu paarunga.
+
+---
+
+## Prachanai vandha
+
+| Enna aachu | Enna paakanum |
+| --- | --- |
+| Quotes / Products page error | `pnpm db:migrate` run panneengala? |
+| Mail pogala | `.env`-la `SMTP_...` sariyaa? Dashboard → Email delivery paarunga. |
+| Quote mail-la link illa, illa thappaana address | `SITE_URL` sariyaa? Maathina apram server restart. |
+| Pazhaya quote link velai seiyala | `LINK_SECRET` maathiteengala? |
+| Admin-la maathinadhu website-la varala | **Publish changes** click panneengala? |
+| `.env` maathinaalum maarala | Server restart pannunga. `SITE_URL` maathina `pnpm build`-um pannunga. |
+| Photo upload aagala | nginx `client_max_body_size` paarunga. |
+| Admin password / two-factor maranthuten | `pnpm admin:create --email you@company.com --reset` (illa `--reset-2fa`) |
