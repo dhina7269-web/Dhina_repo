@@ -6,7 +6,7 @@ import { requireDb } from "../db";
 import { answersTo } from "../inbox/config";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 import { logActivity } from "../activity/store";
-import { getEnquiry, updateEnquiry } from "../enquiries/store";
+import { clearCancelled, getEnquiry, updateEnquiry } from "../enquiries/store";
 import { mailConfigured, sendMail } from "../enquiries/notify";
 import { currentStep, mailStatusChanges } from "../enquiries/statusMail";
 import { getSettings } from "../content/store";
@@ -249,6 +249,8 @@ export const quotesRouter = router({
       const patch = input.status === "sent" && !current.sentAt ? { status: input.status, sentAt: new Date() } : { status: input.status };
       await db.update(quotes).set(patch).where(eq(quotes.id, input.id));
       await logActivity({ action: "status_changed", entityType: "quote", entityId: input.id, userId: ctx.user.id, changes: { status: { from: current.status, to: input.status } } });
+      // An open or won quote means the customer is back.
+      if (input.status !== "lost" && current.enquiryId) await clearCancelled(current.enquiryId);
       if (input.status !== "sent" && current.enquiryId) {
         // Won or lost settles the enquiry too.
         const e = await getEnquiry(current.enquiryId);
@@ -328,6 +330,7 @@ export const quotesRouter = router({
       if (q.enquiryId) {
         const e = await getEnquiry(q.enquiryId);
         if (e?.status === "new") await updateEnquiry(e.id, { status: "contacted" }, ctx.user.id);
+        else await clearCancelled(q.enquiryId);
       }
       await logActivity({ action: "updated", entityType: "quote", entityId: q.id, userId: ctx.user.id, changes: { sentTo: q.customerEmail, total: q.totals.total } });
       return load(q.id);

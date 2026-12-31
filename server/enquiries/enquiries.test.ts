@@ -131,4 +131,10 @@ describe("request status links", () => {
     expect(stepFor("closed", [])).toBe("Closed");
     expect(stepFor("contacted", [{ status: "sent" }, { status: "accepted" }])).toBe("Order confirmed");
   });
+  it("show a cancelled request as cancelled, unless it was ordered or quoted again", () => {
+    expect(stepFor("closed", [], true)).toBe("Cancelled");
+    expect(stepFor("closed", [{ status: "lost" }], true)).toBe("Cancelled");
+    expect(stepFor("closed", [{ status: "lost" }, { status: "sent" }], true)).toBe("Quotation sent");
+    expect(stepFor("closed", [{ status: "accepted" }], true)).toBe("Order confirmed");
+  });
 });

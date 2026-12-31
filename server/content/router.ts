@@ -142,6 +142,7 @@ export const contentRouter = router({
         z.object({
           emailCode: z.boolean(),
           trackPage: z.boolean(),
+          cancel: z.boolean(),
           statusMails: z.array(z.enum(MAILED_STEPS)).max(MAILED_STEPS.length),
           brochure: z.boolean(),
         })

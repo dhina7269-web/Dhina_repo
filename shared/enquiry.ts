@@ -69,4 +69,23 @@ export function itemsSummary(items: QuoteItem[], fallback: string | null | undef
 
 /** Steps a quote request moves through, as shown to the customer. */
 export const STATUS_STEPS = ["Received", "In progress", "Quotation sent", "Order confirmed"] as const;
-export type StatusStep = (typeof STATUS_STEPS)[number] | "Closed";
+export type StatusStep = (typeof STATUS_STEPS)[number] | "Closed" | "Cancelled";
+
+/** Why a customer cancels, as offered on their request page. */
+export const CANCEL_REASONS = [
+  "I no longer need it",
+  "I bought it somewhere else",
+  "The price is too high",
+  "It would take too long",
+  "I sent it by mistake or twice",
+  "Another reason",
+] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+export const OTHER_REASON: CancelReason = "Another reason";
+
+/** The chosen reason and the customer's own words as one line for staff. */
+export function cancelReasonText(reason: CancelReason, details: string): string {
+  const own = details.replace(/\s+/g, " ").trim();
+  if (reason === OTHER_REASON) return own;
+  return own ? `${reason}: ${own}` : reason;
+}

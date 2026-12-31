@@ -8,7 +8,8 @@ import { enquiriesCsv } from "./csv";
 import { allowedExtension, cleanFileName, filePath, MAX_FILE_BYTES, newFileKey } from "./files";
 import { getCustomerOptions } from "../content/store";
 import { mailConfigured, sendEnquiryAlert, sendEnquiryConfirmation } from "./notify";
-import { enquiryRef, quoteMessage, type QuoteItem } from "@shared/enquiry";
+import { CANCEL_REASONS, cancelReasonText, enquiryRef, quoteMessage, type QuoteItem } from "@shared/enquiry";
+import { cancelRequest } from "./cancel";
 import { findRequest, publicStatus, statusToken, tokenId } from "./status";
 import { sendEnquirySmsAlert } from "../sms/alerts";
 import { codeFor, maySendCode, newTicket } from "./emailCode";
@@ -173,6 +174,44 @@ enquiryRoutes.get("/api/request-status/:token", async (req: Request, res: Respon
   res.json({ ok: true, ...status });
 });
 
+/** 10 cancellations per IP per 10 minutes. */
+const cancelLimit = createLimiter(10, 10 * 60_000);
+const cancelSchema = z
+  .object({ reason: z.enum(CANCEL_REASONS), details: text(500).default("") })
+  .transform(c => cancelReasonText(c.reason, c.details))
+  .pipe(z.string().min(1).max(600));
+
+/** The customer calls their request off. Whoever has the private link may do it. */
+enquiryRoutes.post("/api/request-status/:token/cancel", async (req: Request, res: Response) => {
+  const ip = clientIp(req);
+  res.setHeader("Cache-Control", "no-store");
+  if (cancelLimit.blockedFor(ip) > 0) {
+    res.status(429).json({ ok: false, message: "Too many tries. Please wait a few minutes or call us." });
+    return;
+  }
+  cancelLimit.fail(ip);
+  const id = tokenId(String(req.params.token));
+  const reason = cancelSchema.safeParse(req.body);
+  if (!id) {
+    res.status(404).json({ ok: false, message: "We could not find this request." });
+    return;
+  }
+  if (!reason.success) {
+    res.status(400).json({ ok: false, message: "Please tell us the reason." });
+    return;
+  }
+  try {
+    if (!(await cancelRequest(id, reason.data))) {
+      res.status(409).json({ ok: false, message: "This request can no longer be cancelled here. Please call us." });
+      return;
+    }
+    res.json({ ok: true, ...(await publicStatus(id)) });
+  } catch (error) {
+    console.error("[Enquiries] Could not cancel a request:", (error as Error).message);
+    if (!res.headersSent) res.status(500).json({ ok: false, message: "Your request could not be cancelled right now. Please try again or call us." });
+  }
+});
+
 export const TRACK_OFF = "Online tracking is switched off at the moment. Please call us.";
 
 /** 10 wrong guesses per IP per 15 minutes. */
@@ -246,6 +285,7 @@ const exportQuery = z.object({
   followUp: z.enum(["true"]).optional(),
   replied: z.enum(["true"]).optional(),
   unverified: z.enum(["true"]).optional(),
+  cancelled: z.enum(["true"]).optional(),
 });
 
 enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request, res: Response) => {
@@ -263,6 +303,7 @@ enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request,
     followUp: q.data.followUp === "true" ? true : undefined,
     replied: q.data.replied === "true" ? true : undefined,
     unverified: q.data.unverified === "true" ? true : undefined,
+    cancelled: q.data.cancelled === "true" ? true : undefined,
   };
   const rows = await exportEnquiries(filter);
   const day = new Date().toISOString().slice(0, 10);

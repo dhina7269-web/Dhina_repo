@@ -25,7 +25,9 @@ vi.mock("../db", () => ({
 
 import { customerOptions } from "@shared/customerOptions";
 import { dueRetries, type Attempt } from "./retry";
-import { findRequest, parseReference, statusToken } from "./status";
+import { cancelAlert, cancelRequest } from "./cancel";
+import { cancelReasonText } from "@shared/enquiry";
+import { findRequest, parseReference, publicStatus, statusToken } from "./status";
 import { mailStatusChanges, statusEmail, worthMailing } from "./statusMail";
 
 const enquiry = (over = {}) => ({
@@ -91,6 +93,36 @@ describe("status email to the customer", () => {
     expect(worthMailing("In progress", "Closed")).toBe(true);
     const mail = statusEmail(enquiry({ name: "<b>Priya</b>" }) as never, "Closed", { phone: "", email: "" })!;
     expect(mail.html).not.toContain("<b>Priya");
+  });
+});
+
+describe("cancelling a request", () => {
+  it("is offered until the order is confirmed or the request has ended", async () => {
+    const can = async (over = {}, quotes: any[] = []) => {
+      Object.assign(fake, { enquiry: enquiry(over), quotes });
+      return (await publicStatus(142))!.canCancel;
+    };
+    const quote = (status: string) => ({ id: 1, status, sentAt: new Date(), createdAt: new Date() });
+    expect(await can({ status: "new" })).toBe(true);
+    expect(await can({}, [quote("sent")])).toBe(true);
+    expect(await can({}, [quote("accepted")])).toBe(false);
+    expect(await can({ status: "closed" })).toBe(false);
+    expect(await can({ kind: "contact" })).toBe(false);
+    expect(await can({ status: "closed", cancelledAt: new Date(), cancelReason: "x" })).toBe(false);
+    fake.options = { cancel: false };
+    expect(await can({ status: "new" })).toBe(false);
+    expect(await cancelRequest(142, "x")).toBe(false);
+  });
+  it("gives staff the reason, and the customer an email", async () => {
+    expect(cancelReasonText("The price is too high", " by \n 20% ")).toBe("The price is too high: by 20%");
+    expect(cancelReasonText("Another reason", "  ")).toBe("");
+    const alert = cancelAlert(enquiry({ name: "Priya\r\nBcc: x", phone: "1" }) as never, "The price is too high", ["Q-2026-0003"]);
+    expect(alert.subject).toBe("Request ENQ-2026-0142 cancelled by Priya Bcc: x");
+    expect(alert.text).toContain("Reason:   The price is too high");
+    expect(alert.text).toContain("Q-2026-0003");
+    fake.enquiry = enquiry({ status: "closed", cancelledAt: new Date(), cancelReason: "x" });
+    await mailStatusChanges(new Map([[142, "In progress"]]));
+    expect(fake.sent.map(m => m.subject)).toEqual(["Your request ENQ-2026-0142 is cancelled"]);
   });
 });
 

@@ -13,6 +13,8 @@ export type OwnRequest = {
   items: QuoteItem[];
   step: StatusStep;
   quote: { number: string; sentAt: string } | null;
+  cancelled: { at: string; reason: string } | null;
+  canCancel: boolean;
 };
 export type ListedRequest = OwnRequest & { link: string };
 export type OwnRequests = { email: string; requests: ListedRequest[] };

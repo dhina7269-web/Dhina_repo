@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { quotes, type Enquiry } from "../../drizzle/schema";
 import { requireDb } from "../db";
+import { getCustomerOptions } from "../content/store";
 import { siteUrl } from "../_core/siteUrl";
 import { getEnquiry } from "./store";
 import { enquiryRef, itemsSummary, quoteItems, type QuoteItem, type StatusStep } from "@shared/enquiry";
@@ -69,11 +70,16 @@ export type PublicStatus = {
   items: QuoteItem[];
   step: StatusStep;
   quote: { number: string; sentAt: string } | null;
+  cancelled: { at: string; reason: string } | null;
+  /** The customer may still cancel it on this page. */
+  canCancel: boolean;
 };
 
 /** Where an enquiry stands, from its status and any quotes made from it. */
-export function stepFor(status: Enquiry["status"], quoteStates: { status: string }[]): StatusStep {
+export function stepFor(status: Enquiry["status"], quoteStates: { status: string }[], cancelled = false): StatusStep {
   if (quoteStates.some(q => q.status === "accepted")) return "Order confirmed";
+  // Cancelling ends every open quote, so an open one was sent afterwards.
+  if (cancelled && !quoteStates.some(q => q.status === "sent")) return "Cancelled";
   if (quoteStates.some(q => q.status === "sent" || q.status === "lost")) return "Quotation sent";
   if (status === "closed") return "Closed";
   if (status === "contacted" || quoteStates.length > 0) return "In progress";
@@ -92,6 +98,7 @@ export async function publicStatus(id: number): Promise<PublicStatus | null> {
     .orderBy(desc(quotes.createdAt));
   const sent = qs.find(q => q.sentAt && q.status !== "draft");
   const items = quoteItems(e.message);
+  const step = stepFor(e.status, qs, Boolean(e.cancelledAt));
   return {
     reference: enquiryRef(e.id, e.createdAt),
     kind: e.kind,
@@ -99,7 +106,9 @@ export async function publicStatus(id: number): Promise<PublicStatus | null> {
     received: e.createdAt.toISOString(),
     subject: itemsSummary(items, e.product),
     items,
-    step: stepFor(e.status, qs),
+    step,
     quote: sent ? { number: quoteNumber(sent.id, sent.createdAt), sentAt: sent.sentAt!.toISOString() } : null,
+    cancelled: step === "Cancelled" ? { at: e.cancelledAt!.toISOString(), reason: e.cancelReason ?? "" } : null,
+    canCancel: e.kind === "quote" && e.status !== "closed" && !e.cancelledAt && step !== "Order confirmed" && (await getCustomerOptions()).cancel,
   };
 }

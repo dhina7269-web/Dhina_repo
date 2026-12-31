@@ -26,6 +26,8 @@ type EnquiryRow = {
   seenAt: Date | null;
   hasNewReply: boolean;
   emailVerified: boolean | null;
+  cancelledAt: Date | null;
+  cancelReason: string | null;
   createdAt: Date;
 };
 
@@ -86,10 +88,11 @@ function useFilters(area: Area) {
   const followUp = p.get("followUp") === "true" ? true : undefined;
   const replied = p.get("replied") === "true" ? true : undefined;
   const unverified = p.get("unverified") === "true" ? true : undefined;
+  const cancelled = p.get("cancelled") === "true" ? true : undefined;
   const q = p.get("q") || "";
   const page = Math.max(1, Number(p.get("page")) || 1);
-  function set(next: Partial<{ status: Status | undefined; kind: Kind | undefined; assignedTo: number | undefined; followUp: boolean | undefined; replied: boolean | undefined; unverified: boolean | undefined; q: string; page: number }>) {
-    const merged = { status, kind, assignedTo, followUp, replied, unverified, q, page: 1, ...next };
+  function set(next: Partial<{ status: Status | undefined; kind: Kind | undefined; assignedTo: number | undefined; followUp: boolean | undefined; replied: boolean | undefined; unverified: boolean | undefined; cancelled: boolean | undefined; q: string; page: number }>) {
+    const merged = { status, kind, assignedTo, followUp, replied, unverified, cancelled, q, page: 1, ...next };
     const out = new URLSearchParams();
     if (merged.status) out.set("status", merged.status);
     if (merged.kind) out.set("kind", merged.kind);
@@ -98,16 +101,17 @@ function useFilters(area: Area) {
     if (merged.followUp) out.set("followUp", "true");
     if (merged.replied) out.set("replied", "true");
     if (merged.unverified) out.set("unverified", "true");
+    if (merged.cancelled) out.set("cancelled", "true");
     if (merged.q) out.set("q", merged.q);
     if (merged.page > 1) out.set("page", String(merged.page));
     const qs = out.toString();
     navigate(`${AREAS[area].base}${qs ? `?${qs}` : ""}`);
   }
-  return { status, kind, assignedTo, followUp, replied, unverified, q, page, set };
+  return { status, kind, assignedTo, followUp, replied, unverified, cancelled, q, page, set };
 }
 
 export function EnquiryList({ area = "sales" }: { area?: Area }) {
-  const { status, kind, assignedTo, followUp, replied, unverified, q, page, set } = useFilters(area);
+  const { status, kind, assignedTo, followUp, replied, unverified, cancelled, q, page, set } = useFilters(area);
   const words = AREAS[area];
   const [text, setText] = useState(q);
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -115,7 +119,7 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
   const [bulkAssignedTo, setBulkAssignedTo] = useState<string>("");
   const [bulkEmail, setBulkEmail] = useState(false);
   useEffect(() => setText(q), [q]);
-  const filters = { area, kind, q: q || undefined, assignedTo, followUp, replied, unverified };
+  const filters = { area, kind, q: q || undefined, assignedTo, followUp, replied, unverified, cancelled };
   const counts = trpc.enquiries.counts.useQuery(filters, { placeholderData: prev => prev });
   const users = trpc.users.list.useQuery();
   const list = trpc.enquiries.list.useQuery(
@@ -135,13 +139,13 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
   const bulkUpdate = trpc.enquiries.bulkUpdate.useMutation({ onError: e => toast(e.message, "error") });
   const bulkDelete = trpc.enquiries.bulkDelete.useMutation({ onError: e => toast(e.message, "error") });
   // A selection only makes sense for the rows on screen.
-  const viewKey = `${area}|${status}|${kind}|${assignedTo}|${followUp}|${replied}|${unverified}|${q}|${page}`;
+  const viewKey = `${area}|${status}|${kind}|${assignedTo}|${followUp}|${replied}|${unverified}|${cancelled}|${q}|${page}`;
   useEffect(() => setSelected(new Set()), [viewKey]);
   const data = list.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
-  const narrowed = Boolean(kind || q || assignedTo || followUp || replied || unverified);
-  const clearFilters = () => set({ kind: undefined, q: "", assignedTo: undefined, followUp: undefined, replied: undefined, unverified: undefined });
+  const narrowed = Boolean(kind || q || assignedTo || followUp || replied || unverified || cancelled);
+  const clearFilters = () => set({ kind: undefined, q: "", assignedTo: undefined, followUp: undefined, replied: undefined, unverified: undefined, cancelled: undefined });
 
   const exportParams = new URLSearchParams({ area });
   if (status) exportParams.set("status", status);
@@ -152,6 +156,7 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
   if (followUp) exportParams.set("followUp", "true");
   if (replied) exportParams.set("replied", "true");
   if (unverified) exportParams.set("unverified", "true");
+  if (cancelled) exportParams.set("cancelled", "true");
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
@@ -277,6 +282,12 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
             Email not verified
           </label>
         )}
+        {area === "sales" && (
+          <label className="adm-check">
+            <input type="checkbox" checked={Boolean(cancelled)} onChange={e => set({ cancelled: e.target.checked || undefined })} />
+            Cancelled by customer
+          </label>
+        )}
         {narrowed && (
           <button className="adm-btn adm-btn-ghost" type="button" onClick={clearFilters}>Clear filters</button>
         )}
@@ -372,12 +383,14 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
                   {e.hasNewReply && <span className="adm-badge k-unread">New reply</span>}
                   <span className={`adm-badge k-${e.kind}`}>{KIND_LABEL[e.kind]}</span>
                   <b>{e.name}</b>
+                  {e.cancelledAt && <span className="adm-badge k-overdue">Cancelled by customer</span>}
                   {e.emailVerified === false && <span className="adm-badge k-overdue">Email not verified</span>}
                   {e.hasFile && <span className="adm-clip">CV</span>}
                   {e.assigneeName && <span className="adm-muted adm-small">→ {e.assigneeName}</span>}
                   {e.followUpDate && (e.status === "new" || e.status === "contacted") && new Date(e.followUpDate) < new Date() && <span className="adm-badge k-overdue">Overdue</span>}
                 </div>
                 <div className="adm-row-about">{e.product || e.position || e.message}</div>
+                {e.cancelledAt && e.cancelReason && <div className="adm-row-reason">Reason: {e.cancelReason}</div>}
                 <div className="adm-row-contact">{[e.phone, e.email].filter(Boolean).join(" · ")}</div>
               </div>
               <div className="adm-row-side">
@@ -622,6 +635,14 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
           </p>
         </div>
       </div>
+
+      {e.cancelledAt && (
+        <div className="adm-error adm-cancelled" role="status">
+          <b>Cancelled by the customer on {fmt(e.cancelledAt)}</b>
+          <p>Reason: {e.cancelReason || "–"}</p>
+          <p className="adm-small">The enquiry was closed, and quotes waiting for an answer were marked as Lost. If they change their mind, set the status to Contacted; that removes this note.</p>
+        </div>
+      )}
 
       <div className="adm-detail">
         <div className="adm-stack">

@@ -4,6 +4,7 @@ import { ArrowLeft, Check, ChevronRight, FlaskConical, Mail, Phone } from "lucid
 import type { ListedRequest, OwnRequest } from "@/lib/ownRequests";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { STATUS_STEPS, type StatusStep } from "@shared/enquiry";
+import { CancelRequest } from "./CancelRequest";
 import "./RequestStatusPage.css";
 
 /** The parts of a visitor's request pages: the list, one request, and whom to ask. */
@@ -16,6 +17,7 @@ const STEP_TEXT: Record<StatusStep, string> = {
   "Quotation sent": "Your quotation has been sent to you. If it came by email, please also check your spam folder.",
   "Order confirmed": "Thank you for your order. Our team will be in touch about delivery.",
   Closed: "This request has been closed. Contact us if you still need help.",
+  Cancelled: "You cancelled this request. Contact us if you change your mind.",
 };
 
 /** Photo and page of a product by name. The product list is large, so it comes after the page itself. */
@@ -41,7 +43,9 @@ function Thumb({ src }: { src?: string }) {
 
 const names = (r: OwnRequest) => (r.items.length ? r.items : r.subject ? [{ name: r.subject, quantity: "", sku: undefined }] : []);
 
-function Detail({ request: r, known }: { request: OwnRequest; known: Known | null }) {
+type DetailProps = { request: OwnRequest; link: string; known: Known | null; onChange: (r: OwnRequest) => void };
+function Detail({ request: r, link, known, onChange }: DetailProps) {
+  const ended = r.step === "Closed" || r.step === "Cancelled";
   const now = STATUS_STEPS.findIndex(s => s === r.step);
   const dates: Partial<Record<StatusStep, string>> = { Received: r.received, "Quotation sent": r.quote?.sentAt };
   const products = names(r);
@@ -51,7 +55,7 @@ function Detail({ request: r, known }: { request: OwnRequest; known: Known | nul
         <p className="rs-ref" id="rs-ref">{r.reference}</p>
         <h2>{r.step}</h2>
         <p className="rs-say">{STEP_TEXT[r.step]}</p>
-        {r.step !== "Closed" && (
+        {!ended && (
           <ol className="rs-steps">
             {STATUS_STEPS.map((label, i) => (
               <li key={label} className={i < now ? "is-done" : i === now ? "is-now" : ""} aria-current={i === now ? "step" : undefined}>
@@ -66,6 +70,11 @@ function Detail({ request: r, known }: { request: OwnRequest; known: Known | nul
         )}
       </header>
       <div className="rs-panel">
+        {r.cancelled && (
+          <p className="rs-cancelled">
+            Cancelled on {fmtDate(r.cancelled.at)}.{r.cancelled.reason && <> Your reason: <b>{r.cancelled.reason}</b></>}
+          </p>
+        )}
         {r.quote && (
           <p className="rs-quote">
             Quotation <b>{r.quote.number}</b> was sent on {fmtDate(r.quote.sentAt)}.
@@ -96,8 +105,9 @@ function Detail({ request: r, known }: { request: OwnRequest; known: Known | nul
             </ul>
           </>
         ) : (
-          <p className="rs-muted">You sent us a message.{r.step !== "Closed" && " We will reply by email or phone."}</p>
+          <p className="rs-muted">You sent us a message.{!ended && " We will reply by email or phone."}</p>
         )}
+        {r.canCancel && <CancelRequest request={r} link={link} onDone={onChange} />}
       </div>
     </article>
   );
@@ -121,11 +131,12 @@ export function Help({ reference }: { reference?: string }) {
 }
 
 /** One request, from its private link. `aside` offers the way to the others. */
-export function SingleRequest({ request, aside }: { request: OwnRequest; aside?: ReactNode }) {
+export function SingleRequest({ request: loaded, link, aside }: { request: OwnRequest; link: string; aside?: ReactNode }) {
   const known = useProducts();
+  const [request, setRequest] = useState(loaded);
   return (
     <div className="rs-board is-single">
-      <Detail request={request} known={known} />
+      <Detail request={request} link={link} known={known} onChange={setRequest} />
       <aside className="rs-side">
         {aside}
         <Help reference={request.reference} />
@@ -138,8 +149,11 @@ export function SingleRequest({ request, aside }: { request: OwnRequest; aside?:
  * All requests of a visitor who confirmed their address. On a PC the list
  * stays beside the open request; a phone shows one or the other.
  */
-export function RequestBoard({ requests, first, children }: { requests: ListedRequest[]; first?: string; children?: ReactNode }) {
+export function RequestBoard({ requests: loaded, first, children }: { requests: ListedRequest[]; first?: string; children?: ReactNode }) {
   const known = useProducts();
+  /** Requests cancelled since the list was loaded. */
+  const [changed, setChanged] = useState<Record<string, OwnRequest>>({});
+  const requests = loaded.map(r => ({ ...r, ...changed[r.link] }));
   const [link, setLink] = useState(first ?? requests[0].link);
   /** Phones only: a request is open instead of the list. */
   const [open, setOpen] = useState(Boolean(first));
@@ -188,7 +202,7 @@ export function RequestBoard({ requests, first, children }: { requests: ListedRe
         <button type="button" className="rs-back" onClick={() => show(false)}>
           <ArrowLeft size={16} aria-hidden="true" /> All requests
         </button>
-        <Detail key={current.link} request={current} known={known} />
+        <Detail key={current.link} request={current} link={current.link} known={known} onChange={r => setChanged(c => ({ ...c, [current.link]: r }))} />
       </div>
       <Help reference={open ? current.reference : undefined} />
     </div>

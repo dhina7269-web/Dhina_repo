@@ -2,7 +2,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import {
-  AlarmClock, ArrowUpRight, Briefcase, CalendarDays, CalendarRange, FilePen, Hourglass, Inbox, MailOpen, Send, Trophy, TimerReset, type LucideIcon,
+  AlarmClock, ArrowUpRight, Briefcase, CalendarDays, CalendarRange, CircleX, FilePen, Hourglass, Inbox, MailOpen, Send, Trophy, TimerReset, type LucideIcon,
 } from "lucide-react";
 import { PublishProgress, usePublishJob } from "./publishing";
 import { QuoteFollowUps } from "./Quotes";
@@ -256,6 +256,7 @@ export default function Dashboard() {
       <div className="adm-stats">
         <Stat icon={Inbox} n={d.enquiries.new} label={`New enquiries${d.enquiries.unread ? ` · ${d.enquiries.unread} not opened yet` : ""}`} href="/admin/enquiries?status=new" warn />
         {email.inbox.on && <Stat icon={MailOpen} n={d.enquiries.replies} label="New customer replies" href="/admin/enquiries?replied=true" warn />}
+        {d.enquiries.cancelled > 0 && <Stat icon={CircleX} n={d.enquiries.cancelled} label="Cancelled by customers, not opened yet" href="/admin/enquiries?cancelled=true" warn />}
         <Stat icon={TimerReset} n={d.enquiries.unansweredOver24h} label="Waiting over 24 hours" href="/admin/enquiries?status=new" warn />
         <Stat icon={AlarmClock} n={d.enquiries.followUpsDue} label="Follow-ups due" href="/admin/enquiries?followUp=true" warn />
         <Stat icon={CalendarDays} n={d.enquiries.today} label="Enquiries today" />

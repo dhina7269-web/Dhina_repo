@@ -9,6 +9,9 @@ import { newText } from "../inbox/text";
 /** An email answer from the customer that nobody has opened yet. */
 const hasNewReply = sql`exists (select 1 from ${inboundEmails} r where r."enquiryId" = "enquiries"."id" and r."seenAt" is null)`;
 
+/** Cancelled by the customer, and nobody has opened it since. */
+const newlyCancelled = and(isNotNull(enquiries.cancelledAt), isNull(enquiries.seenAt))!;
+
 /** Remove stored CVs; a file that is already gone is not an error. */
 async function removeFiles(keys: (string | null)[]) {
   await Promise.all(
@@ -30,6 +33,8 @@ export type EnquiryFilter = {
   replied?: boolean;
   /** Only those whose customer did not enter the emailed code. */
   unverified?: boolean;
+  /** Only those the customer cancelled. */
+  cancelled?: boolean;
   q?: string;
 };
 
@@ -53,6 +58,7 @@ function where(f: EnquiryFilter, withStatus = true): SQL | undefined {
   }
   if (f.replied) parts.push(hasNewReply);
   if (f.unverified) parts.push(eq(enquiries.emailVerified, false));
+  if (f.cancelled) parts.push(isNotNull(enquiries.cancelledAt));
   const q = f.q?.trim();
   if (q) {
     const pat = `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%`;
@@ -104,6 +110,8 @@ export async function getEnquiry(id: number): Promise<(Enquiry & { assignedToNam
       assignedTo: enquiries.assignedTo,
       followUpDate: enquiries.followUpDate,
       seenAt: enquiries.seenAt,
+      cancelledAt: enquiries.cancelledAt,
+      cancelReason: enquiries.cancelReason,
       pageUrl: enquiries.pageUrl,
       ip: enquiries.ip,
       userAgent: enquiries.userAgent,
@@ -143,6 +151,8 @@ export async function listEnquiries(f: EnquiryFilter, page: number, pageSize: nu
         assignedTo: enquiries.assignedTo,
         followUpDate: enquiries.followUpDate,
         seenAt: enquiries.seenAt,
+        cancelledAt: enquiries.cancelledAt,
+        cancelReason: enquiries.cancelReason,
         hasNewReply: sql<boolean>`${hasNewReply}`,
         pageUrl: enquiries.pageUrl,
         createdAt: enquiries.createdAt,
@@ -176,7 +186,7 @@ export async function countByStatus(f: EnquiryFilter = {}) {
   return out;
 }
 
-/** Still marked "new", or with an unopened reply: the badges beside Enquiries and Job applications. */
+/** Still marked "new", or with an unopened reply or cancellation: the badges beside Enquiries and Job applications. */
 export async function countNew() {
   const db = await requireDb();
   const [r] = await db
@@ -184,13 +194,24 @@ export async function countNew() {
       enquiries: sql<number>`count(*) filter (where ${enquiries.kind} <> 'job')`,
       jobs: sql<number>`count(*) filter (where ${enquiries.kind} = 'job')`,
       replies: sql<number>`count(*) filter (where ${enquiries.kind} <> 'job' and ${hasNewReply})`,
+      cancelled: sql<number>`count(*) filter (where ${newlyCancelled})`,
       fresh: sql<number>`count(*) filter (where ${enquiries.kind} <> 'job' and ${enquiries.status} = 'new')`,
       freshJobs: sql<number>`count(*) filter (where ${enquiries.kind} = 'job' and ${enquiries.status} = 'new')`,
     })
     .from(enquiries)
-    .where(and(ne(enquiries.status, "spam"), or(eq(enquiries.status, "new"), hasNewReply)));
+    .where(and(ne(enquiries.status, "spam"), or(eq(enquiries.status, "new"), hasNewReply, newlyCancelled)));
   const n = (v: unknown) => Number(v ?? 0);
-  return { enquiries: n(r?.enquiries), jobs: n(r?.jobs), replies: n(r?.replies), fresh: n(r?.fresh), freshJobs: n(r?.freshJobs) };
+  return { enquiries: n(r?.enquiries), jobs: n(r?.jobs), replies: n(r?.replies), cancelled: n(r?.cancelled), fresh: n(r?.fresh), freshJobs: n(r?.freshJobs) };
+}
+
+/** Staff working on it again undoes the customer's cancellation; its reason stays in the activity log. */
+const REOPENED = { cancelledAt: null, cancelReason: null };
+const withReopen = <T extends { status?: Enquiry["status"] }>(patch: T) =>
+  patch.status === "new" || patch.status === "contacted" ? { ...patch, ...REOPENED } : patch;
+
+export async function clearCancelled(id: number) {
+  const db = await requireDb();
+  await db.update(enquiries).set(REOPENED).where(and(eq(enquiries.id, id), isNotNull(enquiries.cancelledAt)));
 }
 
 export async function updateEnquiry(
@@ -204,7 +225,7 @@ export async function updateEnquiry(
     .from(enquiries)
     .where(eq(enquiries.id, id))
     .limit(1);
-  await db.update(enquiries).set(patch).where(eq(enquiries.id, id));
+  await db.update(enquiries).set(withReopen(patch)).where(eq(enquiries.id, id));
   const changes: Record<string, { from: unknown; to: unknown }> = {};
   const b = before[0];
   if (b) {
@@ -227,7 +248,7 @@ export async function bulkUpdateEnquiries(
   userId: number
 ) {
   const db = await requireDb();
-  const updated = await db.update(enquiries).set(patch).where(inArray(enquiries.id, ids)).returning({ id: enquiries.id });
+  const updated = await db.update(enquiries).set(withReopen(patch)).where(inArray(enquiries.id, ids)).returning({ id: enquiries.id });
   const changes: Record<string, unknown> = { bulk: true };
   if (patch.status) changes.status = patch.status;
   if (patch.assignedTo !== undefined) changes.assignedTo = patch.assignedTo;

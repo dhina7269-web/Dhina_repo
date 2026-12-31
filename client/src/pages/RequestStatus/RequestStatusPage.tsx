@@ -87,7 +87,9 @@ export function RequestStatusPage({ token }: { token: string }) {
             <RequestBoard key={link} requests={all} first={link} />
           ) : (
             <SingleRequest
+              key={link}
               request={s}
+              link={link}
               aside={
                 shows("track") && (
                   <div className="rs-more">

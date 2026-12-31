@@ -186,3 +186,26 @@
   .rs-body > .rs-card.rs-card { margin-top: 0; }
   .rs-body > .rs-card + .rs-card { padding: 24px; }
 }
+
+/* Cancelling a request, and one that was cancelled */
+.rs-pill[data-step="Cancelled"] { color: #94190f; background: #fbe3e0; }
+.rs-panel .rs-cancelled { margin-bottom: 20px; padding: 12px 14px; color: var(--heading, #0a2a47); background: #f1f4f7; border-radius: 10px; overflow-wrap: anywhere; }
+.rs-cancel { margin-top: 22px; padding-top: 14px; border-top: 1px solid #e3eaf1; }
+.rs-cancel button { min-height: 44px; font: inherit; font-weight: 700; cursor: pointer; }
+.rs-cancel button:focus-visible { outline: 2px solid var(--logo, #0d4779); outline-offset: 2px; }
+.rs-cancel-open { padding: 0; color: #a3261b; background: none; border: 0; }
+.rs-cancel-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rs-cancel fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.rs-cancel legend { margin: 0 0 6px; padding: 0; color: var(--heading, #0a2a47); font-size: 17px; font-weight: 700; }
+.rs-reason { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--heading, #0a2a47); font-size: 15px; cursor: pointer; }
+.rs-reason input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #0d4779; }
+.rs-reason-more { display: grid; gap: 6px; max-width: 560px; margin: 8px 0 12px; color: var(--heading, #0a2a47); font-size: 14.5px; font-weight: 600; }
+.rs-reason-more textarea { width: 100%; padding: 10px 12px; color: inherit; font: inherit; font-size: 16px; font-weight: 400; background: #fff; border: 1px solid #b9c9d8; border-radius: 10px; resize: vertical; }
+.rs-cancel .ec-error { margin: 10px 0 0; color: #a52a12; font-size: 14px; font-weight: 600; }
+.rs-cancel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.rs-cancel-actions button { padding: 0 20px; border-radius: 999px; }
+.rs-cancel-yes { color: #fff; background: #a3261b; border: 1px solid #a3261b; }
+.rs-cancel-yes:hover { background: #87190f; }
+.rs-cancel-no { color: var(--logo, #0d4779); background: #fff; border: 1px solid #b9c9d8; }
+.rs-cancel-no:hover { background: #f1f6fb; }
+.rs-cancel fieldset:disabled button { opacity: .6; cursor: default; }

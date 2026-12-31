@@ -10,6 +10,7 @@ const WHEN: Record<MailedStep, string> = {
   "Quotation sent": "you email a quote",
   "Order confirmed": "you mark a quote as Won",
   Closed: "you mark the enquiry Closed",
+  Cancelled: "the customer cancels the request",
 };
 
 /** Admin → Site content → Customer options. */
@@ -79,6 +80,8 @@ export function CustomerOptionsPage() {
         <h2 className="adm-sub">On the website</h2>
         {box("“Track your request” page", form.trackPage, trackPage => setForm({ ...form, trackPage }),
           "Off: finding a request stops as soon as you save; the links to the page go after Publish changes. The private links already in customers' emails keep working.")}
+        {box("Customers can cancel their request", form.cancel, cancel => setForm({ ...form, cancel }),
+          "A “Cancel this request” button on the customer's request page, until the order is confirmed. They choose a reason, and you see it on the enquiry. Works as soon as you save.")}
         {box("Product brochures", form.brochure, brochure => setForm({ ...form, brochure }),
           "The brochure button on product pages. Changes after Publish changes. For your own PDF on one product, use Brochure link on that product.")}
 

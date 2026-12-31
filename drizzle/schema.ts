@@ -128,6 +128,9 @@ export const enquiries = pgTable(
     followUpDate: timestamp("followUpDate", { withTimezone: true }),
     // When a staff member first opened it; null shows the enquiry as unread.
     seenAt: timestamp("seenAt", { withTimezone: true }),
+    // The customer called their request off on its page; cleared when staff reopen it.
+    cancelledAt: timestamp("cancelledAt", { withTimezone: true }),
+    cancelReason: varchar("cancelReason", { length: 600 }),
     pageUrl: varchar("pageUrl", { length: 500 }),
     ip: varchar("ip", { length: 64 }),
     userAgent: varchar("userAgent", { length: 255 }),

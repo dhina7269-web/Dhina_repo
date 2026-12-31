@@ -691,3 +691,8 @@
 .adm-shell .adm-email-edit .adm-input { flex: 1 1 200px; }
 .adm-shell .adm-tool-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .adm-shell .adm-status-buttons + .adm-small { margin-top: 8px; }
+
+/* A request the customer cancelled */
+.adm-shell .adm-cancelled { margin-bottom: 18px; overflow-wrap: anywhere; }
+.adm-shell .adm-cancelled p { margin: 4px 0 0; }
+.adm-shell .adm-row-reason { color: var(--a-bad); font-size: 13px; overflow-wrap: anywhere; }

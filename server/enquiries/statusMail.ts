@@ -30,12 +30,17 @@ const WORDS: Partial<Record<StatusStep, { subject: string; text: string }>> = {
     subject: "is closed",
     text: "This request is now closed. If you still need help, please reply to this email or call us.",
   },
+  Cancelled: {
+    subject: "is cancelled",
+    text: "You cancelled this request, and we have stopped working on it. If this was a mistake or you change your mind, please reply to this email or call us.",
+  },
 };
 
 /** True when a customer should hear about a move from one step to another: forwards only. */
 export function worthMailing(before: StatusStep, after: StatusStep): boolean {
   if (before === after || !WORDS[after]) return false;
-  if (before === "Closed" || after === "Closed") return true;
+  const ended = (s: StatusStep) => s === "Closed" || s === "Cancelled";
+  if (ended(before) || ended(after)) return true;
   return STATUS_STEPS.indexOf(after) > STATUS_STEPS.indexOf(before);
 }
 

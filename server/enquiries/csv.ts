@@ -16,6 +16,8 @@ const COLUMNS: [string, (e: Enquiry) => unknown][] = [
   ["Received (UTC)", e => e.createdAt],
   ["Type", e => e.kind],
   ["Status", e => e.status],
+  ["Cancelled by customer (UTC)", e => e.cancelledAt],
+  ["Cancel reason", e => e.cancelReason],
   ["Name", e => e.name],
   ["Phone", e => e.phone],
   ["Email", e => e.email],

@@ -41,7 +41,7 @@ async function enquiryCounts() {
     count(and(sales, isNotNull(enquiries.followUpDate), lt(enquiries.followUpDate, new Date()), inArray(enquiries.status, ["new", "contacted"]))),
     countNew(),
   ]);
-  return { new: fresh.fresh, newJobs: fresh.freshJobs, replies: fresh.replies, today: todayN, week: weekN, unansweredOver24h: unanswered, unread, followUpsDue: overdue };
+  return { new: fresh.fresh, newJobs: fresh.freshJobs, replies: fresh.replies, cancelled: fresh.cancelled, today: todayN, week: weekN, unansweredOver24h: unanswered, unread, followUpsDue: overdue };
 }
 
 /** Enquiries per day for the last 14 days, zero-filled, in the site's time zone. */

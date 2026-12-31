@@ -41,6 +41,7 @@ const filterInput = z.object({
   followUp: z.boolean().optional(),
   replied: z.boolean().optional(),
   unverified: z.boolean().optional(),
+  cancelled: z.boolean().optional(),
 });
 const idInput = z.object({ id: z.number().int().positive() });
 
