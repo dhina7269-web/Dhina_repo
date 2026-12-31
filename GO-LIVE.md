@@ -15,15 +15,19 @@ Pudhu feature panna panna inga serthutte varuvom. Live-la pannadhum tick pannung
 
 | ✓ | Feature | Live-la enna pannanum |
 | --- | --- | --- |
-| [ ] | Quote follow-up, GST quote, online accept, saved replies, fix list (31 Dec 2026) | `pnpm db:migrate` run pannunga (`0013`). Illana Quotes, Products pages velai seiyaadhu. |
+| [ ] | Quote follow-up, GST quote, online accept, saved replies, fix list (31 Dec 2026) | `pnpm db:migrate` run pannunga (`0013`-la irundhu `0015` varai, ore command podhum). Illana Quotes, Products pages velai seiyaadhu. |
 | [ ] | GST quote | Admin → Quotes → **GST and bank details**-la GSTIN, bank account, usual terms podunga. |
 | [ ] | GST quote | Admin → Products → **Fix list** → HSN code. Oru category-ku motthamaa podalaam. Code-a accountant kitta confirm pannunga. |
 | [ ] | Online accept | `.env`-la `SITE_URL` sariyaa irukanum. Illana quote mail-la link varaadhu, illa thappaana address-ku pogum. |
 | [ ] | Saved replies | Admin → Enquiries → oru enquiry → **Edit saved replies**. 4 ready-made badhil iruku, ungaluku yetha maadhiri maathunga. |
 | [ ] | Announcement bar | Ippo "merry christmas"-nu iruku. Site settings-la maathunga illa empty pannunga, apram Publish. |
 | [ ] | WhatsApp number | Ippo landline number (8047643705) dhaan iruku. WhatsApp irukura mobile number podunga. |
-| [ ] | Customer reply admin-laye paakuradhu (31 Dec 2026) | `pnpm install`, `pnpm db:migrate` (`0014`) run pannunga. Gmail-na vera setting venaam: mail anuppura adhe account-a dhaan padikkum. Vera mail company-na `.env`-la `IMAP_HOST` podunga. |
+| [ ] | Customer reply admin-laye paakuradhu (31 Dec 2026) | `pnpm install` run pannunga (mela irukura `pnpm db:migrate`-um venum). Gmail-na vera setting venaam: mail anuppura adhe account-a dhaan padikkum. Vera mail company-na `.env`-la `IMAP_HOST` podunga. |
 | [ ] | Customer reply | Live-ku business-ku mattum oru thani Gmail account use pannunga. Unga computer-layum live-layum ore account irundha rendu edathulayum padikkum. |
+| [ ] | Request tracking, mail code, status mail, brochure (31 Dec 2026) | `SITE_URL`, `LINK_SECRET`, `SMTP_...` `.env`-la irukanum. Illana code mail pogaadhu, tracking link varaadhu. |
+| [ ] | Customer options | Admin → Site content → **Customer options** paarunga: mail code, tracking page, status mail, brochure ellaame ON-la iruku. Venaamnaa OFF pannitu **Publish**. |
+| [ ] | Contact email | Site settings-la unmaiyaana email podunga. Customer-ku pora mail-layum brochure-layum adhu dhaan theriyum. |
+| [ ] | Alert email | Dashboard-la "alert address illa"-nu vandhaa, Site settings-la illa `.env` `ALERT_TO`-la podunga. |
 | [ ] | Gmail password | Chat-la share pannadhaala pazhaya app password-a delete pannitu, live-ku pudhusu create pannunga. |
 
 ---

@@ -11,7 +11,6 @@ const GAP_LABEL: Record<Gap, string> = {
   description: "Description",
   stock: "Stock",
   hsn: "HSN code",
-  brochure: "Brochure",
   seo: "Search text",
 };
 
@@ -41,8 +40,7 @@ function GapField({ gap, item, busy, onSave }: { gap: Gap; item: Item; busy: boo
     if (gap === "price") onSave({ price: text, unit: unit.trim() });
     else if (gap === "description") onSave({ description: text.split("\n").map(s => s.trim()).filter(Boolean) });
     else if (gap === "seo") onSave({ seoDescription: text });
-    else if (gap === "hsn") onSave({ hsn: text });
-    else onSave({ brochure: text });
+    else onSave({ hsn: text });
   };
   const input = { className: "adm-input", autoFocus: true, required: true, value };
   return (
@@ -61,9 +59,6 @@ function GapField({ gap, item, busy, onSave }: { gap: Gap; item: Item; busy: boo
       )}
       {gap === "hsn" && (
         <label className="adm-field"><span>HSN code, 4 to 8 digits</span><input {...input} maxLength={8} inputMode="numeric" pattern="\d{4,8}" title="4 to 8 digits" onChange={e => setValue(e.target.value.replace(/\D/g, ""))} /></label>
-      )}
-      {gap === "brochure" && (
-        <label className="adm-field"><span>Link to the brochure PDF</span><input {...input} type="url" maxLength={500} placeholder="https://" onChange={e => setValue(e.target.value)} /></label>
       )}
       <button className="adm-btn" type="submit" disabled={busy || !text}>{busy ? "Saving…" : "Save and next"}</button>
     </form>

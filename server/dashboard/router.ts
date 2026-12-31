@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { activityLog, categories, emailLog, enquiries, galleryPhotos, products, publishes, quotes, users } from "../../drizzle/schema";
 import {
+  alertRecipient,
   exportGalleryPhotos,
   exportHeroSlides,
   exportHomeFeatured,
@@ -139,8 +140,9 @@ async function pendingChanges() {
 }
 
 /**
- * Email health for the dashboard: whether alerts can be sent at all, and the
- * most recent failure so a broken SMTP shows up instead of failing silently.
+ * Email health for the dashboard: whether alerts can be sent at all and to
+ * whom, and the last failure when nothing has been sent since, so a broken
+ * SMTP shows up instead of failing silently.
  */
 async function emailHealth() {
   const configured = Boolean(process.env.SMTP_HOST);
@@ -149,7 +151,7 @@ async function emailHealth() {
   // Same "last 7 days" window as the enquiry stats, in the site's time zone.
   const startOfToday = sql`(date_trunc('day', now() at time zone ${SITE_TZ}) at time zone ${SITE_TZ})`;
   const weekStart = sql`${startOfToday} - interval '6 days'`;
-  const [failures, lastOk, sent7d, failed7d] = await Promise.all([
+  const [failures, lastOk, sent7d, failed7d, alertTo] = await Promise.all([
     db
       .select({ id: emailLog.id, kind: emailLog.kind, error: emailLog.error, createdAt: emailLog.createdAt })
       .from(emailLog)
@@ -157,21 +159,24 @@ async function emailHealth() {
       .orderBy(desc(emailLog.id))
       .limit(1),
     db
-      .select({ createdAt: emailLog.createdAt })
+      .select({ id: emailLog.id, createdAt: emailLog.createdAt })
       .from(emailLog)
       .where(eq(emailLog.ok, true))
       .orderBy(desc(emailLog.id))
       .limit(1),
-    db.select({ n: sql<number>`count(*)` }).from(emailLog).where(gte(emailLog.createdAt, weekStart)),
+    db.select({ n: sql<number>`count(*)` }).from(emailLog).where(and(eq(emailLog.ok, true), gte(emailLog.createdAt, weekStart))),
     db
       .select({ n: sql<number>`count(*)` })
       .from(emailLog)
       .where(and(eq(emailLog.ok, false), gte(emailLog.createdAt, weekStart))),
+    alertRecipient(),
   ]);
+  const failure = failures[0];
   return {
     configured,
     inbox: await inboxHealth(),
-    lastFailure: failures[0] ?? null,
+    hasAlertRecipient: Boolean(alertTo),
+    lastFailure: failure && failure.id > (lastOk[0]?.id ?? 0) ? failure : null,
     lastSuccessAt: lastOk[0]?.createdAt ?? null,
     weekSent: Number(sent7d[0]?.n ?? 0),
     weekFailed: Number(failed7d[0]?.n ?? 0),

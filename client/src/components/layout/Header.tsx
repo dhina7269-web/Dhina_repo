@@ -68,6 +68,8 @@ export function Header() {
   return (
     <>
       <header ref={headerRef} className={headerClass}>
+        {/* PC, at the top of a page: the glass across the whole width. */}
+        <span className="hdr-strip" aria-hidden="true" />
         <div className="nav wrap">
           <Link
             href="/"

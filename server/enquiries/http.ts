@@ -6,11 +6,13 @@ import { createLimiter } from "../auth/rateLimit";
 import { clientIp, requireStaff } from "../auth/session";
 import { enquiriesCsv } from "./csv";
 import { allowedExtension, cleanFileName, filePath, MAX_FILE_BYTES, newFileKey } from "./files";
+import { getCustomerOptions } from "../content/store";
 import { mailConfigured, sendEnquiryAlert, sendEnquiryConfirmation } from "./notify";
 import { enquiryRef, quoteMessage, type QuoteItem } from "@shared/enquiry";
-import { publicStatus, statusToken, tokenId } from "./status";
+import { findRequest, publicStatus, statusToken, tokenId } from "./status";
 import { sendEnquirySmsAlert } from "../sms/alerts";
-import { exportEnquiries, getEnquiry, insertEnquiry, receivedFile } from "./store";
+import { codeFor, maySendCode, newTicket } from "./emailCode";
+import { emailKnown, exportEnquiries, getEnquiry, insertEnquiry, receivedFile } from "./store";
 
 /** 8 form submissions per IP per hour. */
 const submitLimit = createLimiter(8, 60 * 60_000);
@@ -109,11 +111,16 @@ enquiryRoutes.post(
     }
 
     try {
+      // A new address gets a code in its confirmation email. Never a reason to lose the enquiry.
+      const known = f.form === "enquiry" && (await emailKnown(f.email));
+      const wanted = f.form === "enquiry" && !known && (await getCustomerOptions()).emailCode;
+      const ask = wanted && mailConfigured() && maySendCode(f.email, ip);
       const saved = await insertEnquiry({
         kind: f.form === "job" ? "job" : items || f.product ? "quote" : "contact",
         name: f.name,
         email: f.email,
         phone: f.phone,
+        emailVerified: known ? true : wanted ? false : null,
         product: f.form === "enquiry" ? items?.[0]?.name || f.product || null : null,
         position: f.form === "job" ? f.position || null : null,
         message: items ? quoteMessage(items, f.message) : f.message,
@@ -125,14 +132,16 @@ enquiryRoutes.post(
         ip,
         userAgent: (req.headers["user-agent"] || "").slice(0, 255),
       });
+      const ticket = ask ? newTicket("enquiry", f.email, saved.id) : undefined;
       res.json({
         ok: true,
+        verify: ticket,
         reference: enquiryRef(saved.id, saved.createdAt),
         status: saved.kind === "job" ? undefined : `/request/${statusToken(saved.id)}`,
         confirmation: saved.kind !== "job" && Boolean(saved.email) && mailConfigured(),
       });
       void sendEnquiryAlert(saved);
-      void sendEnquiryConfirmation(saved);
+      void sendEnquiryConfirmation(saved, ticket && codeFor(ticket));
       void sendEnquirySmsAlert(saved);
     } catch (error) {
       console.error("[Enquiries] Could not save:", (error as Error).message);
@@ -162,6 +171,42 @@ enquiryRoutes.get("/api/request-status/:token", async (req: Request, res: Respon
     return;
   }
   res.json({ ok: true, ...status });
+});
+
+export const TRACK_OFF = "Online tracking is switched off at the moment. Please call us.";
+
+/** 10 wrong guesses per IP per 15 minutes. */
+const findLimit = createLimiter(10, 15 * 60_000);
+const findSchema = z.object({ reference: text(40).min(1), email: text(320).email() });
+
+/** The "Track your request" page: reference + email → the private link. */
+enquiryRoutes.post("/api/request-status/find", async (req: Request, res: Response) => {
+  const ip = clientIp(req);
+  res.setHeader("Cache-Control", "no-store");
+  if (findLimit.blockedFor(ip) > 0) {
+    res.status(429).json({ ok: false, message: "Too many tries. Please wait 15 minutes and try again." });
+    return;
+  }
+  const input = findSchema.safeParse(req.body);
+  let status: string | null = null;
+  try {
+    if (!(await getCustomerOptions()).trackPage) {
+      res.status(403).json({ ok: false, message: TRACK_OFF });
+      return;
+    }
+    if (input.success) status = await findRequest(input.data.reference, input.data.email);
+  } catch (error) {
+    console.error("[Enquiries] Could not look up a request:", (error as Error).message);
+    res.status(500).json({ ok: false });
+    return;
+  }
+  if (!status) {
+    // One answer for every mismatch, so it does not tell which part was wrong.
+    findLimit.fail(ip);
+    res.status(404).json({ ok: false, message: "No request matches this reference and email. Check both and try again." });
+    return;
+  }
+  res.json({ ok: true, status });
 });
 
 enquiryRoutes.get("/api/admin/enquiries/:id/file", requireStaff, async (req: Request, res: Response) => {
@@ -200,6 +245,7 @@ const exportQuery = z.object({
   assignedTo: z.string().regex(/^(unassigned|[1-9][0-9]{0,8})$/).optional(),
   followUp: z.enum(["true"]).optional(),
   replied: z.enum(["true"]).optional(),
+  unverified: z.enum(["true"]).optional(),
 });
 
 enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request, res: Response) => {
@@ -216,6 +262,7 @@ enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request,
     assignedTo: q.data.assignedTo === "unassigned" ? -1 : q.data.assignedTo ? Number(q.data.assignedTo) : undefined,
     followUp: q.data.followUp === "true" ? true : undefined,
     replied: q.data.replied === "true" ? true : undefined,
+    unverified: q.data.unverified === "true" ? true : undefined,
   };
   const rows = await exportEnquiries(filter);
   const day = new Date().toISOString().slice(0, 10);

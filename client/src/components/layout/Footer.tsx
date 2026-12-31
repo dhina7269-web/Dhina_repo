@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Link } from "wouter";
-import { phoneHref, siteSettings, whatsappHref } from "@/lib/settings";
+import { phoneHref, shows, siteSettings, whatsappHref } from "@/lib/settings";
 import { WORD_H, WORDMARK_GLYPHS } from "@/lib/oprlWordmark";
 import "./Footer.css";
 
@@ -78,6 +78,7 @@ export function Footer() {
           <h4>Catalogue</h4>
           <Link href="/">Home</Link>
           <Link href="/products">All products</Link>
+          {shows("track") && <Link href="/track">Track your request</Link>}
         </div>
         <div>
           <h4>Company</h4>

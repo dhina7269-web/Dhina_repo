@@ -14,6 +14,7 @@ import { EnquiryDetail, EnquiryList } from "./Enquiries";
 import { ProductEdit, ProductList } from "./Products";
 import { FixList } from "./FixList";
 import { UsersPage } from "./Users";
+import { CustomerOptionsPage } from "./CustomerOptions";
 import { ContentIndex, ContentJobs, ContentReviews, ContentSettings } from "./Content";
 import { ContentGallery, ContentHome } from "./ContentHome";
 import { Media } from "./Media";
@@ -693,6 +694,7 @@ export default function AdminApp() {
             <Route path="/admin/media" component={Media} />
             <Route path="/admin/content" component={ContentIndex} />
             <Route path="/admin/content/settings" component={ContentSettings} />
+            <Route path="/admin/content/customer-options" component={CustomerOptionsPage} />
             <Route path="/admin/content/home" component={ContentHome} />
             <Route path="/admin/content/gallery" component={ContentGallery} />
             <Route path="/admin/content/jobs" component={ContentJobs} />

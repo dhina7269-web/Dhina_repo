@@ -5,6 +5,7 @@ import { siteUrl } from "../_core/siteUrl";
 import { filePath } from "./files";
 import { alertRecipient, getSettings } from "../content/store";
 import { enquiryRef, itemsSummary, quoteItems } from "@shared/enquiry";
+import { CODE_MINUTES } from "./emailCode";
 import { statusUrl } from "./status";
 import { answersTo } from "../inbox/config";
 import { greetingName } from "@shared/quote";
@@ -101,7 +102,7 @@ export function mailConfigured(): boolean {
   return Boolean(process.env.SMTP_HOST);
 }
 
-export type MailKind = "enquiry_alert" | "enquiry_confirmation" | "password_reset" | "enquiry_reply" | "quote" | "quote_reminder" | "quote_accepted" | "followup_digest" | "followup_digest_test";
+export type MailKind = "enquiry_alert" | "enquiry_confirmation" | "enquiry_status" | "email_code" | "password_reset" | "enquiry_reply" | "quote" | "quote_reminder" | "quote_accepted" | "followup_digest" | "followup_digest_test";
 
 /**
  * Send a plain-text email through the configured SMTP (or log mode).
@@ -150,10 +151,11 @@ export async function sendMail(opts: {
 }
 
 /** Send the alert. Never throws: a mail problem must not lose the enquiry. */
-export async function sendEnquiryAlert(e: Enquiry): Promise<void> {
+export async function sendEnquiryAlert(e: Enquiry, corrected = false): Promise<void> {
   const t = getTransporter();
   const to = await alertRecipient();
   if (!t || !to) return;
+  const subject = corrected ? oneLine(`Corrected email address – ${alertSubject(e)}`, 200) : alertSubject(e);
   try {
     const attachment = e.fileKey && filePath(e.fileKey);
     const info = await t.sendMail({
@@ -161,24 +163,48 @@ export async function sendEnquiryAlert(e: Enquiry): Promise<void> {
       to,
       // Replies go straight to the visitor.
       replyTo: e.email ? { name: oneLine(e.name, 100), address: e.email } : undefined,
-      subject: alertSubject(e),
+      subject,
       text: alertText(e),
       attachments: attachment ? [{ filename: e.fileName || "cv", path: attachment }] : undefined,
     });
     if (process.env.SMTP_HOST === "log") console.log("[Mail] (log mode)", JSON.stringify(JSON.parse(info.message as string), null, 1));
-    await recordEmail({ kind: "enquiry_alert", to, subject: alertSubject(e), ok: true, enquiryId: e.id });
+    await recordEmail({ kind: "enquiry_alert", to, subject, ok: true, enquiryId: e.id });
   } catch (error) {
     const message = (error as Error).message;
     console.error(`[Mail] Alert for enquiry ${e.id} failed:`, message);
-    await recordEmail({ kind: "enquiry_alert", to, subject: alertSubject(e), ok: false, error: message, enquiryId: e.id });
+    await recordEmail({ kind: "enquiry_alert", to, subject, ok: false, error: message, enquiryId: e.id });
   }
 }
 
-const escHtml = (s: string) =>
+export const escHtml = (s: string) =>
   s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-/** The email a visitor gets after sending a quote request or a message. */
-export function confirmationEmail(e: Enquiry, company: { phone: string; email: string }) {
+const codeHtml = (code: string) =>
+  `<div style="margin:0 0 18px;padding:14px 16px;border-radius:8px;border:1px solid #c4d7ea">
+      <div style="font-size:13px;color:#6b7684">Your code</div>
+      <div style="font-size:26px;font-weight:700;letter-spacing:.2em;color:#0c477a">${code}</div>
+      <div style="font-size:13px;color:#6b7684">Enter it on our website within ${CODE_MINUTES} minutes to confirm your email address.</div>
+    </div>`;
+
+/** Only a code: a new one after a request, or for the "Track your request" page. The subject never holds the code. */
+export function codeEmail(code: string) {
+  return {
+    subject: "Your OPRL Biosciences code",
+    text: [`Your code: ${code}`, "", `Enter it on our website within ${CODE_MINUTES} minutes to confirm your email address.`, "If you did not ask for it, you can ignore this email.", "", "--", "OPRL Biosciences"].join("\n"),
+    html: `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#1d2733">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:10px;padding:24px">
+    ${codeHtml(code)}
+    <p style="margin:0 0 14px;font-size:13px;color:#6b7684">If you did not ask for it, you can ignore this email.</p>
+    <p style="margin:0;font-size:13px"><b>OPRL Biosciences</b></p>
+  </div>
+</body></html>`,
+  };
+}
+
+export const sendCodeEmail = (to: string, code: string, enquiryId?: number) => sendMail({ to, ...codeEmail(code), kind: "email_code", enquiryId });
+
+/** The email a visitor gets after sending a quote request or a message, with a code when their address is not proven yet. */
+export function confirmationEmail(e: Enquiry, company: { phone: string; email: string }, code?: string) {
   const ref = enquiryRef(e.id, e.createdAt);
   const site = siteUrl();
   const quote = e.kind === "quote";
@@ -200,6 +226,8 @@ export function confirmationEmail(e: Enquiry, company: { phone: string; email: s
     `Dear ${first},`,
     "",
     intro,
+    "",
+    code ? `Your code: ${code} (enter it on our website within ${CODE_MINUTES} minutes to confirm your email address)` : "",
     "",
     `Your reference: ${ref}`,
     track ? `Check its progress: ${track}` : "",
@@ -237,6 +265,7 @@ export function confirmationEmail(e: Enquiry, company: { phone: string; email: s
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:10px;padding:24px">
     <p style="margin:0 0 14px">Dear ${escHtml(first)},</p>
     <p style="margin:0 0 18px;line-height:1.5">${escHtml(intro)}</p>
+    ${code ? codeHtml(code) : ""}
     <div style="margin:0 0 18px;padding:14px 16px;border-radius:8px;background:#eef4fa">
       <div style="font-size:12px;color:#6b7684;text-transform:uppercase;letter-spacing:.06em">Your reference</div>
       <div style="font-size:20px;font-weight:700;color:#0c477a">${ref}</div>
@@ -252,13 +281,14 @@ export function confirmationEmail(e: Enquiry, company: { phone: string; email: s
 }
 
 /** Confirm a quote request or message to the visitor. Never throws. */
-export async function sendEnquiryConfirmation(e: Enquiry): Promise<void> {
-  if (e.kind === "job" || !e.email) return;
+export async function sendEnquiryConfirmation(e: Enquiry, code?: string): Promise<boolean> {
+  if (e.kind === "job" || !e.email) return false;
   try {
     const settings = await getSettings();
-    const mail = confirmationEmail(e, { phone: settings.phone, email: settings.email });
-    await sendMail({ to: e.email, ...mail, replyTo: answersTo(settings.email), kind: "enquiry_confirmation", enquiryId: e.id });
+    const mail = confirmationEmail(e, { phone: settings.phone, email: settings.email }, code);
+    return await sendMail({ to: e.email, ...mail, replyTo: answersTo(settings.email), kind: "enquiry_confirmation", enquiryId: e.id });
   } catch (error) {
     console.error(`[Mail] Confirmation for enquiry ${e.id} failed:`, (error as Error).message);
+    return false;
   }
 }

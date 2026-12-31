@@ -1,3 +1,4 @@
+import { CustomerTracking, EmailField } from "./CustomerTools";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
@@ -24,6 +25,7 @@ type EnquiryRow = {
   followUpDate: Date | null;
   seenAt: Date | null;
   hasNewReply: boolean;
+  emailVerified: boolean | null;
   createdAt: Date;
 };
 
@@ -83,10 +85,11 @@ function useFilters(area: Area) {
   const assignedTo = assignedToParam === "unassigned" ? -1 : assignedToParam ? Number(assignedToParam) : undefined;
   const followUp = p.get("followUp") === "true" ? true : undefined;
   const replied = p.get("replied") === "true" ? true : undefined;
+  const unverified = p.get("unverified") === "true" ? true : undefined;
   const q = p.get("q") || "";
   const page = Math.max(1, Number(p.get("page")) || 1);
-  function set(next: Partial<{ status: Status | undefined; kind: Kind | undefined; assignedTo: number | undefined; followUp: boolean | undefined; replied: boolean | undefined; q: string; page: number }>) {
-    const merged = { status, kind, assignedTo, followUp, replied, q, page: 1, ...next };
+  function set(next: Partial<{ status: Status | undefined; kind: Kind | undefined; assignedTo: number | undefined; followUp: boolean | undefined; replied: boolean | undefined; unverified: boolean | undefined; q: string; page: number }>) {
+    const merged = { status, kind, assignedTo, followUp, replied, unverified, q, page: 1, ...next };
     const out = new URLSearchParams();
     if (merged.status) out.set("status", merged.status);
     if (merged.kind) out.set("kind", merged.kind);
@@ -94,23 +97,25 @@ function useFilters(area: Area) {
     else if (merged.assignedTo) out.set("assignedTo", String(merged.assignedTo));
     if (merged.followUp) out.set("followUp", "true");
     if (merged.replied) out.set("replied", "true");
+    if (merged.unverified) out.set("unverified", "true");
     if (merged.q) out.set("q", merged.q);
     if (merged.page > 1) out.set("page", String(merged.page));
     const qs = out.toString();
     navigate(`${AREAS[area].base}${qs ? `?${qs}` : ""}`);
   }
-  return { status, kind, assignedTo, followUp, replied, q, page, set };
+  return { status, kind, assignedTo, followUp, replied, unverified, q, page, set };
 }
 
 export function EnquiryList({ area = "sales" }: { area?: Area }) {
-  const { status, kind, assignedTo, followUp, replied, q, page, set } = useFilters(area);
+  const { status, kind, assignedTo, followUp, replied, unverified, q, page, set } = useFilters(area);
   const words = AREAS[area];
   const [text, setText] = useState(q);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<Status | "">("");
   const [bulkAssignedTo, setBulkAssignedTo] = useState<string>("");
+  const [bulkEmail, setBulkEmail] = useState(false);
   useEffect(() => setText(q), [q]);
-  const filters = { area, kind, q: q || undefined, assignedTo, followUp, replied };
+  const filters = { area, kind, q: q || undefined, assignedTo, followUp, replied, unverified };
   const counts = trpc.enquiries.counts.useQuery(filters, { placeholderData: prev => prev });
   const users = trpc.users.list.useQuery();
   const list = trpc.enquiries.list.useQuery(
@@ -130,13 +135,13 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
   const bulkUpdate = trpc.enquiries.bulkUpdate.useMutation({ onError: e => toast(e.message, "error") });
   const bulkDelete = trpc.enquiries.bulkDelete.useMutation({ onError: e => toast(e.message, "error") });
   // A selection only makes sense for the rows on screen.
-  const viewKey = `${area}|${status}|${kind}|${assignedTo}|${followUp}|${replied}|${q}|${page}`;
+  const viewKey = `${area}|${status}|${kind}|${assignedTo}|${followUp}|${replied}|${unverified}|${q}|${page}`;
   useEffect(() => setSelected(new Set()), [viewKey]);
   const data = list.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
-  const narrowed = Boolean(kind || q || assignedTo || followUp || replied);
-  const clearFilters = () => set({ kind: undefined, q: "", assignedTo: undefined, followUp: undefined, replied: undefined });
+  const narrowed = Boolean(kind || q || assignedTo || followUp || replied || unverified);
+  const clearFilters = () => set({ kind: undefined, q: "", assignedTo: undefined, followUp: undefined, replied: undefined, unverified: undefined });
 
   const exportParams = new URLSearchParams({ area });
   if (status) exportParams.set("status", status);
@@ -146,6 +151,7 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
   else if (assignedTo) exportParams.set("assignedTo", String(assignedTo));
   if (followUp) exportParams.set("followUp", "true");
   if (replied) exportParams.set("replied", "true");
+  if (unverified) exportParams.set("unverified", "true");
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
@@ -176,11 +182,13 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
         ids,
         status: bulkStatus || undefined,
         assignedTo: bulkAssignedTo === "unassign" ? null : bulkAssignedTo ? Number(bulkAssignedTo) : undefined,
+        emailCustomers: area === "sales" && Boolean(bulkStatus) && bulkEmail,
       },
       {
         onSuccess: r => {
           setBulkStatus("");
           setBulkAssignedTo("");
+          setBulkEmail(false);
           afterBulk();
           toast(`Updated ${r.count} ${r.count === 1 ? words.one : words.many}.`);
         },
@@ -263,6 +271,12 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
           <input type="checkbox" checked={Boolean(replied)} onChange={e => set({ replied: e.target.checked || undefined })} />
           New reply
         </label>
+        {area === "sales" && (
+          <label className="adm-check">
+            <input type="checkbox" checked={Boolean(unverified)} onChange={e => set({ unverified: e.target.checked || undefined })} />
+            Email not verified
+          </label>
+        )}
         {narrowed && (
           <button className="adm-btn adm-btn-ghost" type="button" onClick={clearFilters}>Clear filters</button>
         )}
@@ -285,6 +299,12 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
                 <option key={u.id} value={u.id}>{u.name}</option>
               ))}
             </select>
+            {area === "sales" && bulkStatus && bulkStatus !== "spam" && (
+              <label className="adm-check">
+                <input type="checkbox" checked={bulkEmail} onChange={e => setBulkEmail(e.target.checked)} />
+                Email the customers
+              </label>
+            )}
             <button className="adm-btn adm-btn-sm" onClick={onBulkUpdate} disabled={bulkUpdate.isPending || (!bulkStatus && !bulkAssignedTo)}>
               Apply
             </button>
@@ -352,6 +372,7 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
                   {e.hasNewReply && <span className="adm-badge k-unread">New reply</span>}
                   <span className={`adm-badge k-${e.kind}`}>{KIND_LABEL[e.kind]}</span>
                   <b>{e.name}</b>
+                  {e.emailVerified === false && <span className="adm-badge k-overdue">Email not verified</span>}
                   {e.hasFile && <span className="adm-clip">CV</span>}
                   {e.assigneeName && <span className="adm-muted adm-small">→ {e.assigneeName}</span>}
                   {e.followUpDate && (e.status === "new" || e.status === "contacted") && new Date(e.followUpDate) < new Date() && <span className="adm-badge k-overdue">Overdue</span>}
@@ -507,6 +528,7 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
   const update = trpc.enquiries.update.useMutation({
     onSuccess: data => {
       utils.enquiries.get.setData({ id }, data);
+      void utils.enquiries.tracking.invalidate({ id });
       void utils.enquiries.list.invalidate();
       void utils.enquiries.counts.invalidate();
       void utils.enquiries.badges.invalidate();
@@ -620,7 +642,9 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
               ) : "–"}
             </dd>
             <dt>Email</dt>
-            <dd>{e.email ? <a href={`mailto:${e.email}`}>{e.email}</a> : "–"}</dd>
+            <dd>
+              {e.kind === "job" ? (e.email ? <a href={`mailto:${e.email}`}>{e.email}</a> : "–") : <EmailField key={e.id} id={e.id} email={e.email} verified={e.emailVerified} />}
+            </dd>
             {e.product && (<><dt>Product</dt><dd>{e.product}</dd></>)}
             {e.position && (<><dt>Position</dt><dd>{e.position}</dd></>)}
             {e.hasFile && (
@@ -740,6 +764,7 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
               </button>
             ))}
           </div>
+          {e.kind !== "job" && e.source === "website" && <CustomerTracking id={e.id} name={e.name} email={e.email} phoneDigits={phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits} />}
 
           <h2 className="adm-sub">Assignment</h2>
           <select

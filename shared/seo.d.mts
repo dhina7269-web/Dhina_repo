@@ -8,7 +8,7 @@ type SeoProduct = {
   seoDescription?: string;
 };
 export const PAGE_SEO: Record<
-  "/" | "/about" | "/products" | "/photos" | "/reviews" | "/careers" | "/contact" | "/site-map" | "/terms",
+  "/" | "/about" | "/products" | "/photos" | "/reviews" | "/careers" | "/contact" | "/track" | "/site-map" | "/terms",
   PageSeo
 >;
 export const OLD_PAGES: Record<string, string>;

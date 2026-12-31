@@ -1,6 +1,6 @@
 {
-  "id": "8f6ce48a-7bd8-44fb-8cb1-9f303df73cd0",
-  "prevId": "78eae53e-312b-4acb-8090-f86dcf2a93e6",
+  "id": "a66220b8-0898-4f26-a158-163e0ed7271e",
+  "prevId": "84118f28-fba0-4ae8-ac9a-6c4db87af03f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -238,12 +238,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "messageId": {
-          "name": "messageId",
-          "type": "varchar(500)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "createdAt": {
           "name": "createdAt",
           "type": "timestamp with time zone",
@@ -273,21 +267,6 @@
           "columns": [
             {
               "expression": "enquiryId",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "email_log_message_idx": {
-          "name": "email_log_message_idx",
-          "columns": [
-            {
-              "expression": "messageId",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -346,6 +325,12 @@
         "email": {
           "name": "email",
           "type": "varchar(320)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "emailVerified": {
+          "name": "emailVerified",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         },
@@ -823,118 +808,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.inbound_emails": {
-      "name": "inbound_emails",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "enquiryId": {
-          "name": "enquiryId",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "messageId": {
-          "name": "messageId",
-          "type": "varchar(500)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fromAddress": {
-          "name": "fromAddress",
-          "type": "varchar(320)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fromName": {
-          "name": "fromName",
-          "type": "varchar(200)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subject": {
-          "name": "subject",
-          "type": "varchar(300)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "files": {
-          "name": "files",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "automatic": {
-          "name": "automatic",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "receivedAt": {
-          "name": "receivedAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "seenAt": {
-          "name": "seenAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "inbound_emails_enquiry_idx": {
-          "name": "inbound_emails_enquiry_idx",
-          "columns": [
-            {
-              "expression": "enquiryId",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "inbound_emails_messageId_unique": {
-          "name": "inbound_emails_messageId_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "messageId"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.jobs": {
       "name": "jobs",
       "schema": "",
@@ -1119,56 +992,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.mail_sync": {
-      "name": "mail_sync",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "mailbox": {
-          "name": "mailbox",
-          "type": "varchar(400)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "uidValidity": {
-          "name": "uidValidity",
-          "type": "varchar(40)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lastUid": {
-          "name": "lastUid",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "lastOkAt": {
-          "name": "lastOkAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -1521,12 +1344,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "hsn": {
-          "name": "hsn",
-          "type": "varchar(8)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "hidden": {
           "name": "hidden",
           "type": "boolean",
@@ -1705,12 +1522,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "customerGstin": {
-          "name": "customerGstin",
-          "type": "varchar(15)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "items": {
           "name": "items",
           "type": "jsonb",
@@ -1747,42 +1558,6 @@
         "sentAt": {
           "name": "sentAt",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "copiedFromId": {
-          "name": "copiedFromId",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lastReminderAt": {
-          "name": "lastReminderAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acceptedAt": {
-          "name": "acceptedAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acceptedBy": {
-          "name": "acceptedBy",
-          "type": "varchar(160)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acceptedPo": {
-          "name": "acceptedPo",
-          "type": "varchar(80)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acceptedNote": {
-          "name": "acceptedNote",
-          "type": "varchar(1000)",
           "primaryKey": false,
           "notNull": false
         },
@@ -1839,51 +1614,6 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.reply_templates": {
-      "name": "reply_templates",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updatedAt": {
-          "name": "updatedAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -2142,8 +1872,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "quoteDetails": {
-          "name": "quoteDetails",
+        "customerOptions": {
+          "name": "customerOptions",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false

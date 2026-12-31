@@ -1,5 +1,5 @@
 {
-  "id": "78eae53e-312b-4acb-8090-f86dcf2a93e6",
+  "id": "84118f28-fba0-4ae8-ac9a-6c4db87af03f",
   "prevId": "1716b907-cdfb-480c-9413-6b4506671c70",
   "version": "7",
   "dialect": "postgresql",
@@ -325,6 +325,12 @@
         "email": {
           "name": "email",
           "type": "varchar(320)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "emailVerified": {
+          "name": "emailVerified",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         },
@@ -1338,12 +1344,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "hsn": {
-          "name": "hsn",
-          "type": "varchar(8)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "hidden": {
           "name": "hidden",
           "type": "boolean",
@@ -1522,12 +1522,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "customerGstin": {
-          "name": "customerGstin",
-          "type": "varchar(15)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "items": {
           "name": "items",
           "type": "jsonb",
@@ -1564,42 +1558,6 @@
         "sentAt": {
           "name": "sentAt",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "copiedFromId": {
-          "name": "copiedFromId",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lastReminderAt": {
-          "name": "lastReminderAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acceptedAt": {
-          "name": "acceptedAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acceptedBy": {
-          "name": "acceptedBy",
-          "type": "varchar(160)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acceptedPo": {
-          "name": "acceptedPo",
-          "type": "varchar(80)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acceptedNote": {
-          "name": "acceptedNote",
-          "type": "varchar(1000)",
           "primaryKey": false,
           "notNull": false
         },
@@ -1656,51 +1614,6 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.reply_templates": {
-      "name": "reply_templates",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updatedAt": {
-          "name": "updatedAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -1955,12 +1868,6 @@
         },
         "homeContent": {
           "name": "homeContent",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "quoteDetails": {
-          "name": "quoteDetails",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false

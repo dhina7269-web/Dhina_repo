@@ -3,6 +3,7 @@ import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { quotes } from "../../drizzle/schema";
 import { requireDb } from "../db";
+import { sendStatusEmail } from "../enquiries/statusMail";
 import { siteUrl } from "../_core/siteUrl";
 import { createLimiter } from "../auth/rateLimit";
 import { clientIp } from "../auth/session";
@@ -136,6 +137,8 @@ async function afterAccept(q: typeof quotes.$inferSelect) {
     if (q.enquiryId) {
       const e = await getEnquiry(q.enquiryId);
       if (e && e.status !== "closed" && e.status !== "spam") await updateEnquiry(e.id, { status: "closed" }, 0);
+      // "Order confirmed", unless that email is switched off in Customer options.
+      await sendStatusEmail(q.enquiryId);
     }
     const to = await alertRecipient();
     if (!to) return;

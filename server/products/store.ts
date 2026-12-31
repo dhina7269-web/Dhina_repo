@@ -56,7 +56,6 @@ export const gapFillInput = z.object({
   description: z.array(z.string().trim().min(1).max(5000)).min(1).max(100).optional(),
   availability: availabilityInput.exclude([""]).optional(),
   hsn: z.string().trim().regex(HSN_RE, "An HSN code is 4 to 8 digits.").optional(),
-  brochure: z.string().trim().url("Enter a full link, starting with https://").max(500).optional(),
   seoDescription: z.string().trim().min(1).max(500).optional(),
 });
 export type GapFill = z.infer<typeof gapFillInput>;
@@ -88,7 +87,6 @@ const gapSql: Record<Gap, SQL> = {
   description: sql`${products.description} = '[]'::jsonb`,
   stock: emptySql(products.availability),
   hsn: emptySql(products.hsn),
-  brochure: emptySql(products.brochure),
   seo: weakSeoSql,
 };
 

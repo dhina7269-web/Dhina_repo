@@ -12,10 +12,12 @@ import {
 } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { logActivity } from "../activity/store";
+import { MAILED_STEPS } from "@shared/customerOptions";
 import { cleanLayout, cleanTexts, HIDEABLE, MOVABLE, SPACED, type HomeLayout, type SpaceSize } from "@shared/homeContent";
 import {
   contentStore,
   changeMobileSlides,
+  getCustomerOptions,
   getStoredHome,
   getSettings,
   listGalleryPhotos,
@@ -29,6 +31,7 @@ import {
   listMobileSlides,
   saveHomeVersion,
   updateStoredHome,
+  saveCustomerOptions,
   saveSettings,
 } from "./store";
 
@@ -128,6 +131,24 @@ export const contentRouter = router({
           }
         }
         return saved;
+      }),
+  }),
+
+  // ---------- customer options ----------
+  customerOptions: router({
+    get: protectedProcedure.query(() => getCustomerOptions()),
+    update: adminProcedure
+      .input(
+        z.object({
+          emailCode: z.boolean(),
+          trackPage: z.boolean(),
+          statusMails: z.array(z.enum(MAILED_STEPS)).max(MAILED_STEPS.length),
+          brochure: z.boolean(),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        await saveCustomerOptions(input, ctx.user.id);
+        return input;
       }),
   }),
 

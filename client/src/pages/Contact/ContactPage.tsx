@@ -14,7 +14,7 @@ import {
 import { Link } from "wouter";
 import { ContactForm } from "@/components/ContactForm";
 import { PageIntro } from "@/components/PageIntro";
-import { phoneHref, siteSettings, whatsappHref } from "@/lib/settings";
+import { phoneHref, shows, siteSettings, whatsappHref } from "@/lib/settings";
 import { meta } from "@/lib/meta";
 import { PAGE_SEO } from "@shared/seo.mjs";
 import { ContactMap } from "./ContactMap";
@@ -160,6 +160,11 @@ export function ContactPage() {
             Share your requirements below and our Chennai team will respond
             with technical details and formal pricing.
           </p>
+          {shows("track") && (
+            <p className="contact-track">
+              Already sent a request? <Link href="/track">Track your request</Link>
+            </p>
+          )}
           <div className="quote-hint-pills" aria-label="Helpful quote details">
             <span>Product name</span>
             <span>Specifications</span>

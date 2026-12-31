@@ -681,3 +681,13 @@
   body.adm-printing :is(.adm-shell, .adm-main) { display: block; }
   body.adm-printing .adm-print-page { padding: 0; border: 0; border-radius: 0; overflow: visible; }
 }
+
+/* Customer options, and the customer tools on an enquiry */
+.adm-shell .adm-option { padding: 12px 0; border-top: 1px solid var(--a-line-soft); }
+.adm-shell .adm-option .adm-check + .adm-hint { margin: 4px 0 0 27px; max-width: 68ch; }
+.adm-shell .adm-link-row { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+.adm-shell .adm-link-row button { padding: 4px 0; border: 0; background: none; color: #0d4779; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.adm-shell .adm-email-edit { flex-wrap: wrap; }
+.adm-shell .adm-email-edit .adm-input { flex: 1 1 200px; }
+.adm-shell .adm-tool-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.adm-shell .adm-status-buttons + .adm-small { margin-top: 8px; }

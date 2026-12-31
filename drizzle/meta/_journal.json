@@ -96,15 +96,22 @@
     {
       "idx": 13,
       "version": "7",
-      "when": 1798696113896,
-      "tag": "0013_quote-follow-up-gst-replies",
+      "when": 1798700449598,
+      "tag": "0013_email-verified",
       "breakpoints": true
     },
     {
       "idx": 14,
       "version": "7",
-      "when": 1798700818489,
-      "tag": "0014_customer-replies",
+      "when": 1798700860026,
+      "tag": "0014_customer-options",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798702048217,
+      "tag": "0015_quotes-and-replies",
       "breakpoints": true
     }
   ]

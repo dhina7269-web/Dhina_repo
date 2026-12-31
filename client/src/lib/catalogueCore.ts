@@ -63,6 +63,11 @@ export const price = (p: Product) =>
 /** The price as a number; 0 when there is none. */
 export const priceValue = (p: Product) =>
   parseFloat((p.price ?? "").replace(/,/g, "")) || 0;
+/** The brochure link set in the admin panel. Old IndiaMART links do not count: the site makes its own. */
+export const ownBrochure = (p: { brochure?: string }) => {
+  const link = p.brochure?.trim() ?? "";
+  return /(indiamart|imimg)\.com/i.test(link) ? "" : link;
+};
 export const catPath = (name: string) => `/category/${slug(name)}`;
 export const productPath = (p: Product) => `/products/${p.slug}`;
 export const nameWords = (s: string) =>

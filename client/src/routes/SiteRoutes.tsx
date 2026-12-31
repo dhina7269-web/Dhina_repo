@@ -15,6 +15,7 @@ import "@/components/ProductCard.css";
 import "@/pages/Products/ProductsPage.css";
 import { QuotePage } from "@/pages/Quote/QuotePage";
 import { RequestStatusPage } from "@/pages/RequestStatus/RequestStatusPage";
+import { TrackPage } from "@/pages/RequestStatus/TrackPage";
 import { ReviewsPage } from "@/pages/Reviews/ReviewsPage";
 import { cataloguePages, loadCatalogue } from "@/routes/catalogueLoader";
 
@@ -47,6 +48,7 @@ export default function Home() {
         <Route path="/reviews" component={ReviewsPage} />
         <Route path="/careers" component={CareersPage} />
         <Route path="/contact" component={ContactPage} />
+        <Route path="/track" component={TrackPage} />
         <Route path="/request/:token">
           {p => <RequestStatusPage token={p.token} />}
         </Route>

@@ -1,0 +1,46 @@
+/* The emailed code: after a quote request and on "Track your request". */
+.ec-box {
+  width: 100%;
+  margin: 4px 0 18px;
+  padding: 16px;
+  text-align: left;
+  background: var(--blue-soft, #eaf1f8);
+  border-radius: 12px;
+}
+.ec-box h3 { margin: 0 0 6px; color: var(--heading, #0a2a47); font-size: 16px; }
+.ec-box p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.ec-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin: 0 0 10px; }
+.ec-form label { flex: 1 1 160px; min-width: 0; margin: 0; }
+.ec-form input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  color: var(--heading, #0a2a47);
+  font-size: 16px;
+  background: #fff;
+  border: 1px solid #b9cbdd;
+  border-radius: 10px;
+}
+.ec-form input:focus { border-color: var(--logo, #0d4779); outline: 2px solid rgba(13, 71, 121, .25); }
+.ec-form input[name="code"] { font-weight: 700; letter-spacing: .22em; }
+.ec-form input[name="code"]::placeholder { color: #a9b6c4; font-weight: 400; }
+.ec-form .button { flex: none; min-height: 46px; margin: 0; }
+.ec-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.ec-links button {
+  padding: 6px 0;
+  color: var(--logo, #0d4779);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ec-links button:hover { color: var(--orange, #d96b27); }
+.ec-box .ec-error, .rs-card .ec-error { margin: 0 0 10px; color: #a52a12; font-size: 14px; font-weight: 600; }
+.ec-box .ec-note { color: #14663a; font-weight: 600; }
+.ec-box .ec-help { margin: 8px 0 0; color: var(--muted, #5d6876); font-size: 13px; }
+.ec-done { display: flex; align-items: center; gap: 8px; margin: 4px 0 18px; color: #14663a; font-weight: 700; overflow-wrap: anywhere; }
+.ec-done svg { flex: none; }

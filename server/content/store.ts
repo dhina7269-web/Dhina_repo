@@ -26,6 +26,7 @@ import {
   type StoredHome,
   type StoredSlide,
 } from "../../shared/homeContent";
+import { customerOptions, hiddenParts, type CustomerOptions } from "../../shared/customerOptions";
 import { requireDb } from "../db";
 import { dataDir } from "../products/paths";
 import { logActivities, logActivity } from "../activity/store";
@@ -77,6 +78,7 @@ export async function getSettings(): Promise<SiteSettingsJson> {
   const base = { ...DEFAULT_SETTINGS, ...fileValues };
   const r = rows[0];
   if (!r) return base;
+  const hide = hiddenParts(customerOptions(r.customerOptions));
   return {
     phone: r.phone ?? base.phone,
     phoneIntl: r.phoneIntl ?? base.phoneIntl,
@@ -86,7 +88,24 @@ export async function getSettings(): Promise<SiteSettingsJson> {
     alertTo: r.alertTo ?? base.alertTo,
     // Only present when set, so older published copies still compare equal.
     ...((r.announcement ?? base.announcement) ? { announcement: (r.announcement ?? base.announcement)! } : {}),
+    ...(hide.length ? { hide } : {}),
   };
+}
+
+/** What customers are sent and may use after a request. */
+export async function getCustomerOptions(): Promise<CustomerOptions> {
+  const db = await requireDb();
+  const [row] = await db.select({ saved: siteSettings.customerOptions }).from(siteSettings).limit(1);
+  return customerOptions(row?.saved);
+}
+
+export async function saveCustomerOptions(options: CustomerOptions, userId: number) {
+  const db = await requireDb();
+  await db
+    .insert(siteSettings)
+    .values({ id: 1, customerOptions: options })
+    .onConflictDoUpdate({ target: siteSettings.id, set: { customerOptions: options, updatedAt: new Date() } });
+  await logActivity({ action: "updated", entityType: "content", entityId: 0, userId, changes: { content: "customer options" } });
 }
 
 export async function saveSettings(input: SiteSettingsJson, userId: number) {

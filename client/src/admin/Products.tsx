@@ -26,7 +26,7 @@ export const imgUrl = (name: string) =>
 const VIS_LABEL: Record<Visibility, string> = { all: "All", live: "On site", hidden: "Disabled" };
 const VISITABS: Visibility[] = ["all", "live", "hidden"];
 const SORT_LABEL: Record<Sort, string> = { site: "Site order", updated: "Recently edited", name: "Name A–Z", price: "Price, low to high" };
-const MISSING_LABEL: Record<Missing, string> = { images: "Without a picture", price: "Without a price", description: "Without a description", stock: "Without a stock status", hsn: "Without an HSN code", brochure: "Without a brochure", seo: "Weak search text" };
+const MISSING_LABEL: Record<Missing, string> = { images: "Without a picture", price: "Without a price", description: "Without a description", stock: "Without a stock status", hsn: "Without an HSN code", seo: "Weak search text" };
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -874,7 +874,7 @@ export function ProductEdit({ id }: { id: string }) {
             <Field label="HSN code" hint="4 to 8 digits. Filled in on quotations; not shown on the website.">
               <input className="adm-input" value={form.hsn} onChange={e => set("hsn", e.target.value.replace(/\D/g, ""))} maxLength={8} inputMode="numeric" pattern="\d{4,8}" title="4 to 8 digits" />
             </Field>
-            <Field label="Brochure link" hint="External PDF URL">
+            <Field label="Brochure link" hint="Leave empty: the website makes the brochure from these details. Add a link only for your own PDF. IndiaMART links are not shown.">
               <input className="adm-input" value={form.brochure} onChange={e => set("brochure", e.target.value)} maxLength={500} type="url" />
             </Field>
             <Field label="Source URL" hint="Original catalogue page">

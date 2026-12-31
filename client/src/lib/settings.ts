@@ -1,4 +1,5 @@
 import settingsData from "@/data/settings.json";
+import type { HideablePart } from "@shared/customerOptions";
 
 /** Site-wide contact details, published from Admin → Content → Settings. */
 export const siteSettings = settingsData as {
@@ -8,7 +9,11 @@ export const siteSettings = settingsData as {
   email: string;
   address: string[];
   announcement?: string;
+  hide?: HideablePart[];
 };
+
+/** False for a part switched off in Admin → Site content → Customer options. */
+export const shows = (part: HideablePart) => !siteSettings.hide?.includes(part);
 
 export const phoneHref = siteSettings.phoneIntl
   ? `tel:${siteSettings.phoneIntl.replace(/[^+\d]/g, "")}`

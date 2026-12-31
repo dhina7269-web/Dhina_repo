@@ -8,6 +8,7 @@ import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 import { logActivity } from "../activity/store";
 import { getEnquiry, updateEnquiry } from "../enquiries/store";
 import { mailConfigured, sendMail } from "../enquiries/notify";
+import { currentStep, mailStatusChanges } from "../enquiries/statusMail";
 import { getSettings } from "../content/store";
 import { greetingName, GSTIN_RE, HSN_RE, IFSC_RE, quoteNumber, quoteTotals } from "@shared/quote";
 import { quoteUrl } from "../enquiries/status";
@@ -243,6 +244,7 @@ export const quotesRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
       const current = await load(input.id);
+      const before = new Map(current.enquiryId ? [[current.enquiryId, await currentStep(current.enquiryId)]] : []);
       // "sent" here records a quote handed over another way (WhatsApp, print).
       const patch = input.status === "sent" && !current.sentAt ? { status: input.status, sentAt: new Date() } : { status: input.status };
       await db.update(quotes).set(patch).where(eq(quotes.id, input.id));
@@ -252,6 +254,7 @@ export const quotesRouter = router({
         const e = await getEnquiry(current.enquiryId);
         if (e && e.status !== "closed" && e.status !== "spam") await updateEnquiry(e.id, { status: "closed" }, ctx.user.id);
       }
+      void mailStatusChanges(before);
       return load(input.id);
     }),
 

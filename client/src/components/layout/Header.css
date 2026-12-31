@@ -445,6 +445,9 @@ html body .header .nav > a.button {
   }
 }
 
+/* PC, home page only: see the end of this file. */
+.hdr-strip { display: none; }
+
 /* ---------- PC: two states ----------
    Top of the page: no bar; logo far left, menu centred, quote button far right.
    Scrolled: the glass bar fades in and the logo and button glide into its ends. */
@@ -486,37 +489,40 @@ html body .header .nav > a.button {
   html body .header.header.header.scrolled .nav > .brand-lock { translate: calc(var(--to-bar) + 14px) 0; }
   html body .header.header.header.scrolled .nav > a.button { translate: calc(-1 * var(--to-bar) - 14px) 0; }
 
-  /* Large at the top of the page, so the small word in the logo shows; smaller to fit the bar.
+  /* The logo, menu and button are one height: 64px at the top of the page, 48px in the bar.
+     The logo sits in a box; the menu and button have round ends.
      The change of size of the logo, menu and button is animated in useHeaderResize.ts. */
   html body .header.header.header .brand-lock img {
-    width: 99px; height: 80px; border-radius: 18px;
+    width: 79px; height: 64px; border-radius: 16px;
   }
   html body .header.header.header.scrolled .brand-lock img { width: 59px; height: 48px; border-radius: 12px; }
 
-  /* Request quote: the same glass box as the logo; orange on hover. */
+  /* Request quote: the same glass as the logo; orange on hover. */
   html body .header.header.header .nav > a.button {
     gap: 10px;
-    height: 56px;
+    height: 64px;
     min-height: 0;
     margin-left: auto;
     padding: 0 24px;
     color: #0b3a66;
     border: 0;
-    border-radius: 18px;
+    border-radius: 32px;
     font-size: 15px;
     transition: translate var(--hdr-move), color .2s ease, background-color .2s ease;
   }
-  html body .header.header.header.scrolled .nav > a.button { height: 48px; padding: 0 20px; border-radius: 12px; font-size: 14px; }
+  html body .header.header.header.scrolled .nav > a.button { height: 48px; padding: 0 20px; border-radius: 24px; font-size: 14px; }
   html body .header.header.header .nav > a.button:hover { color: #fff; background: var(--quote); }
   html body .header.header.header .nav > a.button .quote-count { margin: 0; color: #fff; background: var(--quote); transition: color .2s ease, background-color .2s ease; }
   html body .header.header.header .nav > a.button:hover .quote-count { color: var(--quote); background: #fff; }
-  /* Both boxes: light frosted glass, bright enough for the dark blue logo on any
+  /* All three: light frosted glass, bright enough for the dark blue logo on any
      picture, with a lit top edge. */
   html body .header.header.header .nav > a.button:not(:hover),
+  html body .header.header.header .nav > .nav-links.has-pill,
   html body .header.header.header .brand-lock img {
-    background: linear-gradient(145deg, rgba(255, 255, 255, .8) 0%, rgba(255, 255, 255, .64) 100%);
+    background: linear-gradient(145deg, rgba(255, 255, 255, .9) 0%, rgba(255, 255, 255, .76) 100%);
   }
   html body .header.header.header .nav > a.button,
+  html body .header.header.header .nav > .nav-links.has-pill,
   html body .header.header.header .brand-lock img {
     -webkit-backdrop-filter: blur(16px) saturate(160%) brightness(1.15);
     backdrop-filter: blur(16px) saturate(160%) brightness(1.15);
@@ -529,30 +535,113 @@ html body .header .nav > a.button {
     position: absolute;
     top: 50%;
     left: 50%;
+    box-sizing: border-box;
+    height: 64px;
     margin: 0;
+    padding: 6px;
+    border: 0;
     transform: translate(-50%, -50%);
   }
+  html body .header.header.header.scrolled .nav > .nav-links.has-pill { height: 48px; padding: 5px; }
   html body .header.header.header .nav-links.has-pill > a {
-    padding: 8px 17px;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 20px;
+    font-size: 15px;
     transition: color .35s ease;
   }
-  /* A little larger at the top of the page. */
-  html body .header.header.header:not(.scrolled) .nav-links.has-pill > a { padding: 10px 20px; font-size: 15px; }
-  /* Without the bar the menu is its own glass. */
-  html body .header.header.header:not(.scrolled) .nav > .nav-links.has-pill {
-    background: rgba(255, 255, 255, .8);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
-    backdrop-filter: blur(18px) saturate(170%);
-  }
-  html body .header.header.header:not(.scrolled)[data-over="dark"] .nav > .nav-links.has-pill {
-    background: rgba(8, 30, 54, .5);
-    border-color: rgba(255, 255, 255, .26);
-  }
+  html body .header.header.header.scrolled .nav-links.has-pill > a { padding: 0 17px; font-size: 14px; }
+  /* The glass is light on dark pictures too: dark words, blue highlight. */
+  html body .header.header.header[data-over="dark"] .nav-links.has-pill > a:not(.pill-on) { color: #0b3a66; }
+  html body .header.header.header[data-over="dark"] .nav-links.has-pill > a.pill-on { color: #fff !important; }
+  html body .header.header.header[data-over="dark"] .nav-links.has-pill > .nav-pill { background: linear-gradient(180deg, #17598f, #0d4779); }
   /* Pages without a banner start right under the logo: a little room for it. */
   html body .header ~ main .breadcrumbs { margin-top: 14px; }
 }
+/* ---------- PC, at the top of every page ----------
+   One strip of white glass from edge to edge: the logo without its box, plain
+   links with a line under the current one, and one blue button. The glass is
+   white enough for the dark blue logo on the darkest pictures.
+   On scroll it fades and the bar above takes over. */
+@media (min-width: 901px) {
+  html body .header .hdr-strip {
+    position: absolute;
+    top: -12px;
+    left: calc(-1 * var(--hdr-gap));
+    right: calc(-1 * var(--hdr-gap));
+    z-index: -1;
+    display: block;
+    height: 72px;
+    border-bottom: 1px solid rgba(255, 255, 255, .55);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .52) 100%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%) brightness(1.2);
+    backdrop-filter: blur(22px) saturate(160%) brightness(1.2);
+    box-shadow: 0 14px 30px -22px rgba(4, 24, 48, .6);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .4s ease, visibility 0s .4s;
+  }
+  html body .header.header.header.header:not(.scrolled) .hdr-strip { opacity: 1; visibility: visible; transition: opacity .4s ease; }
+  /* Over a light page the glass needs less white. */
+  html body .header[data-over="light"] .hdr-strip {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .56) 0%, rgba(255, 255, 255, .4) 100%);
+    -webkit-backdrop-filter: blur(22px) saturate(130%);
+    backdrop-filter: blur(22px) saturate(130%);
+  }
+  /* The middle of the strip. */
+  html body .header.header.header.header:not(.scrolled) .nav.wrap { translate: 0 -8px; }
+
+  html body .header.header.header.header:not(.scrolled) .brand-lock img {
+    width: 77px;
+    height: 62px;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  html body .header.header.header.header:not(.scrolled) .nav > .nav-links.has-pill {
+    --link-pad: 21px;
+    gap: 0;
+    padding: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  html body .header.header.header.header:not(.scrolled) .nav-links.has-pill > a { padding: 0 var(--link-pad); font-size: 16px; }
+  html body .header.header.header.header:not(.scrolled) .nav-links.has-pill > a:is(.pill-on, :not(.pill-on)) { color: #0b2a47 !important; }
+  /* The sliding highlight becomes a line on the lower edge of the strip. */
+  html body .header.header.header.header:not(.scrolled) .nav-links.has-pill > .nav-pill { background: none; box-shadow: none; }
+  html body .header.header.header.header:not(.scrolled) .nav-links.has-pill > .nav-pill::after {
+    content: "";
+    position: absolute;
+    right: var(--link-pad);
+    bottom: -4px;
+    left: var(--link-pad);
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: #0d4779;
+  }
+
+  html body .header.header.header.header:not(.scrolled) .nav > a.button { height: 44px; padding: 0 22px; border-radius: 22px; }
+  html body .header.header.header.header:not(.scrolled) .nav > a.button:not(:hover) { color: #fff; background: #0d4779; box-shadow: none; }
+  html.js-motion body .header.header.header.header:not(.scrolled) .nav > a.button:not(:hover)::before { background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, .28) 50%, transparent 100%); }
+}
+
+/* Small PC windows: room around the menu. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  html body .header.header.header .nav-links.has-pill > a,
+  html body .header.header.header.scrolled .nav-links.has-pill > a { padding: 0 14px; }
+  html body .header.header.header.header:not(.scrolled) .nav > .nav-links.has-pill { --link-pad: 14px; }
+  html body .header.header.header.header:not(.scrolled) .nav-links.has-pill > a { padding: 0 var(--link-pad); }
+}
 @media (min-width: 901px) and (prefers-reduced-motion: reduce) {
   html body .header.header.header::before,
+  html body .header.header.header .hdr-strip,
   html body .header.header.header .nav > :is(.brand-lock, .button),
   html body .header.header.header .nav.wrap,
   html body .header.header.header .nav-links.has-pill > a { transition: none; }

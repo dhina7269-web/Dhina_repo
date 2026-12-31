@@ -3,7 +3,6 @@ import { Link } from "wouter";
 import { meta } from "@/lib/meta";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { bankRows, formatInr, lineTotal, type PublicQuote } from "@shared/quote";
-import "../RequestStatus/RequestStatusPage.css";
 import "./QuotePage.css";
 
 /**
@@ -104,16 +103,16 @@ export function QuotePage({ token }: { token: string }) {
 
   if (!quote || state !== "ready") {
     return (
-      <main className="request-status-page" aria-busy={state === "loading"}>
+      <main className="quote-page" aria-busy={state === "loading"}>
         <div className="wrap">
-          <article className="rs-sheet">
+          <article className="qt-sheet">
             <header>
               <h1>{state === "loading" ? "Loading your quotation…" : state === "missing" ? "We could not find this quotation" : "Your quotation could not be loaded"}</h1>
               {state === "missing" && <p>The link may be incomplete. Please use the full link from our email. Still not working? {contact}.</p>}
               {state === "error" && (
                 <p>
                   Please check your connection and{" "}
-                  <button type="button" className="rs-link" onClick={() => window.location.reload()}>try again</button>.
+                  <button type="button" className="qt-link" onClick={() => window.location.reload()}>try again</button>.
                 </p>
               )}
             </header>
@@ -126,9 +125,9 @@ export function QuotePage({ token }: { token: string }) {
   const q = quote;
   const bank = bankRows(q.company.details);
   return (
-    <main className="request-status-page quote-page">
+    <main className="quote-page">
       <div className="wrap">
-        <article className="rs-sheet">
+        <article className="qt-sheet">
           <header>
             <h1>Quotation {q.number}</h1>
             <p>

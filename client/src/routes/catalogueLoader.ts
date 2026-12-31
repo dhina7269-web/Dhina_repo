@@ -5,7 +5,7 @@
  */
 type Pages = typeof import("./cataloguePages");
 
-const WITHOUT = /^\/(?:$|(?:about|reviews|careers|contact|privacy-policy|terms|404)\/?$|(?:request|admin)(?:\/|$))/;
+const WITHOUT = /^\/(?:$|(?:about|reviews|careers|contact|track|privacy-policy|terms|404)\/?$|(?:request|admin)(?:\/|$))/;
 
 let pages: Pages | null = null;
 let loading: Promise<Pages> | null = null;
