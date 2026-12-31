@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import type { HomeContent, StoredHome } from "../shared/homeContent";
 import type { QuoteDetails } from "../shared/quote";
 
@@ -457,12 +457,47 @@ export const emailLog = pgTable(
     userId: integer("userId"),
     ok: boolean("ok").notNull(),
     error: text("error"),
+    // The Message-ID it went out with: a customer's reply names it.
+    messageId: varchar("messageId", { length: 500 }),
     createdAt: createdAt(),
   },
-  table => [index("email_log_created_idx").on(table.createdAt), index("email_log_enquiry_idx").on(table.enquiryId)],
+  table => [index("email_log_created_idx").on(table.createdAt), index("email_log_enquiry_idx").on(table.enquiryId), index("email_log_message_idx").on(table.messageId)],
 );
 
 export type EmailLog = typeof emailLog.$inferSelect;
+
+export type InboundFile = { key: string; name: string; size: number };
+
+/** Emails from customers answering one of ours, copied from the mailbox (server/inbox). */
+export const inboundEmails = pgTable(
+  "inbound_emails",
+  {
+    id: serial("id").primaryKey(),
+    enquiryId: integer("enquiryId").notNull(),
+    messageId: varchar("messageId", { length: 500 }).notNull().unique(),
+    fromAddress: varchar("fromAddress", { length: 320 }).notNull(),
+    fromName: varchar("fromName", { length: 200 }),
+    subject: varchar("subject", { length: 300 }).notNull(),
+    body: text("body").notNull(),
+    files: jsonb("files").$type<InboundFile[]>().default([]).notNull(),
+    // Out-of-office answers and "could not be delivered" notices.
+    automatic: boolean("automatic").default(false).notNull(),
+    receivedAt: timestamp("receivedAt", { withTimezone: true }).notNull(),
+    seenAt: timestamp("seenAt", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [index("inbound_emails_enquiry_idx").on(table.enquiryId)],
+);
+
+/** How far the mailbox has been read (one row, id 1). */
+export const mailSync = pgTable("mail_sync", {
+  id: integer("id").primaryKey(),
+  mailbox: varchar("mailbox", { length: 400 }).notNull(),
+  uidValidity: varchar("uidValidity", { length: 40 }),
+  lastUid: bigint("lastUid", { mode: "number" }).default(0).notNull(),
+  lastOkAt: timestamp("lastOkAt", { withTimezone: true }),
+  error: text("error"),
+});
 
 /** Audit trail: who changed what, when, and what changed. Changes are stored as a
  * simple jsonb diff (key → old/new) or a compact object specific to the action. */

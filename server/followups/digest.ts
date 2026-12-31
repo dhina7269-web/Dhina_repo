@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { emailLog, enquiries, users } from "../../drizzle/schema";
 import { requireDb } from "../db";
+import { siteUrl } from "../_core/siteUrl";
 import { mailConfigured, sendMail } from "../enquiries/notify";
 import { SITE_TZ } from "../time";
 
@@ -65,7 +66,7 @@ export async function sendFollowUpDigests(onlyUserId?: number): Promise<number> 
     .select({ id: users.id, name: users.name, email: users.email, role: users.role, digestEmails: users.digestEmails })
     .from(users)
     .where(onlyUserId ? eq(users.id, onlyUserId) : and(eq(users.active, true), eq(users.digestEmails, true)));
-  const site = (process.env.SITE_URL || "").replace(/\/$/, "");
+  const site = siteUrl();
   let sent = 0;
   for (const u of logins) {
     const mine = due.filter(e => e.assignedTo === u.id || (e.assignedTo === null && u.role === "admin"));

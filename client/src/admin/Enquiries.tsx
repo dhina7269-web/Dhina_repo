@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { initials, useUi } from "./ui";
 import { formatInr, greetingName } from "@shared/quote";
 import { QUOTE_STATUS_LABEL } from "./Quotes";
@@ -23,6 +23,7 @@ type EnquiryRow = {
   assigneeName: string | null;
   followUpDate: Date | null;
   seenAt: Date | null;
+  hasNewReply: boolean;
   createdAt: Date;
 };
 
@@ -81,38 +82,40 @@ function useFilters(area: Area) {
   const assignedToParam = p.get("assignedTo");
   const assignedTo = assignedToParam === "unassigned" ? -1 : assignedToParam ? Number(assignedToParam) : undefined;
   const followUp = p.get("followUp") === "true" ? true : undefined;
+  const replied = p.get("replied") === "true" ? true : undefined;
   const q = p.get("q") || "";
   const page = Math.max(1, Number(p.get("page")) || 1);
-  function set(next: Partial<{ status: Status | undefined; kind: Kind | undefined; assignedTo: number | undefined; followUp: boolean | undefined; q: string; page: number }>) {
-    const merged = { status, kind, assignedTo, followUp, q, page: 1, ...next };
+  function set(next: Partial<{ status: Status | undefined; kind: Kind | undefined; assignedTo: number | undefined; followUp: boolean | undefined; replied: boolean | undefined; q: string; page: number }>) {
+    const merged = { status, kind, assignedTo, followUp, replied, q, page: 1, ...next };
     const out = new URLSearchParams();
     if (merged.status) out.set("status", merged.status);
     if (merged.kind) out.set("kind", merged.kind);
     if (merged.assignedTo === -1) out.set("assignedTo", "unassigned");
     else if (merged.assignedTo) out.set("assignedTo", String(merged.assignedTo));
     if (merged.followUp) out.set("followUp", "true");
+    if (merged.replied) out.set("replied", "true");
     if (merged.q) out.set("q", merged.q);
     if (merged.page > 1) out.set("page", String(merged.page));
     const qs = out.toString();
     navigate(`${AREAS[area].base}${qs ? `?${qs}` : ""}`);
   }
-  return { status, kind, assignedTo, followUp, q, page, set };
+  return { status, kind, assignedTo, followUp, replied, q, page, set };
 }
 
 export function EnquiryList({ area = "sales" }: { area?: Area }) {
-  const { status, kind, assignedTo, followUp, q, page, set } = useFilters(area);
+  const { status, kind, assignedTo, followUp, replied, q, page, set } = useFilters(area);
   const words = AREAS[area];
   const [text, setText] = useState(q);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<Status | "">("");
   const [bulkAssignedTo, setBulkAssignedTo] = useState<string>("");
   useEffect(() => setText(q), [q]);
-  const filters = { area, kind, q: q || undefined, assignedTo, followUp };
+  const filters = { area, kind, q: q || undefined, assignedTo, followUp, replied };
   const counts = trpc.enquiries.counts.useQuery(filters, { placeholderData: prev => prev });
   const users = trpc.users.list.useQuery();
   const list = trpc.enquiries.list.useQuery(
     { ...filters, status, page },
-    { placeholderData: prev => prev }
+    { placeholderData: prev => prev, refetchInterval: 60_000 }
   );
   const { toast, confirm } = useUi();
   const me = trpc.auth.me.useQuery();
@@ -127,13 +130,13 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
   const bulkUpdate = trpc.enquiries.bulkUpdate.useMutation({ onError: e => toast(e.message, "error") });
   const bulkDelete = trpc.enquiries.bulkDelete.useMutation({ onError: e => toast(e.message, "error") });
   // A selection only makes sense for the rows on screen.
-  const viewKey = `${area}|${status}|${kind}|${assignedTo}|${followUp}|${q}|${page}`;
+  const viewKey = `${area}|${status}|${kind}|${assignedTo}|${followUp}|${replied}|${q}|${page}`;
   useEffect(() => setSelected(new Set()), [viewKey]);
   const data = list.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
-  const narrowed = Boolean(kind || q || assignedTo || followUp);
-  const clearFilters = () => set({ kind: undefined, q: "", assignedTo: undefined, followUp: undefined });
+  const narrowed = Boolean(kind || q || assignedTo || followUp || replied);
+  const clearFilters = () => set({ kind: undefined, q: "", assignedTo: undefined, followUp: undefined, replied: undefined });
 
   const exportParams = new URLSearchParams({ area });
   if (status) exportParams.set("status", status);
@@ -142,6 +145,7 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
   if (assignedTo === -1) exportParams.set("assignedTo", "unassigned");
   else if (assignedTo) exportParams.set("assignedTo", String(assignedTo));
   if (followUp) exportParams.set("followUp", "true");
+  if (replied) exportParams.set("replied", "true");
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
@@ -189,7 +193,7 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
     if (!ids.length) return;
     const ok = await confirm({
       title: `Delete ${ids.length} ${ids.length === 1 ? words.one : words.many}?`,
-      body: "They are removed for good, together with any attached CV. This cannot be undone.",
+      body: "They are removed for good, together with any attached CV and the customer's emails here. This cannot be undone.",
       confirmLabel: "Delete",
       danger: true,
     });
@@ -254,6 +258,10 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
         <label className="adm-check">
           <input type="checkbox" checked={Boolean(followUp)} onChange={e => set({ followUp: e.target.checked || undefined })} />
           Follow-up due
+        </label>
+        <label className="adm-check">
+          <input type="checkbox" checked={Boolean(replied)} onChange={e => set({ replied: e.target.checked || undefined })} />
+          New reply
         </label>
         {narrowed && (
           <button className="adm-btn adm-btn-ghost" type="button" onClick={clearFilters}>Clear filters</button>
@@ -327,7 +335,7 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
             Select all on this page
           </label>
           {data.rows.map((e: EnquiryRow) => (
-            <div key={e.id} className={`adm-srow${e.seenAt ? "" : " is-new"}${selected.has(e.id) ? " is-selected" : ""}`}>
+            <div key={e.id} className={`adm-srow${e.seenAt && !e.hasNewReply ? "" : " is-new"}${selected.has(e.id) ? " is-selected" : ""}`}>
               <label className="adm-srow-check">
                 <input
                   type="checkbox"
@@ -341,6 +349,7 @@ export function EnquiryList({ area = "sales" }: { area?: Area }) {
               <div className="adm-row-main">
                 <div className="adm-row-top">
                   {!e.seenAt && <span className="adm-badge k-unread">Unread</span>}
+                  {e.hasNewReply && <span className="adm-badge k-unread">New reply</span>}
                   <span className={`adm-badge k-${e.kind}`}>{KIND_LABEL[e.kind]}</span>
                   <b>{e.name}</b>
                   {e.hasFile && <span className="adm-clip">CV</span>}
@@ -376,6 +385,82 @@ const ordinal = (n: number) => {
   const t = n % 100;
   return `${n}${t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 };
+
+type Email = RouterOutputs["enquiries"]["emails"]["rows"][number];
+const EMAIL_KIND: Record<string, string> = { quote: "Quotation", quote_reminder: "Quotation reminder" };
+const fileSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+
+/** The emails with this customer, both ways, oldest first. */
+function Emails({ rows, canReceive, name, refresh }: { rows: Email[]; canReceive: boolean; name: string; refresh: () => Promise<unknown> }) {
+  const { toast } = useUi();
+  const check = trpc.enquiries.checkInbox.useMutation({
+    onSuccess: async r => {
+      await refresh();
+      toast(r.added ? `${r.added} new ${r.added === 1 ? "reply" : "replies"} received.` : "No new replies.");
+    },
+    onError: e => toast(e.message, "error"),
+  });
+  return (
+    <section className="adm-card">
+      <div className="adm-card-head">
+        <h2>Emails</h2>
+        {canReceive && (
+          <button type="button" className="adm-btn adm-btn-sm adm-btn-ghost" onClick={() => check.mutate()} disabled={check.isPending}>
+            {check.isPending ? "Checking…" : "Check for replies"}
+          </button>
+        )}
+      </div>
+      {!rows.length && <p className="adm-muted adm-small">No emails yet. When {name} answers one of ours, it appears here.</p>}
+      {rows.length > 0 && (
+        <ol className="adm-mails">
+          {rows.map(m =>
+            m.direction === "in" ? (
+              <li key={`in${m.id}`} className="adm-mail is-in">
+                <header>
+                  <b>{m.fromName || m.fromAddress}</b>
+                  {m.automatic && <span className="adm-badge">Automatic</span>}
+                  <time>{fmt(m.at)}</time>
+                </header>
+                <p className="adm-mail-text">{m.text || "(No text)"}</p>
+                {m.files.length > 0 && (
+                  <ul className="adm-mail-files">
+                    {m.files.map((f, i) => (
+                      <li key={i}><a href={`/api/admin/enquiry-emails/${m.id}/files/${i}`}>{f.name}</a> <span className="adm-muted">{fileSize(f.size)}</span></li>
+                    ))}
+                  </ul>
+                )}
+                {m.full && (
+                  <details>
+                    <summary>Show the full email</summary>
+                    <p className="adm-mail-text">{m.full}</p>
+                  </details>
+                )}
+              </li>
+            ) : (
+              <li key={`out${m.id}`} className="adm-mail is-out">
+                <header>
+                  <b>{m.userName || "Staff"}</b>
+                  {EMAIL_KIND[m.kind] && <span className="adm-badge">{EMAIL_KIND[m.kind]}</span>}
+                  {!m.ok && <span className="adm-badge k-overdue">Not sent</span>}
+                  <time>{fmt(m.at)}</time>
+                </header>
+                {EMAIL_KIND[m.kind] ? (
+                  <details>
+                    <summary>{m.subject}</summary>
+                    <p className="adm-mail-text">{m.body}</p>
+                  </details>
+                ) : (
+                  <p className="adm-mail-text">{m.body}</p>
+                )}
+                {!m.ok && m.error && <p className="adm-error adm-small">{m.error}</p>}
+              </li>
+            )
+          )}
+        </ol>
+      )}
+    </section>
+  );
+}
 
 export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area }) {
   const utils = trpc.useUtils();
@@ -439,14 +524,25 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
     onError: e => toast(e.message, "error"),
   });
   const duplicates = trpc.enquiries.duplicates.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0 });
-  const replies = trpc.enquiries.replies.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0 });
+  const emails = trpc.enquiries.emails.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0, refetchInterval: 60_000 });
+  // Reading the conversation clears the "New reply" mark in the list and menu.
+  const markRepliesSeen = trpc.enquiries.markRepliesSeen.useMutation({
+    onSuccess: () => {
+      void utils.enquiries.list.invalidate();
+      void utils.enquiries.badges.invalidate();
+    },
+  });
+  const newestReply = emails.data?.rows.reduce((max, m) => (m.direction === "in" && !m.seenAt ? Math.max(max, m.id) : max), 0) ?? 0;
+  useEffect(() => {
+    if (newestReply) markRepliesSeen.mutate({ id });
+  }, [newestReply, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const customer = trpc.customers.forEnquiry.useQuery({ id }, { enabled: Number.isInteger(id) && id > 0 });
   const enquiryQuotes = trpc.quotes.list.useQuery({ enquiryId: id }, { enabled: Number.isInteger(id) && id > 0 });
   const reply = trpc.enquiries.reply.useMutation({
     onSuccess: () => {
       setReplyBody("");
       setReplySubject("");
-      void replies.refetch();
+      void emails.refetch();
       void utils.enquiries.get.invalidate({ id });
       void utils.enquiries.list.invalidate();
       toast("Reply sent.");
@@ -457,7 +553,7 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
   async function onDelete() {
     const ok = await confirm({
       title: `Delete this ${words.one}?`,
-      body: "It is removed for good, together with any attached CV. This cannot be undone.",
+      body: "It is removed for good, together with any attached CV and the customer's emails here. This cannot be undone.",
       confirmLabel: "Delete",
       danger: true,
     });
@@ -539,6 +635,10 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
           <p className="adm-message">{e.message}</p>
         </section>
 
+        {emails.data && (emails.data.rows.length > 0 || emails.data.canReceive) && e.email && (
+          <Emails rows={emails.data.rows} canReceive={emails.data.canReceive} name={e.name} refresh={() => emails.refetch()} />
+        )}
+
         <section className="adm-card">
           <h2>Reply by email</h2>
           {e.email ? (
@@ -576,20 +676,6 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
             </form>
           ) : (
             <p className="adm-muted adm-small">No email address on this enquiry — call or WhatsApp instead.</p>
-          )}
-          {replies.data && replies.data.length > 0 && (
-            <div className="adm-replies">
-              {replies.data.map(r => (
-                <details key={r.id} className="adm-reply">
-                  <summary>
-                    {r.ok ? "✓" : "✗"} {r.userName || "Staff"} → {r.toAddress} · {fmt(r.createdAt)}
-                    {!r.ok && <span className="adm-error adm-small"> failed</span>}
-                  </summary>
-                  {r.body && <pre className="adm-reply-body">{r.body}</pre>}
-                  {!r.ok && r.error && <p className="adm-error adm-small">{r.error}</p>}
-                </details>
-              ))}
-            </div>
           )}
         </section>
 

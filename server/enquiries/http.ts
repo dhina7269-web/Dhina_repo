@@ -10,7 +10,7 @@ import { mailConfigured, sendEnquiryAlert, sendEnquiryConfirmation } from "./not
 import { enquiryRef, quoteMessage, type QuoteItem } from "@shared/enquiry";
 import { publicStatus, statusToken, tokenId } from "./status";
 import { sendEnquirySmsAlert } from "../sms/alerts";
-import { exportEnquiries, getEnquiry, insertEnquiry } from "./store";
+import { exportEnquiries, getEnquiry, insertEnquiry, receivedFile } from "./store";
 
 /** 8 form submissions per IP per hour. */
 const submitLimit = createLimiter(8, 60 * 60_000);
@@ -177,6 +177,20 @@ enquiryRoutes.get("/api/admin/enquiries/:id/file", requireStaff, async (req: Req
   });
 });
 
+/** A file a customer attached to an email: the nth one of that email. */
+enquiryRoutes.get("/api/admin/enquiry-emails/:id/files/:n", requireStaff, async (req: Request, res: Response) => {
+  const [id, n] = [Number(req.params.id), Number(req.params.n)];
+  const f = Number.isSafeInteger(id) && id > 0 && id < 2 ** 31 && Number.isSafeInteger(n) && n >= 0 ? await receivedFile(id, n) : undefined;
+  const p = f && filePath(f.key);
+  if (!p) {
+    res.status(404).send("Not found.");
+    return;
+  }
+  res.download(p, f.name, { headers: { "Content-Type": "application/octet-stream", "X-Content-Type-Options": "nosniff" } }, err => {
+    if (err && !res.headersSent) res.status(404).send("Not found.");
+  });
+});
+
 const exportQuery = z.object({
   area: z.enum(["sales", "jobs"]).optional(),
   kind: z.enum(["quote", "contact", "job"]).optional(),
@@ -185,6 +199,7 @@ const exportQuery = z.object({
   // "unassigned" or a login id
   assignedTo: z.string().regex(/^(unassigned|[1-9][0-9]{0,8})$/).optional(),
   followUp: z.enum(["true"]).optional(),
+  replied: z.enum(["true"]).optional(),
 });
 
 enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request, res: Response) => {
@@ -200,6 +215,7 @@ enquiryRoutes.get("/api/admin/enquiries.csv", requireStaff, async (req: Request,
     q: q.data.q,
     assignedTo: q.data.assignedTo === "unassigned" ? -1 : q.data.assignedTo ? Number(q.data.assignedTo) : undefined,
     followUp: q.data.followUp === "true" ? true : undefined,
+    replied: q.data.replied === "true" ? true : undefined,
   };
   const rows = await exportEnquiries(filter);
   const day = new Date().toISOString().slice(0, 10);

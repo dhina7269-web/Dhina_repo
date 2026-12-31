@@ -13,12 +13,17 @@ import {
   findDuplicateEnquiries,
   getEnquiry,
   listEnquiries,
-  listEnquiryReplies,
+  emailThread,
+  lastReceived,
   markEnquirySeen,
+  markRepliesSeen,
   updateEnquiry,
 } from "./store";
 import { KIND_LABEL, mailConfigured, sendMail } from "./notify";
 import { logActivity } from "../activity/store";
+import { answersTo, inboxConfig } from "../inbox/config";
+import { checkInbox } from "../inbox/sync";
+import { getSettings } from "../content/store";
 
 const kind = z.enum(["quote", "contact", "job"]);
 const status = z.enum(["new", "contacted", "closed", "spam"]);
@@ -31,6 +36,7 @@ const filterInput = z.object({
   // -1 means "unassigned"
   assignedTo: z.number().int().min(-1).optional(),
   followUp: z.boolean().optional(),
+  replied: z.boolean().optional(),
 });
 const idInput = z.object({ id: z.number().int().positive() });
 
@@ -77,8 +83,23 @@ export const enquiriesRouter = router({
     return findDuplicateEnquiries(e);
   }),
 
-  /** Replies already emailed to this enquiry's visitor. */
-  replies: protectedProcedure.input(idInput).query(({ input }) => listEnquiryReplies(input.id)),
+  /** Emails with this enquiry's visitor, both ways. */
+  emails: protectedProcedure.input(idInput).query(async ({ input }) => ({ rows: await emailThread(input.id), canReceive: Boolean(inboxConfig()) })),
+
+  markRepliesSeen: protectedProcedure.input(idInput).mutation(async ({ input }) => {
+    await markRepliesSeen(input.id);
+    return { success: true } as const;
+  }),
+
+  /** Look in the mailbox now instead of waiting for the next check. */
+  checkInbox: protectedProcedure.mutation(async () => {
+    if (!inboxConfig()) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Reading replies is not set up on the server." });
+    try {
+      return { added: await checkInbox() };
+    } catch (err) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `The mailbox could not be checked: ${(err as Error).message}` });
+    }
+  }),
 
   /** Saved replies to start an answer from. */
   templates: router({
@@ -124,7 +145,8 @@ export const enquiriesRouter = router({
         throw new TRPCError({ code: "BAD_REQUEST", message: "This enquiry has no email address — call or WhatsApp them instead." });
       }
       const about = e.product || e.position || KIND_LABEL[e.kind].toLowerCase();
-      const subject = input.subject?.trim() || `Re: your ${about} enquiry – OPRL Biosciences`;
+      const last = await lastReceived(e.id);
+      const subject = input.subject?.trim() || (last ? `Re: ${last.subject.replace(/^(re:\s*)+/i, "")}` : `Re: your ${about} enquiry – OPRL Biosciences`);
       const site = (process.env.SITE_URL || "").replace(/\/$/, "");
       const text = [
         input.body.trim(),
@@ -139,6 +161,8 @@ export const enquiriesRouter = router({
         to: e.email,
         subject,
         text,
+        replyTo: answersTo((await getSettings()).email),
+        inReplyTo: last?.messageId.startsWith("<") ? last.messageId : undefined,
         kind: "enquiry_reply",
         enquiryId: e.id,
         userId: ctx.user.id,

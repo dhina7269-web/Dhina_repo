@@ -340,10 +340,19 @@
 .adm-shell .adm-dup-link { font-weight: 600; text-decoration: none; }
 .adm-shell .adm-dup-link:hover { text-decoration: underline; }
 .adm-shell .adm-excerpt { margin-top: 3px; color: var(--a-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adm-shell .adm-replies { display: grid; gap: 8px; margin-top: 16px; }
-.adm-shell .adm-reply { padding: 10px 12px; border: 1px solid var(--a-line); border-radius: 8px; font-size: 13px; }
-.adm-shell .adm-reply summary { cursor: pointer; }
-.adm-shell .adm-reply-body { max-height: 220px; margin: 8px 0 0; padding: 10px; border-radius: 6px; background: #f2f5f9; font-family: inherit; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; }
+.adm-shell .adm-mails { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.adm-shell .adm-mail { justify-self: start; min-width: min(100%, 280px); max-width: 88%; padding: 12px 14px; border: 1px solid var(--a-line); border-radius: 12px; background: #fff; font-size: 14px; }
+.adm-shell .adm-mail.is-out { justify-self: end; border-color: transparent; background: #eaf2fa; }
+.adm-shell .adm-mail header { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 6px; font-size: 13px; }
+.adm-shell .adm-mail header b { overflow-wrap: anywhere; }
+.adm-shell .adm-mail time { margin-left: auto; color: var(--a-muted); font-size: 12.5px; }
+.adm-shell .adm-mail-text { max-height: 420px; margin: 0; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; line-height: 1.5; }
+.adm-shell .adm-mail-files { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; overflow-wrap: anywhere; }
+.adm-shell .adm-mail details { margin-top: 8px; font-size: 13px; }
+.adm-shell .adm-mail header + details { margin-top: 0; }
+.adm-shell .adm-mail summary { cursor: pointer; }
+.adm-shell .adm-mail details .adm-mail-text { margin-top: 8px; }
+@media (max-width: 640px) { .adm-shell .adm-mail { max-width: 96%; } }
 
 /* ---------- Product and quote forms ---------- */
 .adm-shell .adm-prod-form { max-width: none; }

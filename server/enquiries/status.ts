@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { quotes, type Enquiry } from "../../drizzle/schema";
 import { requireDb } from "../db";
+import { siteUrl } from "../_core/siteUrl";
 import { getEnquiry } from "./store";
 import { enquiryRef, itemsSummary, quoteItems, type QuoteItem, type StatusStep } from "@shared/enquiry";
 import { quoteNumber } from "@shared/quote";
@@ -35,9 +36,9 @@ export function tokenId(token: string, purpose: Purpose = "enquiry-status"): num
   return want.length === got.length && timingSafeEqual(want, got) ? id : null;
 }
 
-/** Absolute links for emails, or "" when SITE_URL is not set. */
+/** Absolute links for emails, or "" when the site has no address (see siteUrl). */
 const siteLink = (path: string) => {
-  const site = (process.env.SITE_URL || "").replace(/\/$/, "");
+  const site = siteUrl();
   return site ? `${site}${path}` : "";
 };
 export const statusUrl = (id: number) => siteLink(`/request/${statusToken(id)}`);

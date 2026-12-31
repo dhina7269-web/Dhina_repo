@@ -22,6 +22,8 @@ Pudhu feature panna panna inga serthutte varuvom. Live-la pannadhum tick pannung
 | [ ] | Saved replies | Admin → Enquiries → oru enquiry → **Edit saved replies**. 4 ready-made badhil iruku, ungaluku yetha maadhiri maathunga. |
 | [ ] | Announcement bar | Ippo "merry christmas"-nu iruku. Site settings-la maathunga illa empty pannunga, apram Publish. |
 | [ ] | WhatsApp number | Ippo landline number (8047643705) dhaan iruku. WhatsApp irukura mobile number podunga. |
+| [ ] | Customer reply admin-laye paakuradhu (31 Dec 2026) | `pnpm install`, `pnpm db:migrate` (`0014`) run pannunga. Gmail-na vera setting venaam: mail anuppura adhe account-a dhaan padikkum. Vera mail company-na `.env`-la `IMAP_HOST` podunga. |
+| [ ] | Customer reply | Live-ku business-ku mattum oru thani Gmail account use pannunga. Unga computer-layum live-layum ore account irundha rendu edathulayum padikkum. |
 | [ ] | Gmail password | Chat-la share pannadhaala pazhaya app password-a delete pannitu, live-ku pudhusu create pannunga. |
 
 ---
@@ -64,6 +66,7 @@ pnpm install
 | --- | --- |
 | `DIGEST_HOUR` | Daily follow-up mail ethana maniku. Podalana kaalai 9. |
 | `SITE_TIMEZONE` | Podalana `Asia/Kolkata`. |
+| `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASS` | Customer reply-a vera mailbox-la irundhu padikka. Podalana `SMTP_...` account-e use aagum. `IMAP_HOST=off` potta padikkaadhu. |
 | `TWILIO_...`, `ALERT_SMS_TO` | SMS-ku. Paarunga: `docs/twilio.md`. India number-ku DLT registration thevai padalaam. |
 
 `LINK_SECRET`-ku random ezhuthu edukka:
@@ -122,6 +125,7 @@ pnpm admin:create --email you@company.com --name "Your Name" --role admin
 - [ ] Website form-la test enquiry anuppunga → Admin-la varanum, mail-um varanum.
 - [ ] Unga sondha mail-ku test quote anuppunga → mail-la GSTIN, bank details, HSN sariyaa irukanum.
 - [ ] Andha mail-la irukura link-a thirandhu accept pannunga → admin-la "Won" aaganum, ungaluku mail varanum.
+- [ ] Vandha mail-ku vera account-la irundhu reply pannunga → 2 nimishathula admin-la andha enquiry-kulla varanum.
 - [ ] Quote-oda Print / PDF paarunga.
 - [ ] Sign-in page-la "Forgot password?" → mail varanum.
 - [ ] Oru product maathi Publish pannunga → website-la maaranum.
@@ -192,6 +196,7 @@ pnpm build
 | --- | --- |
 | Quotes / Products page error | `pnpm db:migrate` run panneengala? |
 | Mail pogala | `.env`-la `SMTP_...` sariyaa? Dashboard → Email delivery paarunga. |
+| Customer reply admin-la varala | Dashboard → Email delivery-la error iruka paarunga. Gmail-la Spam folder-layum paarunga: Inbox-a mattum dhaan padikkum. |
 | Quote mail-la link illa, illa thappaana address | `SITE_URL` sariyaa? Maathina apram server restart. |
 | Pazhaya quote link velai seiyala | `LINK_SECRET` maathiteengala? |
 | Admin-la maathinadhu website-la varala | **Publish changes** click panneengala? |

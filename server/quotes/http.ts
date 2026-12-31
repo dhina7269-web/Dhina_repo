@@ -3,6 +3,7 @@ import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { quotes } from "../../drizzle/schema";
 import { requireDb } from "../db";
+import { siteUrl } from "../_core/siteUrl";
 import { createLimiter } from "../auth/rateLimit";
 import { clientIp } from "../auth/session";
 import { logActivity } from "../activity/store";
@@ -138,7 +139,7 @@ async function afterAccept(q: typeof quotes.$inferSelect) {
     }
     const to = await alertRecipient();
     if (!to) return;
-    const site = (process.env.SITE_URL || "").replace(/\/$/, "");
+    const site = siteUrl();
     await sendMail({
       to,
       subject: `Quotation ${number} accepted by ${q.customerName}`.replace(/[\r\n]+/g, " ").slice(0, 200),

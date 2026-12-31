@@ -1,17 +1,19 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { emailLog, type Enquiry } from "../../drizzle/schema";
 import { requireDb } from "../db";
+import { siteUrl } from "../_core/siteUrl";
 import { filePath } from "./files";
 import { alertRecipient, getSettings } from "../content/store";
 import { enquiryRef, itemsSummary, quoteItems } from "@shared/enquiry";
 import { statusUrl } from "./status";
+import { answersTo } from "../inbox/config";
 import { greetingName } from "@shared/quote";
 
 /**
  * Email alerts for new enquiries. Configure in .env:
  *   SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, SMTP_PASS,
  *   ALERT_TO (comma-separated), ALERT_FROM (defaults to SMTP_USER),
- *   SITE_URL (for the link to the admin panel).
+ *   SITE_URL (for the links; during development this computer is used).
  * With SMTP_HOST unset no email is sent; enquiries are still saved.
  * SMTP_HOST=log prints the email to the server log instead (for testing).
  */
@@ -47,7 +49,7 @@ export function alertSubject(e: Enquiry): string {
 }
 
 export function alertText(e: Enquiry): string {
-  const site = (process.env.SITE_URL || "").replace(/\/$/, "");
+  const site = siteUrl();
   const lines = [
     `${KIND_LABEL[e.kind]} from the website`,
     "",
@@ -75,6 +77,7 @@ async function recordEmail(entry: {
   enquiryId?: number;
   userId?: number;
   body?: string;
+  messageId?: string;
 }) {
   try {
     const db = await requireDb();
@@ -87,6 +90,7 @@ async function recordEmail(entry: {
       userId: entry.userId ?? null,
       ok: entry.ok,
       error: entry.error?.slice(0, 2000) ?? null,
+      messageId: entry.messageId?.slice(0, 500) ?? null,
     });
   } catch (err) {
     console.error("[Mail] Could not record send:", (err as Error).message);
@@ -112,6 +116,8 @@ export async function sendMail(opts: {
   /** Optional formatted version; text stays as the fallback. */
   html?: string;
   replyTo?: string;
+  /** Message-ID of the email this answers, so it joins that conversation. */
+  inReplyTo?: string;
   kind?: MailKind;
   enquiryId?: number;
   userId?: number;
@@ -129,9 +135,11 @@ export async function sendMail(opts: {
       text: opts.text,
       html: opts.html,
       replyTo: opts.replyTo,
+      inReplyTo: opts.inReplyTo,
+      references: opts.inReplyTo,
     });
     if (process.env.SMTP_HOST === "log") console.log("[Mail] (log mode)", JSON.stringify(JSON.parse(info.message as string), null, 1));
-    await recordEmail({ kind, to: opts.to, subject: opts.subject, ok: true, enquiryId: opts.enquiryId, userId: opts.userId, body: opts.keepBody ? opts.text : undefined });
+    await recordEmail({ kind, to: opts.to, subject: opts.subject, ok: true, enquiryId: opts.enquiryId, userId: opts.userId, body: opts.keepBody ? opts.text : undefined, messageId: info.messageId });
     return true;
   } catch (error) {
     const message = (error as Error).message;
@@ -172,7 +180,7 @@ const escHtml = (s: string) =>
 /** The email a visitor gets after sending a quote request or a message. */
 export function confirmationEmail(e: Enquiry, company: { phone: string; email: string }) {
   const ref = enquiryRef(e.id, e.createdAt);
-  const site = (process.env.SITE_URL || "").replace(/\/$/, "");
+  const site = siteUrl();
   const quote = e.kind === "quote";
   const items = quoteItems(e.message);
   const summary = itemsSummary(items, e.product);
@@ -249,7 +257,7 @@ export async function sendEnquiryConfirmation(e: Enquiry): Promise<void> {
   try {
     const settings = await getSettings();
     const mail = confirmationEmail(e, { phone: settings.phone, email: settings.email });
-    await sendMail({ to: e.email, ...mail, replyTo: settings.email || undefined, kind: "enquiry_confirmation", enquiryId: e.id });
+    await sendMail({ to: e.email, ...mail, replyTo: answersTo(settings.email), kind: "enquiry_confirmation", enquiryId: e.id });
   } catch (error) {
     console.error(`[Mail] Confirmation for enquiry ${e.id} failed:`, (error as Error).message);
   }

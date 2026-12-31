@@ -1,9 +1,13 @@
 import fs from "node:fs/promises";
 import { and, desc, eq, ilike, inArray, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
-import { emailLog, enquiries, users, type Enquiry, type InsertEnquiry } from "../../drizzle/schema";
+import { emailLog, enquiries, inboundEmails, users, type Enquiry, type InsertEnquiry } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { logActivities, logActivity } from "../activity/store";
 import { filePath } from "./files";
+import { newText } from "../inbox/text";
+
+/** An email answer from the customer that nobody has opened yet. */
+const hasNewReply = sql`exists (select 1 from ${inboundEmails} r where r."enquiryId" = "enquiries"."id" and r."seenAt" is null)`;
 
 /** Remove stored CVs; a file that is already gone is not an error. */
 async function removeFiles(keys: (string | null)[]) {
@@ -22,6 +26,8 @@ export type EnquiryFilter = {
   status?: Enquiry["status"];
   assignedTo?: number;
   followUp?: boolean;
+  /** Only those with an unopened email reply. */
+  replied?: boolean;
   q?: string;
 };
 
@@ -43,6 +49,7 @@ function where(f: EnquiryFilter, withStatus = true): SQL | undefined {
     // Closed and spam ones need no follow-up any more (same rule as the dashboard).
     parts.push(isNotNull(enquiries.followUpDate), lt(enquiries.followUpDate, new Date()), inArray(enquiries.status, ["new", "contacted"]));
   }
+  if (f.replied) parts.push(hasNewReply);
   const q = f.q?.trim();
   if (q) {
     const pat = `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%`;
@@ -130,7 +137,8 @@ export async function listEnquiries(f: EnquiryFilter, page: number, pageSize: nu
         notes: enquiries.notes,
         assignedTo: enquiries.assignedTo,
         followUpDate: enquiries.followUpDate,
-      seenAt: enquiries.seenAt,
+        seenAt: enquiries.seenAt,
+        hasNewReply: sql<boolean>`${hasNewReply}`,
         pageUrl: enquiries.pageUrl,
         createdAt: enquiries.createdAt,
         updatedAt: enquiries.updatedAt,
@@ -163,17 +171,21 @@ export async function countByStatus(f: EnquiryFilter = {}) {
   return out;
 }
 
-/** Still marked "new": the badges beside Enquiries and Job applications. */
+/** Still marked "new", or with an unopened reply: the badges beside Enquiries and Job applications. */
 export async function countNew() {
   const db = await requireDb();
   const [r] = await db
     .select({
       enquiries: sql<number>`count(*) filter (where ${enquiries.kind} <> 'job')`,
       jobs: sql<number>`count(*) filter (where ${enquiries.kind} = 'job')`,
+      replies: sql<number>`count(*) filter (where ${enquiries.kind} <> 'job' and ${hasNewReply})`,
+      fresh: sql<number>`count(*) filter (where ${enquiries.kind} <> 'job' and ${enquiries.status} = 'new')`,
+      freshJobs: sql<number>`count(*) filter (where ${enquiries.kind} = 'job' and ${enquiries.status} = 'new')`,
     })
     .from(enquiries)
-    .where(eq(enquiries.status, "new"));
-  return { enquiries: Number(r?.enquiries ?? 0), jobs: Number(r?.jobs ?? 0) };
+    .where(and(ne(enquiries.status, "spam"), or(eq(enquiries.status, "new"), hasNewReply)));
+  const n = (v: unknown) => Number(v ?? 0);
+  return { enquiries: n(r?.enquiries), jobs: n(r?.jobs), replies: n(r?.replies), fresh: n(r?.fresh), freshJobs: n(r?.freshJobs) };
 }
 
 export async function updateEnquiry(
@@ -262,12 +274,13 @@ export async function findDuplicateEnquiries(
     .slice(0, limit);
 }
 
-/** Replies staff sent to this enquiry's visitor (email_log keeps the body). */
+/** Replies and quotations staff sent to this enquiry's visitor (email_log keeps the body). */
 export async function listEnquiryReplies(enquiryId: number) {
   const db = await requireDb();
   return db
     .select({
       id: emailLog.id,
+      kind: emailLog.kind,
       toAddress: emailLog.toAddress,
       subject: emailLog.subject,
       body: emailLog.body,
@@ -279,9 +292,48 @@ export async function listEnquiryReplies(enquiryId: number) {
     })
     .from(emailLog)
     .leftJoin(users, eq(users.id, emailLog.userId))
-    .where(and(eq(emailLog.enquiryId, enquiryId), eq(emailLog.kind, "enquiry_reply")))
+    .where(and(eq(emailLog.enquiryId, enquiryId), inArray(emailLog.kind, ["enquiry_reply", "quote", "quote_reminder"])))
     .orderBy(desc(emailLog.createdAt))
-    .limit(50);
+    .limit(100);
+}
+
+/** The emails both ways, oldest first. */
+export async function emailThread(enquiryId: number) {
+  const db = await requireDb();
+  const [sent, received] = await Promise.all([
+    listEnquiryReplies(enquiryId),
+    db.select().from(inboundEmails).where(eq(inboundEmails.enquiryId, enquiryId)).orderBy(desc(inboundEmails.receivedAt)).limit(100),
+  ]);
+  return [
+    ...sent.map(s => ({ ...s, direction: "out" as const, at: s.createdAt })),
+    ...received.map(({ messageId: _messageId, files, body, ...r }) => {
+      const text = newText(body);
+      return { ...r, direction: "in" as const, at: r.receivedAt, text, full: text === body.trim() ? null : body, files: files.map(f => ({ name: f.name, size: f.size })) };
+    }),
+  ].sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** The customer's newest email, to answer within the same conversation. */
+export async function lastReceived(enquiryId: number) {
+  const db = await requireDb();
+  const [r] = await db
+    .select({ messageId: inboundEmails.messageId, subject: inboundEmails.subject })
+    .from(inboundEmails)
+    .where(and(eq(inboundEmails.enquiryId, enquiryId), eq(inboundEmails.automatic, false)))
+    .orderBy(desc(inboundEmails.receivedAt))
+    .limit(1);
+  return r;
+}
+
+export async function receivedFile(emailId: number, index: number) {
+  const db = await requireDb();
+  const [r] = await db.select({ files: inboundEmails.files }).from(inboundEmails).where(eq(inboundEmails.id, emailId)).limit(1);
+  return r?.files[index];
+}
+
+export async function markRepliesSeen(enquiryId: number) {
+  const db = await requireDb();
+  await db.update(inboundEmails).set({ seenAt: new Date() }).where(and(eq(inboundEmails.enquiryId, enquiryId), isNull(inboundEmails.seenAt)));
 }
 
 export async function markEnquirySeen(id: number) {
@@ -302,6 +354,11 @@ export async function bulkDeleteEnquiries(ids: number[], userId: number) {
     .returning({ id: enquiries.id, name: enquiries.name, fileKey: enquiries.fileKey });
   // The CV is personal data: it goes with the enquiry.
   await removeFiles(gone.map(r => r.fileKey));
+  // So do the customer's emails and what was attached to them.
+  if (gone.length) {
+    const mails = await db.delete(inboundEmails).where(inArray(inboundEmails.enquiryId, gone.map(r => r.id))).returning({ files: inboundEmails.files });
+    await removeFiles(mails.flatMap(m => m.files.map(f => f.key)));
+  }
   await logActivities(gone.map(r => ({ action: "deleted" as const, entityType: "enquiry" as const, entityId: r.id, userId, changes: { name: r.name } })));
   return { count: gone.length };
 }

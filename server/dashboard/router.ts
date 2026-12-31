@@ -18,6 +18,7 @@ import { countCatalogueDiff, loadCatalogueEntries, type CatalogueEntry } from ".
 import { missingImagesSql, missingPriceSql, weakSeoSql } from "../products/store";
 import { quoteTotals } from "@shared/quote";
 import { SITE_TZ } from "../time";
+import { inboxHealth } from "../inbox/sync";
 
 const DAY = 24 * 60 * 60_000;
 
@@ -37,10 +38,9 @@ async function enquiryCounts() {
     count(and(sales, eq(enquiries.status, "new"), lt(enquiries.createdAt, dayAgo))),
     count(and(notSpam, isNull(enquiries.seenAt))),
     count(and(sales, isNotNull(enquiries.followUpDate), lt(enquiries.followUpDate, new Date()), inArray(enquiries.status, ["new", "contacted"]))),
-    // The same numbers as the badges in the menu.
     countNew(),
   ]);
-  return { new: fresh.enquiries, newJobs: fresh.jobs, today: todayN, week: weekN, unansweredOver24h: unanswered, unread, followUpsDue: overdue };
+  return { new: fresh.fresh, newJobs: fresh.freshJobs, replies: fresh.replies, today: todayN, week: weekN, unansweredOver24h: unanswered, unread, followUpsDue: overdue };
 }
 
 /** Enquiries per day for the last 14 days, zero-filled, in the site's time zone. */
@@ -170,6 +170,7 @@ async function emailHealth() {
   ]);
   return {
     configured,
+    inbox: await inboxHealth(),
     lastFailure: failures[0] ?? null,
     lastSuccessAt: lastOk[0]?.createdAt ?? null,
     weekSent: Number(sent7d[0]?.n ?? 0),

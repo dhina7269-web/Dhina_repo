@@ -3,6 +3,7 @@ import { and, asc, desc, eq, ilike, isNull, lt, or, sql, type SQL } from "drizzl
 import { z } from "zod";
 import { products, quotes, users } from "../../drizzle/schema";
 import { requireDb } from "../db";
+import { answersTo } from "../inbox/config";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 import { logActivity } from "../activity/store";
 import { getEnquiry, updateEnquiry } from "../enquiries/store";
@@ -136,7 +137,7 @@ export const quotesRouter = router({
       subject: `Reminder: ${mail.subject}`,
       text: mail.text,
       html: mail.html,
-      replyTo: company.email || undefined,
+      replyTo: answersTo(company.email),
       kind: "quote_reminder",
       enquiryId: q.enquiryId ?? undefined,
       userId: ctx.user.id,
@@ -308,7 +309,7 @@ export const quotesRouter = router({
         subject: mail.subject,
         text: mail.text,
         html: mail.html,
-        replyTo: company.email || undefined,
+        replyTo: answersTo(company.email),
         kind: "quote",
         enquiryId: q.enquiryId ?? undefined,
         userId: ctx.user.id,

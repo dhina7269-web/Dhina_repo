@@ -15,6 +15,8 @@ import { backupRoutes } from "../backup/http";
 import { projectRoot } from "../products/paths";
 import { markInterruptedPublishes } from "../products/publish";
 import { startDigestScheduler } from "../followups/digest";
+import { startInboxReader } from "../inbox/sync";
+import { siteUrl } from "./siteUrl";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
@@ -24,6 +26,8 @@ async function startServer() {
   }
   // Daily follow-up digest emails (no-op without DATABASE_URL or SMTP).
   startDigestScheduler();
+  // Customers' email replies (no-op without a mailbox to read).
+  startInboxReader();
   const app = express();
   const server = createServer(app);
   app.disable("x-powered-by");
@@ -98,6 +102,9 @@ async function startServer() {
   server.on("error", error => { console.error("Server failed:", error.message); process.exit(1); });
   server.listen(port, "0.0.0.0", () => {
     console.log(`Server listening on port ${port}`);
+    if (process.env.NODE_ENV === "production" && !siteUrl()) {
+      console.warn("[Mail] SITE_URL is not set: emails go out without the Check progress and quotation links.");
+    }
     // A full address, so terminals show it as a clickable link.
     if (process.env.NODE_ENV !== "production") {
       console.log(`  Website: http://localhost:${port}/`);
