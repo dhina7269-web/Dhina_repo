@@ -1,5 +1,6 @@
 import { boolean, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import type { HomeContent, StoredHome } from "../shared/homeContent";
+import type { QuoteDetails } from "../shared/quote";
 
 export const userRoleEnum = pgEnum("user_role", ["admin", "staff"]);
 export const enquiryKindEnum = pgEnum("enquiry_kind", ["quote", "contact", "job"]);
@@ -178,6 +179,8 @@ export const products = pgTable(
     seoDescription: varchar("seoDescription", { length: 500 }),
     // in_stock | out_of_stock | made_to_order | discontinued; null shows no badge.
     availability: varchar("availability", { length: 20 }),
+    // GST tariff code, filled in on quotations. Internal: not part of the published catalogue.
+    hsn: varchar("hsn", { length: 8 }),
     hidden: boolean("hidden").default(false).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -212,6 +215,7 @@ export type QuoteItem = {
   unit: string;
   unitPrice: number;
   discountPct: number;
+  hsn?: string;
 };
 
 /** Price quotations sent to customers, usually from an enquiry. */
@@ -224,18 +228,37 @@ export const quotes = pgTable(
     customerEmail: varchar("customerEmail", { length: 320 }),
     customerPhone: varchar("customerPhone", { length: 40 }),
     customerCompany: varchar("customerCompany", { length: 200 }),
+    customerGstin: varchar("customerGstin", { length: 15 }),
     items: jsonb("items").$type<QuoteItem[]>().notNull(),
     gstPct: numeric("gstPct", { precision: 5, scale: 2 }).default("18").notNull(),
     notes: text("notes"),
     validUntil: timestamp("validUntil", { withTimezone: true }),
     status: quoteStatusEnum("status").default("draft").notNull(),
     sentAt: timestamp("sentAt", { withTimezone: true }),
+    // The quote this one was copied from; once sent, it replaces that one.
+    copiedFromId: integer("copiedFromId"),
+    // Last time the customer was reminded (or the quote was emailed again).
+    lastReminderAt: timestamp("lastReminderAt", { withTimezone: true }),
+    // Set when the customer accepts it on its own page; null when staff marked it won.
+    acceptedAt: timestamp("acceptedAt", { withTimezone: true }),
+    acceptedBy: varchar("acceptedBy", { length: 160 }),
+    acceptedPo: varchar("acceptedPo", { length: 80 }),
+    acceptedNote: varchar("acceptedNote", { length: 1000 }),
     createdBy: integer("createdBy"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   table => [index("quotes_enquiry_idx").on(table.enquiryId), index("quotes_created_idx").on(table.createdAt)],
 );
+
+/** Ready-made answers for the "Reply by email" box on an enquiry. */
+export const replyTemplates = pgTable("reply_templates", {
+  id: serial("id").primaryKey(),
+  title: varchar("title", { length: 120 }).notNull(),
+  body: text("body").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
 
 export type Quote = typeof quotes.$inferSelect;
 export type InsertProduct = typeof products.$inferInsert;
@@ -319,6 +342,8 @@ export const siteSettings = pgTable("site_settings", {
   announcement: varchar("announcement", { length: 300 }),
   // What was changed on the home page, desktop and mobile apart; null = the page as designed.
   homeContent: jsonb("homeContent").$type<StoredHome>(),
+  // GSTIN, bank account and usual terms for quotations. Never part of the published settings.
+  quoteDetails: jsonb("quoteDetails").$type<QuoteDetails>(),
   updatedAt: updatedAt(),
 });
 

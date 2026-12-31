@@ -1,6 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import { listPriceHistory } from "./priceHistory";
 import { z } from "zod";
+import { GAPS } from "@shared/gaps";
+import { HSN_RE } from "@shared/quote";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 import { latestPublish, pendingPublishChanges, publishChanges, publishCatalogue, rollbackPublish } from "./publish";
 import {
@@ -10,6 +12,11 @@ import {
   createProduct,
   deleteProduct,
   duplicateProduct,
+  fillCategory,
+  fillProduct,
+  gapCounts,
+  gapFillInput,
+  gapQueue,
   getProduct,
   listCategories,
   listProducts,
@@ -32,6 +39,28 @@ export const productsRouter = router({
   }),
 
   counts: protectedProcedure.query(() => visibilityCounts()),
+
+  // ---------- fix list: products with details missing ----------
+  gapCounts: protectedProcedure.query(() => gapCounts()),
+  gapQueue: protectedProcedure.input(z.object({ gap: z.enum(GAPS) })).query(({ input }) => gapQueue(input.gap)),
+  fill: protectedProcedure.input(idInput.extend({ patch: gapFillInput })).mutation(async ({ ctx, input }) => {
+    if (!Object.values(input.patch).some(v => v !== undefined)) throw new TRPCError({ code: "BAD_REQUEST", message: "Nothing to save." });
+    if (!(await fillProduct(input.id, input.patch, ctx.user.id))) throw new TRPCError({ code: "NOT_FOUND", message: "Product not found." });
+    return { success: true } as const;
+  }),
+  fillCategory: protectedProcedure
+    .input(
+      z.object({ categoryId: z.number().int().positive() }).and(
+        z.union([
+          z.object({ availability: availabilityInput.exclude([""]) }).strip(),
+          z.object({ hsn: z.string().trim().regex(HSN_RE, "An HSN code is 4 to 8 digits.") }).strip(),
+        ])
+      )
+    )
+    .mutation(async ({ ctx, input }) => {
+      const patch = "hsn" in input ? { hsn: input.hsn } : { availability: input.availability };
+      return { count: await fillCategory(input.categoryId, patch, ctx.user.id) };
+    }),
 
   searchSuggestions: protectedProcedure
     .input(z.object({ q: z.string().trim().min(1).max(200) }))

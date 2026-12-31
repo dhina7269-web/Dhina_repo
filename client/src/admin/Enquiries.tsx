@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { initials, useUi } from "./ui";
 import { formatInr, greetingName } from "@shared/quote";
 import { QUOTE_STATUS_LABEL } from "./Quotes";
+import { ReplyPicker } from "./SavedReplies";
 
 type Kind = "quote" | "contact" | "job";
 type Status = "new" | "contacted" | "closed" | "spam";
@@ -548,6 +549,11 @@ export function EnquiryDetail({ id, area = "sales" }: { id: number; area?: Area 
                 reply.mutate({ id: e.id, subject: replySubject.trim() || undefined, body: replyBody });
               }}
             >
+              <ReplyPicker
+                fill={{ name: greetingName(e.name) || "Sir/Madam", product: e.product || e.position || "your request" }}
+                text={replyBody}
+                onPick={setReplyBody}
+              />
               <input
                 className="adm-input"
                 placeholder={`Subject (default: Re: your ${e.product || e.position || "enquiry"})`}

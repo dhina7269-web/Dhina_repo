@@ -10,7 +10,7 @@ import {
 
 // The full product list. Over 1 MB, so only the pages in
 // routes/cataloguePages.ts, the quote panel, the enquiry form's product list
-// and the search suggestions may import this file; they are
+// the search suggestions and the request status page may import this file; they are
 // loaded when needed. Everything else uses lib/catalogueCore.
 export * from "./catalogueCore";
 

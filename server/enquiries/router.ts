@@ -1,5 +1,8 @@
 import { TRPCError } from "@trpc/server";
+import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { replyTemplates } from "../../drizzle/schema";
+import { requireDb } from "../db";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 import {
   bulkDeleteEnquiries,
@@ -76,6 +79,25 @@ export const enquiriesRouter = router({
 
   /** Replies already emailed to this enquiry's visitor. */
   replies: protectedProcedure.input(idInput).query(({ input }) => listEnquiryReplies(input.id)),
+
+  /** Saved replies to start an answer from. */
+  templates: router({
+    list: protectedProcedure.query(async () => (await requireDb()).select().from(replyTemplates).orderBy(asc(sql`lower(${replyTemplates.title})`), asc(replyTemplates.id))),
+    save: protectedProcedure
+      .input(z.object({ id: z.number().int().positive().optional(), title: z.string().trim().min(1, "Give it a name.").max(120), body: z.string().trim().min(1, "Write the reply.").max(5000) }))
+      .mutation(async ({ input: { id, ...values } }) => {
+        const db = await requireDb();
+        const [row] = id
+          ? await db.update(replyTemplates).set(values).where(eq(replyTemplates.id, id)).returning()
+          : await db.insert(replyTemplates).values(values).returning();
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "This saved reply was deleted meanwhile." });
+        return row;
+      }),
+    remove: protectedProcedure.input(idInput).mutation(async ({ input }) => {
+      await (await requireDb()).delete(replyTemplates).where(eq(replyTemplates.id, input.id));
+      return { success: true } as const;
+    }),
+  }),
 
   /**
    * Email the visitor from the admin panel. The body is kept in email_log so

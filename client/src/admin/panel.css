@@ -643,6 +643,28 @@
   .adm-print-page { overflow-x: auto; }
 }
 
+/* Quotes to follow up */
+.adm-shell .adm-follow { display: grid; margin: 0; padding: 0; list-style: none; }
+.adm-shell .adm-follow li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 12px 0; border-top: 1px solid var(--a-line-soft); }
+.adm-shell .adm-follow li:last-child { padding-bottom: 0; }
+.adm-shell .adm-follow li > div { display: grid; gap: 2px; min-width: 0; }
+
+/* Saved replies */
+.adm-shell .adm-reply-pick .adm-select { flex: 0 1 auto; width: auto; max-width: 100%; }
+.adm-shell .adm-reply-pick { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; }
+
+/* Fix list */
+.adm-shell .adm-fix-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.adm-shell .adm-fix-head h2 { margin: 0 0 4px; }
+.adm-shell .adm-fix-head p { margin: 0; }
+.adm-shell .adm-fix-specs { margin-bottom: 16px; font-size: 14px; }
+.adm-shell .adm-fix-specs summary { cursor: pointer; }
+.adm-shell .adm-fix-specs .adm-dl { margin-top: 12px; }
+.adm-shell .adm-fix-choices, .adm-shell .adm-fix-category { display: flex; flex-wrap: wrap; gap: 10px; }
+.adm-shell .adm-fix-category .adm-input { width: 160px; }
+.adm-shell .adm-fix-category .adm-select { flex: 0 1 auto; width: auto; max-width: 100%; }
+.adm-shell .adm-fix-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--a-line-soft); }
+
 @media print {
   @page { margin: 16mm; }
   body.adm-printing :is(.adm-sidebar, .adm-mobilebar, .adm-topbar, .adm-scrim, .adm-print-bar, .adm-toasts) { display: none !important; }

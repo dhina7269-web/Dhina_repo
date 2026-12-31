@@ -3,30 +3,30 @@ import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { PublishProgress, usePublishJob } from "./publishing";
 import { useUi } from "./ui";
+import { GAPS, type Gap as Missing } from "@shared/gaps";
 
 type Visibility = "all" | "live" | "hidden";
 type Sort = "site" | "updated" | "name" | "price";
-type Missing = "images" | "price" | "seo";
 type Availability = "" | "in_stock" | "out_of_stock" | "made_to_order" | "discontinued";
-const AVAILABILITY_LABEL: Record<Availability, string> = {
+export const AVAILABILITY_LABEL: Record<Availability, string> = {
   "": "Not shown",
   in_stock: "In stock",
   out_of_stock: "Out of stock",
   made_to_order: "Made to order",
   discontinued: "Discontinued",
 };
-type Stock = Exclude<Availability, "">;
-const STOCKS = (Object.keys(AVAILABILITY_LABEL) as Availability[]).filter((a): a is Stock => a !== "");
+export type Stock = Exclude<Availability, "">;
+export const STOCKS = (Object.keys(AVAILABILITY_LABEL) as Availability[]).filter((a): a is Stock => a !== "");
 const SOURCE_LABEL: Record<string, string> = { edit: "edited", bulk: "bulk price change", import: "spreadsheet import" };
 
 /** Same filename → /images/*.webp mapping the public catalogue uses. */
-const imgUrl = (name: string) =>
+export const imgUrl = (name: string) =>
   name ? `/images/${name.replace(/\.[^.]+$/, "").trim()}.webp` : "";
 
 const VIS_LABEL: Record<Visibility, string> = { all: "All", live: "On site", hidden: "Disabled" };
 const VISITABS: Visibility[] = ["all", "live", "hidden"];
 const SORT_LABEL: Record<Sort, string> = { site: "Site order", updated: "Recently edited", name: "Name A–Z", price: "Price, low to high" };
-const MISSING_LABEL: Record<Missing, string> = { images: "Without a picture", price: "Without a price", seo: "Weak search text" };
+const MISSING_LABEL: Record<Missing, string> = { images: "Without a picture", price: "Without a price", description: "Without a description", stock: "Without a stock status", hsn: "Without an HSN code", brochure: "Without a brochure", seo: "Weak search text" };
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -211,6 +211,7 @@ export function ProductList() {
               if (f) void onImportFile(f);
             }}
           />
+          <Link href="/admin/products/fix" className="adm-btn adm-btn-ghost">Fix list</Link>
           <button className="adm-btn adm-btn-ghost" type="button" onClick={() => navigate("/admin/products/new")}>
             New product
           </button>
@@ -299,9 +300,7 @@ export function ProductList() {
         </select>
         <select className="adm-select" value={missing ?? ""} onChange={e => set({ missing: (e.target.value || undefined) as Missing | undefined })} aria-label="Gaps">
           <option value="">Any details</option>
-          <option value="images">{MISSING_LABEL.images}</option>
-          <option value="price">{MISSING_LABEL.price}</option>
-          <option value="seo">{MISSING_LABEL.seo}</option>
+          {GAPS.map(g => <option key={g} value={g}>{MISSING_LABEL[g]}</option>)}
         </select>
         <select className="adm-select" value={stock ?? ""} onChange={e => set({ stock: (e.target.value || undefined) as Stock | undefined })} aria-label="Stock">
           <option value="">Any stock</option>
@@ -452,6 +451,7 @@ type Form = {
   seoDescription: string;
   hidden: boolean;
   availability: Availability;
+  hsn: string;
   specs: Spec[];
   description: string[];
   additional: string[];
@@ -473,6 +473,7 @@ const EMPTY_FORM: Form = {
   seoDescription: "",
   hidden: false,
   availability: "",
+  hsn: "",
   specs: [],
   description: [],
   additional: [],
@@ -494,6 +495,7 @@ type Loaded = {
   seoDescription?: string | null;
   hidden: boolean;
   availability?: string | null;
+  hsn?: string | null;
   specs: Spec[];
   description: string[];
   additional: string[];
@@ -515,6 +517,7 @@ const toForm = (p: Loaded): Form => ({
   seoDescription: p.seoDescription ?? "",
   hidden: p.hidden,
   availability: (p.availability ?? "") as Availability,
+  hsn: p.hsn ?? "",
   specs: p.specs ?? [],
   description: p.description ?? [],
   additional: p.additional ?? [],
@@ -541,6 +544,7 @@ function payloadOf(form: Form, descText: string, addText: string, ytText: string
     seoDescription: form.seoDescription.trim(),
     hidden: form.hidden,
     availability: form.availability,
+    hsn: form.hsn.trim(),
     specs: form.specs.filter(([k, v]) => k.trim() && v.trim()) as Spec[],
     description: toLines(descText),
     additional: toLines(addText),
@@ -866,6 +870,9 @@ export function ProductEdit({ id }: { id: string }) {
             </Field>
             <Field label="Unit (e.g. Kit, Piece)">
               <input className="adm-input" value={form.unit} onChange={e => set("unit", e.target.value)} maxLength={40} />
+            </Field>
+            <Field label="HSN code" hint="4 to 8 digits. Filled in on quotations; not shown on the website.">
+              <input className="adm-input" value={form.hsn} onChange={e => set("hsn", e.target.value.replace(/\D/g, ""))} maxLength={8} inputMode="numeric" pattern="\d{4,8}" title="4 to 8 digits" />
             </Field>
             <Field label="Brochure link" hint="External PDF URL">
               <input className="adm-input" value={form.brochure} onChange={e => set("brochure", e.target.value)} maxLength={500} type="url" />

@@ -13,6 +13,7 @@ import "@/pages/NotFound/NotFound.css";
 import "@/pages/ProductDetail/ProductDetail.css";
 import "@/components/ProductCard.css";
 import "@/pages/Products/ProductsPage.css";
+import { QuotePage } from "@/pages/Quote/QuotePage";
 import { RequestStatusPage } from "@/pages/RequestStatus/RequestStatusPage";
 import { ReviewsPage } from "@/pages/Reviews/ReviewsPage";
 import { cataloguePages, loadCatalogue } from "@/routes/catalogueLoader";
@@ -49,6 +50,7 @@ export default function Home() {
         <Route path="/request/:token">
           {p => <RequestStatusPage token={p.token} />}
         </Route>
+        <Route path="/quote/:token">{p => <QuotePage token={p.token} />}</Route>
         <Route path="/site-map">{() => inCatalogue(c => <c.SiteMap />)}</Route>
         <Route path="/privacy-policy">
           <Redirect to="/terms" replace />

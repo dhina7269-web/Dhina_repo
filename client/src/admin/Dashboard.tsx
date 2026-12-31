@@ -5,6 +5,7 @@ import {
   AlarmClock, ArrowUpRight, Briefcase, CalendarDays, CalendarRange, FilePen, Hourglass, Inbox, Send, Trophy, TimerReset, type LucideIcon,
 } from "lucide-react";
 import { PublishProgress, usePublishJob } from "./publishing";
+import { QuoteFollowUps } from "./Quotes";
 import { useUi } from "./ui";
 
 function when(d: Date | string | null) {
@@ -264,6 +265,8 @@ export default function Dashboard() {
         <Stat icon={Trophy} ok n={d.sales.won30d} label={`Won, 30 days${d.sales.wonValue30d ? ` · ${inr(d.sales.wonValue30d)}` : ""}`} href="/admin/quotes?status=accepted" />
       </div>
 
+      <QuoteFollowUps />
+
       <div className="adm-grid-2">
         <section className="adm-card">
           <h2>Enquiries — last 14 days</h2>
@@ -329,7 +332,10 @@ export default function Dashboard() {
 
       <div className="adm-grid-2 is-3">
         <section className="adm-card">
-          <h2>Catalogue health</h2>
+          <div className="adm-card-head">
+            <h2>Catalogue health</h2>
+            <Link href="/admin/products/fix" className="adm-btn adm-btn-sm">Open the fix list</Link>
+          </div>
           <table className="adm-table">
             <tbody>
               <tr><td>Live products</td><td className="adm-num"><Link href="/admin/products?vis=live">{d.catalogue.live}</Link></td></tr>

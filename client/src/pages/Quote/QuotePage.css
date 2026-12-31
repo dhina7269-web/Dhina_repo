@@ -1,0 +1,28 @@
+/* A quotation's own page; the card itself is styled by RequestStatusPage.css. */
+.quote-page .rs-sheet h2 { margin: 0 0 8px; color: var(--rs-ink); font-size: 18px; line-height: 1.3; }
+.qt-items { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.qt-items li { display: flex; justify-content: space-between; gap: 20px; }
+.qt-items li > div { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.qt-items b { color: var(--rs-ink); font-weight: 600; }
+.qt-items li > span { flex: none; color: var(--rs-ink); font-variant-numeric: tabular-nums; }
+.qt-totals { display: grid; grid-template-columns: 1fr auto; gap: 6px 28px; margin: 24px 0 0; padding-top: 18px; border-top: 1px solid var(--rs-line); text-align: right; }
+.qt-totals dd { margin: 0; color: var(--rs-ink); font-variant-numeric: tabular-nums; }
+.qt-totals .is-total { color: var(--rs-ink); font-size: 18px; font-weight: 700; }
+.qt-small { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px 36px; }
+.quote-page .rs-sheet .qt-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.qt-small dl { display: grid; gap: 4px; margin: 0; }
+.qt-small dl > div { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.qt-small dd { margin: 0; color: var(--rs-ink); overflow-wrap: anywhere; }
+.quote-page .rs-sheet .qt-state { margin-top: 16px; padding: 12px 16px; color: #6d4304; background: #fff6e2; border-radius: 10px; }
+.quote-page .rs-sheet .qt-state.is-ok { color: #14532d; background: #e6f6ec; }
+.qt-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0 20px; }
+.qt-fields label { display: grid; gap: 6px; color: var(--rs-ink); font-size: 14.5px; font-weight: 600; }
+.qt-fields .qt-wide { grid-column: 1 / -1; }
+.qt-fields :is(input, textarea) { width: 100%; padding: 11px 13px; color: var(--rs-ink); background: #fff; border: 1px solid #b9c8d6; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 400; }
+.qt-fields :is(input, textarea):focus-visible { outline: 2px solid var(--rs-navy); outline-offset: 1px; }
+.quote-page .rs-sheet .qt-error { margin-bottom: 14px; color: #b42318; }
+.qt-accept .button + p { margin-top: 12px; font-size: 14px; }
+@media (max-width: 640px) {
+  .qt-fields { grid-template-columns: 1fr; }
+  .qt-accept .button { width: 100%; justify-content: center; }
+}

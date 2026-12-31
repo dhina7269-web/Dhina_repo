@@ -12,11 +12,14 @@ import Categories from "./Categories";
 import Dashboard from "./Dashboard";
 import { EnquiryDetail, EnquiryList } from "./Enquiries";
 import { ProductEdit, ProductList } from "./Products";
+import { FixList } from "./FixList";
 import { UsersPage } from "./Users";
 import { ContentIndex, ContentJobs, ContentReviews, ContentSettings } from "./Content";
 import { ContentGallery, ContentHome } from "./ContentHome";
 import { Media } from "./Media";
 import { QuoteEdit, QuoteList, QuotePrint } from "./Quotes";
+import { QuoteDetailsPage } from "./QuoteDetails";
+import { SavedReplies } from "./SavedReplies";
 import { CustomerDetail, CustomerList } from "./Customers";
 import { UiProvider, initials, useUi } from "./ui";
 import "./admin.css";
@@ -672,13 +675,16 @@ export default function AdminApp() {
           <Switch>
             <Route path="/admin" component={Dashboard} />
             <Route path="/admin/enquiries">{() => <EnquiryList key="sales" area="sales" />}</Route>
+            <Route path="/admin/enquiries/replies" component={SavedReplies} />
             <Route path="/admin/enquiries/:id">{p => <EnquiryDetail id={Number(p.id)} area="sales" />}</Route>
             <Route path="/admin/applications">{() => <EnquiryList key="jobs" area="jobs" />}</Route>
             <Route path="/admin/applications/:id">{p => <EnquiryDetail id={Number(p.id)} area="jobs" />}</Route>
+            <Route path="/admin/products/fix" component={FixList} />
             <Route path="/admin/products/new">{() => <ProductEdit id="new" />}</Route>
             <Route path="/admin/products">{() => <ProductList />}</Route>
             <Route path="/admin/products/:id">{p => <ProductEdit id={p.id} />}</Route>
             <Route path="/admin/quotes" component={QuoteList} />
+            <Route path="/admin/quotes/details" component={QuoteDetailsPage} />
             <Route path="/admin/quotes/new">{() => <QuoteEdit id="new" />}</Route>
             <Route path="/admin/quotes/:id/print">{p => <QuotePrint id={Number(p.id)} />}</Route>
             <Route path="/admin/quotes/:id">{p => <QuoteEdit id={p.id} />}</Route>

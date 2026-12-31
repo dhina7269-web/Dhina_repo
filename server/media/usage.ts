@@ -37,6 +37,7 @@ const PAGE_LABELS: Record<string, string> = {
   Legal: "Legal",
   SiteMap: "Site map",
   RequestStatus: "Request status",
+  Quote: "Quotation",
   NotFound: "Page not found",
 };
 

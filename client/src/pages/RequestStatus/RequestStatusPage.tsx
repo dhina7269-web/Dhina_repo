@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { Check, Mail, Phone } from "lucide-react";
-import { PageIntro } from "@/components/PageIntro";
+import { Check } from "lucide-react";
 import { meta } from "@/lib/meta";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { STATUS_STEPS, type QuoteItem, type StatusStep } from "@shared/enquiry";
+import { RequestProducts } from "./RequestProducts";
 import "./RequestStatusPage.css";
 
 /**
@@ -32,7 +32,7 @@ const fmtDate = (iso: string) =>
   });
 
 const STEP_TEXT: Record<StatusStep, string> = {
-  Received: "We have your request. Our Chennai team will look at it shortly.",
+  Received: "We have your request. Our team will look at it shortly.",
   "In progress":
     "Our team is preparing your quotation and may call or email you about the details.",
   "Quotation sent":
@@ -40,6 +40,36 @@ const STEP_TEXT: Record<StatusStep, string> = {
   "Order confirmed": "Thank you for your order. Our team will be in touch about delivery.",
   Closed: "This request has been closed. Contact us if you still need help.",
 };
+
+/** A message that has not led to a quotation has no quotation steps. */
+const MESSAGE_TEXT: Partial<Record<StatusStep, string>> = {
+  Received: "We have your message. Our Chennai team will look at it shortly.",
+  "In progress": "Our team is looking into your message and may call or email you.",
+};
+
+/** Copies the address of this page, the visitor's only way back to it. */
+function CopyLink() {
+  const [note, setNote] = useState("");
+  return (
+    <>
+      <button
+        type="button"
+        className="rs-link"
+        onClick={() => {
+          // Undefined on a page without https.
+          const done = navigator.clipboard?.writeText(window.location.href) ?? Promise.reject();
+          done.then(
+            () => setNote("Copied"),
+            () => setNote("Please copy it from the address bar")
+          );
+        }}
+      >
+        Copy this link
+      </button>
+      <span role="status">{note && ` · ${note}`}</span>
+    </>
+  );
+}
 
 export function RequestStatusPage({ token }: { token: string }) {
   meta("Your quote request", "Check the progress of your quote request.");
@@ -75,116 +105,104 @@ export function RequestStatusPage({ token }: { token: string }) {
   const s = typeof state === "object" ? state : null;
   const stepIndex = s ? STATUS_STEPS.indexOf(s.step as (typeof STATUS_STEPS)[number]) : -1;
 
+  const text = s && ((s.kind === "contact" && MESSAGE_TEXT[s.step]) || STEP_TEXT[s.step]);
+  const showSteps = s && s.step !== "Closed" && !(s.kind === "contact" && MESSAGE_TEXT[s.step]);
+  const missing = state === "missing";
+
+  const contact = (
+    <>
+      {siteSettings.phone && (
+        <>
+          Call <a href={phoneHref}>{siteSettings.phone}</a> or{" "}
+        </>
+      )}
+      <Link href="/contact#enquiry">{siteSettings.phone ? "write to us" : "Write to us"}</Link>
+    </>
+  );
+
   return (
-    <main className="request-status-page">
-      <PageIntro
-        eyebrow={s?.kind === "contact" ? "YOUR MESSAGE" : "YOUR QUOTE REQUEST"}
-        title={s ? s.reference : "Your quote request"}
-        body={
-          s
-            ? `${s.firstName ? `Hello ${s.firstName}. ` : ""}Received on ${fmtDate(s.received)}.`
-            : ""
-        }
-      />
-
-      <section className="wrap rs-body" aria-live="polite">
-        {state === "loading" && <p className="rs-muted">Loading your request…</p>}
-
-        {(state === "missing" || state === "error") && (
-          <div className="rs-card">
-            <h2>
-              {state === "missing"
-                ? "We could not find this request"
-                : "Your request could not be loaded"}
-            </h2>
-            <p className="rs-muted">
-              {state === "missing"
-                ? "The link may be incomplete. Please use the full link from your confirmation email, or call us with your reference."
-                : "Please check your connection and try again."}
-            </p>
-            <Link className="button" href="/contact#enquiry">
-              Contact us
-            </Link>
-          </div>
-        )}
-
-        {s && (
-          <>
-            <div className="rs-card">
-              <h2>Progress</h2>
-              {s.step === "Closed" ? (
-                <p className="rs-closed">{STEP_TEXT.Closed}</p>
-              ) : (
-                <>
-                  <ol className="rs-steps">
-                    {STATUS_STEPS.map((label, i) => (
-                      <li
-                        key={label}
-                        className={
-                          i < stepIndex ? "is-done" : i === stepIndex ? "is-now" : ""
-                        }
-                        aria-current={i === stepIndex ? "step" : undefined}
-                      >
-                        <span className="rs-dot">
-                          {i < stepIndex ? <Check size={14} aria-hidden="true" /> : i + 1}
-                        </span>
-                        <span className="rs-label">{label}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="rs-now">{STEP_TEXT[s.step]}</p>
-                </>
-              )}
-              {s.quote && (
-                <p className="rs-quote">
-                  Quotation <b>{s.quote.number}</b> was emailed on{" "}
-                  {fmtDate(s.quote.sentAt)}.
-                </p>
-              )}
-            </div>
-
-            {(s.items.length > 0 || s.subject) && (
-              <div className="rs-card">
-                <h2>{s.items.length > 1 ? "Products requested" : "Product requested"}</h2>
-                {s.items.length > 0 ? (
-                  <ul className="rs-items">
-                    {s.items.map((it, i) => (
-                      <li key={`${it.name}-${i}`}>
-                        <span>
-                          <b>{it.name}</b>
-                          {it.sku && <small>Cat. no. {it.sku}</small>}
-                        </span>
-                        <span className="rs-qty">{it.quantity}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>
-                    <b>{s.subject}</b>
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="rs-card rs-help">
-              <h2>Questions?</h2>
-              <p className="rs-muted">
-                Quote <b>{s.reference}</b> and we will find your request straight away.
+    <main className="request-status-page" aria-busy={state === "loading"}>
+      <div className="wrap">
+        <article className="rs-sheet">
+          <header>
+            <h1>
+              {s
+                ? s.reference
+                : state === "loading"
+                  ? "Loading your request…"
+                  : missing
+                    ? "We could not find this request"
+                    : "Your request could not be loaded"}
+            </h1>
+            {s && (
+              <p>
+                {s.firstName ? `Hello ${s.firstName}. ` : ""}We received your{" "}
+                {s.kind === "contact" ? "message" : "quote request"} on {fmtDate(s.received)}.
               </p>
-              <div className="rs-help-actions">
-                {siteSettings.phone && (
-                  <a className="button button-light" href={phoneHref}>
-                    <Phone size={16} aria-hidden="true" /> {siteSettings.phone}
-                  </a>
+            )}
+            {missing && (
+              <p>
+                The link may be incomplete. Please use the full link from your confirmation email. Still not
+                working? {contact}.
+              </p>
+            )}
+            {state === "error" && (
+              <p>
+                Please check your connection and{" "}
+                <button type="button" className="rs-link" onClick={() => window.location.reload()}>
+                  try again
+                </button>
+                .
+              </p>
+            )}
+          </header>
+
+          {s && (
+            <section aria-label="Progress">
+              {showSteps && (
+                <ol className="rs-steps">
+                  {STATUS_STEPS.map((label, i) => (
+                    <li
+                      key={label}
+                      className={i < stepIndex ? "is-done" : i === stepIndex ? "is-now" : ""}
+                      aria-current={i === stepIndex ? "step" : undefined}
+                    >
+                      <span className="rs-dot">
+                        {i < stepIndex && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                      </span>
+                      <span>{label}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <p className="rs-now">
+                {text}
+                {s.quote && (
+                  <>
+                    {" "}
+                    Quotation <b>{s.quote.number}</b>, {fmtDate(s.quote.sentAt)}.
+                  </>
                 )}
-                <Link className="button button-light" href="/contact#enquiry">
-                  <Mail size={16} aria-hidden="true" /> Write to us
-                </Link>
-              </div>
-            </div>
-          </>
-        )}
-      </section>
+              </p>
+            </section>
+          )}
+
+          {s && (s.items.length > 0 || s.subject) && (
+            <section aria-label={s.items.length > 1 ? "Products requested" : "Product requested"}>
+              <RequestProducts items={s.items.length ? s.items : [{ name: s.subject, quantity: "" }]} />
+            </section>
+          )}
+
+          {s && (
+            <footer>
+              <p>Questions? {contact}.</p>
+              <p>
+                <CopyLink />
+              </p>
+            </footer>
+          )}
+        </article>
+      </div>
     </main>
   );
 }

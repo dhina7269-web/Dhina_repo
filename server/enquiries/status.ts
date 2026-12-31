@@ -18,25 +18,30 @@ function key(): Buffer {
   return createHash("sha256").update(secret).digest();
 }
 
-const sign = (id: number) => createHmac("sha256", key()).update(`enquiry-status:${id}`).digest("base64url").slice(0, 22);
+/** What a link opens. Part of the signature, so one kind of link never opens the other. */
+type Purpose = "enquiry-status" | "quote";
+const sign = (purpose: Purpose, id: number) => createHmac("sha256", key()).update(`${purpose}:${id}`).digest("base64url").slice(0, 22);
 
-export const statusToken = (id: number) => `${id}-${sign(id)}`;
+export const signedToken = (purpose: Purpose, id: number) => `${id}-${sign(purpose, id)}`;
+export const statusToken = (id: number) => signedToken("enquiry-status", id);
 
-/** The enquiry id from a valid token, or null. */
-export function tokenId(token: string): number | null {
+/** The id from a valid token, or null. */
+export function tokenId(token: string, purpose: Purpose = "enquiry-status"): number | null {
   const m = /^([1-9][0-9]{0,9})-([A-Za-z0-9_-]{22})$/.exec(token);
   if (!m) return null;
   const id = Number(m[1]);
-  const want = Buffer.from(sign(id));
+  const want = Buffer.from(sign(purpose, id));
   const got = Buffer.from(m[2]);
   return want.length === got.length && timingSafeEqual(want, got) ? id : null;
 }
 
-/** Absolute link for emails, or "" when SITE_URL is not set. */
-export function statusUrl(id: number): string {
+/** Absolute links for emails, or "" when SITE_URL is not set. */
+const siteLink = (path: string) => {
   const site = (process.env.SITE_URL || "").replace(/\/$/, "");
-  return site ? `${site}/request/${statusToken(id)}` : "";
-}
+  return site ? `${site}${path}` : "";
+};
+export const statusUrl = (id: number) => siteLink(`/request/${statusToken(id)}`);
+export const quoteUrl = (id: number) => siteLink(`/quote/${signedToken("quote", id)}`);
 
 export type PublicStatus = {
   reference: string;

@@ -9,7 +9,35 @@ export type QuoteLine = {
   unit: string;
   unitPrice: number;
   discountPct: number;
+  /** GST tariff code. */
+  hsn?: string;
 };
+
+/** What a purchase department needs on every quotation. Admin → Quotes → Quote details. */
+export type QuoteDetails = {
+  gstin: string;
+  accountName: string;
+  accountNumber: string;
+  bankName: string;
+  branch: string;
+  ifsc: string;
+  /** Filled in as the terms of each new quote. */
+  terms: string;
+};
+export const EMPTY_QUOTE_DETAILS: QuoteDetails = { gstin: "", accountName: "", accountNumber: "", bankName: "", branch: "", ifsc: "", terms: "" };
+
+export const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/;
+export const IFSC_RE = /^[A-Z]{4}0[A-Z\d]{6}$/;
+export const HSN_RE = /^\d{4,8}$/;
+
+/** The bank account as label and value rows; empty until an account number is set. */
+export const bankRows = (d: QuoteDetails): [string, string][] =>
+  d.accountNumber
+    ? ([["Account name", d.accountName], ["Account number", d.accountNumber], ["Bank", [d.bankName, d.branch].filter(Boolean).join(", ")], ["IFSC", d.ifsc]] as [string, string][]).filter(([, v]) => v)
+    : [];
+
+/** A sent quote with no answer this many days after it, or the last reminder, went out needs a follow-up. */
+export const FOLLOW_UP_DAYS = 3;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -45,3 +73,21 @@ export function greetingName(full: string): string {
   const first = words.find(w => !TITLES.has(w.replace(/\.$/, "").toLowerCase()));
   return first ?? words[0] ?? "";
 }
+
+/** What the customer sees on a quotation's own page. */
+export type PublicQuote = {
+  number: string;
+  date: string;
+  validUntil: string | null;
+  customerName: string;
+  customerCompany: string;
+  customerGstin: string;
+  items: Omit<QuoteLine, "productId">[];
+  gstPct: number;
+  totals: { subtotal: number; gst: number; total: number };
+  notes: string;
+  company: { phone: string; email: string; address: string[]; details: QuoteDetails };
+  /** open: it can be accepted. replaced: a newer version was sent. */
+  state: "open" | "accepted" | "expired" | "replaced" | "closed";
+  acceptedAt: string | null;
+};

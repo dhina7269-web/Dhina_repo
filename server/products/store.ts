@@ -1,10 +1,13 @@
 import { and, asc, count, desc, eq, ilike, inArray, sql, type SQL } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { categories, products, type Category, type Product } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { diffFields, logActivities, logActivity } from "../activity/store";
 import { slugify, uniqueSlug } from "./catalogue";
 import { recordPriceChange } from "./priceHistory";
+import { HSN_RE } from "@shared/quote";
+import { GAPS, type Gap } from "@shared/gaps";
 
 const text = (max: number) => z.string().max(max);
 const stringList = (maxItems: number, maxLen = 5000) =>
@@ -17,6 +20,8 @@ const stringList = (maxItems: number, maxLen = 5000) =>
  */
 /** "" shows no badge on the site. */
 export const availabilityInput = z.enum(["", "in_stock", "out_of_stock", "made_to_order", "discontinued"]);
+
+export const hsnInput = z.string().trim().regex(HSN_RE, "An HSN code is 4 to 8 digits.").or(z.literal(""));
 
 export const productInput = z.object({
   name: z.string().trim().min(1, "Name is required").max(300),
@@ -39,8 +44,22 @@ export const productInput = z.object({
   hidden: z.boolean().default(false),
   /** Badge on the product page; "" shows none. */
   availability: availabilityInput.default(""),
+  /** GST tariff code for quotations; not shown on the site. */
+  hsn: hsnInput.default(""),
 });
 export type ProductInput = z.infer<typeof productInput>;
+
+/** What the fix list can fill in; empty values are refused. */
+export const gapFillInput = z.object({
+  price: z.string().trim().min(1).max(40).optional(),
+  unit: z.string().trim().max(40).optional(),
+  description: z.array(z.string().trim().min(1).max(5000)).min(1).max(100).optional(),
+  availability: availabilityInput.exclude([""]).optional(),
+  hsn: z.string().trim().regex(HSN_RE, "An HSN code is 4 to 8 digits.").optional(),
+  brochure: z.string().trim().url("Enter a full link, starting with https://").max(500).optional(),
+  seoDescription: z.string().trim().min(1).max(500).optional(),
+});
+export type GapFill = z.infer<typeof gapFillInput>;
 
 /** The admin list's stock filter: one of the badges. */
 export const listInput = z.object({
@@ -49,7 +68,7 @@ export const listInput = z.object({
   categoryId: z.number().int().positive().optional(),
   visibility: z.enum(["all", "live", "hidden"]).default("all"),
   /** Products with a gap to fill (the dashboard links here). */
-  missing: z.enum(["images", "price", "seo"]).optional(),
+  missing: z.enum(GAPS).optional(),
   sort: z.enum(["site", "updated", "name", "price"]).default("site"),
   page: z.number().int().min(1).max(10_000).default(1),
 });
@@ -60,6 +79,75 @@ export const missingImagesSql = sql`(${products.images} = '[]'::jsonb and (${pro
 export const missingPriceSql = sql`(${products.price} is null or btrim(${products.price}) = '')`;
 /** No search-result text of its own: no SEO description and under 150 characters of description. */
 export const weakSeoSql = sql`((${products.seoDescription} is null or btrim(${products.seoDescription}) = '') and length(coalesce((select string_agg(x, ' ') from jsonb_array_elements_text(${products.description}) as x), '')) < 150)`;
+
+const emptySql = (col: AnyPgColumn) => sql`(${col} is null or btrim(${col}) = '')`;
+/** Every kind of gap in a product's details. */
+const gapSql: Record<Gap, SQL> = {
+  images: missingImagesSql,
+  price: missingPriceSql,
+  description: sql`${products.description} = '[]'::jsonb`,
+  stock: emptySql(products.availability),
+  hsn: emptySql(products.hsn),
+  brochure: emptySql(products.brochure),
+  seo: weakSeoSql,
+};
+
+/** How many products on the site have each gap. */
+export async function gapCounts(): Promise<Record<Gap, number>> {
+  const db = await requireDb();
+  const rows = await Promise.all(
+    GAPS.map(g => db.select({ n: count() }).from(products).where(and(eq(products.hidden, false), gapSql[g])))
+  );
+  return Object.fromEntries(GAPS.map((g, i) => [g, Number(rows[i][0].n)])) as Record<Gap, number>;
+}
+
+/** Products on the site with this gap, in catalogue order, for filling in one after another. */
+export async function gapQueue(gap: Gap) {
+  const db = await requireDb();
+  return db
+    .select({
+      id: products.id,
+      name: products.name,
+      categoryId: products.categoryId,
+      categoryName: categories.name,
+      price: products.price,
+      unit: products.unit,
+      mainImage: products.mainImage,
+      images: products.images,
+      specs: products.specs,
+      url: products.url,
+    })
+    .from(products)
+    .innerJoin(categories, eq(categories.id, products.categoryId))
+    .where(and(eq(products.hidden, false), gapSql[gap]))
+    .orderBy(asc(categories.position), asc(products.position), asc(products.id));
+}
+
+/** Fill gaps in one product. Only the fields given change. */
+export async function fillProduct(id: number, patch: GapFill, userId: number): Promise<boolean> {
+  const db = await requireDb();
+  const [before] = await db.select().from(products).where(eq(products.id, id));
+  if (!before) return false;
+  await db.update(products).set(patch).where(eq(products.id, id));
+  if (patch.price !== undefined || patch.unit !== undefined) {
+    await recordPriceChange({ productId: id, oldPrice: before.price, newPrice: patch.price ?? before.price, oldUnit: before.unit, newUnit: patch.unit ?? before.unit, source: "edit", userId });
+  }
+  await logActivity({ action: "updated", entityType: "product", entityId: id, userId, changes: diffFields(before as unknown as Record<string, unknown>, patch, Object.keys(patch)) });
+  return true;
+}
+
+/** Set the stock or HSN code of every product in a category that has none yet. */
+export async function fillCategory(categoryId: number, patch: { availability?: string; hsn?: string }, userId: number): Promise<number> {
+  const db = await requireDb();
+  const gap = patch.hsn !== undefined ? gapSql.hsn : gapSql.stock;
+  const updated = await db
+    .update(products)
+    .set(patch)
+    .where(and(eq(products.categoryId, categoryId), eq(products.hidden, false), gap))
+    .returning({ id: products.id });
+  await logActivities(updated.map(r => ({ action: "updated" as const, entityType: "product" as const, entityId: r.id, userId, changes: { bulk: true, ...patch } })));
+  return updated.length;
+}
 
 /** Prices are stored as shown ("4,850"); sort on the number inside. */
 const priceNumber = sql`nullif(regexp_replace(coalesce(${products.price}, ''), '[^0-9.]', '', 'g'), '')::numeric`;
@@ -83,9 +171,7 @@ function listWhere(f: ListInput): SQL | undefined {
   if (f.visibility === "live") parts.push(eq(products.hidden, false));
   if (f.visibility === "hidden") parts.push(eq(products.hidden, true));
   if (f.stock) parts.push(eq(products.availability, f.stock));
-  if (f.missing === "images") parts.push(missingImagesSql);
-  if (f.missing === "price") parts.push(missingPriceSql);
-  if (f.missing === "seo") parts.push(weakSeoSql);
+  if (f.missing) parts.push(gapSql[f.missing]);
   const q = f.q?.trim();
   if (q) {
     const pat = `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%`;
@@ -195,6 +281,7 @@ export async function createProduct(input: ProductInput, userId: number): Promis
       seoTitle: input.seoTitle || null,
       seoDescription: input.seoDescription || null,
       availability: input.availability || null,
+      hsn: input.hsn || null,
       slug,
       position: Number(next),
     })
@@ -205,7 +292,7 @@ export async function createProduct(input: ProductInput, userId: number): Promis
 
 /** Fields compared for the activity log. */
 const LOGGED_FIELDS = [
-  "name", "slug", "categoryId", "price", "unit", "url", "brochure", "mainImage", "seoTitle", "seoDescription", "hidden", "availability",
+  "name", "slug", "categoryId", "price", "unit", "url", "brochure", "mainImage", "seoTitle", "seoDescription", "hidden", "availability", "hsn",
   "specs", "description", "additional", "images", "youtube",
 ] as const;
 
@@ -247,6 +334,7 @@ export async function updateProduct(
       extraTables: input.extraTables,
       hidden: input.hidden,
       availability: input.availability || null,
+      hsn: input.hsn || null,
     })
     .where(sameVersion ? and(eq(products.id, id), sameVersion) : eq(products.id, id))
     .returning({ id: products.id });
@@ -262,6 +350,7 @@ export async function updateProduct(
     seoTitle: norm(input.seoTitle),
     seoDescription: norm(input.seoDescription),
     availability: norm(input.availability),
+    hsn: norm(input.hsn),
   };
   await recordPriceChange({ productId: id, oldPrice: before.price, newPrice: after.price, oldUnit: before.unit, newUnit: after.unit, source: "edit", userId });
   const changes = diffFields(before as unknown as Record<string, unknown>, after, [...LOGGED_FIELDS]);
@@ -300,6 +389,7 @@ export async function duplicateProduct(id: number, userId: number): Promise<numb
       price: p.price ?? "",
       unit: p.unit ?? "",
       availability: (p.availability ?? "") as ProductInput["availability"],
+      hsn: p.hsn ?? "",
       url: p.url ?? "",
       brochure: p.brochure ?? "",
       mainImage: p.mainImage ?? "",

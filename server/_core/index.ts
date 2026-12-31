@@ -8,6 +8,7 @@ import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { enquiryRoutes } from "../enquiries/http";
+import { quoteRoutes } from "../quotes/http";
 import { productImageRoutes } from "../products/http";
 import { contentImageRoutes } from "../content/http";
 import { backupRoutes } from "../backup/http";
@@ -49,6 +50,7 @@ async function startServer() {
   });
   // Website forms (with CV upload) and staff file downloads.
   app.use(enquiryRoutes);
+  app.use(quoteRoutes);
   // Staff product photo uploads.
   app.use(productImageRoutes);
   app.use(contentImageRoutes);

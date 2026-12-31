@@ -5,6 +5,7 @@ import { logActivity } from "../activity/store";
 import { csvCell } from "../enquiries/csv";
 import { SLUG_RE } from "./store";
 import { recordPriceChange } from "./priceHistory";
+import { HSN_RE } from "@shared/quote";
 
 /**
  * CSV export/import for the product catalogue. Complex fields travel as
@@ -26,6 +27,7 @@ export const PRODUCTS_CSV_HEADER = [
   "unit",
   "hidden",
   "availability",
+  "hsn",
   "seoTitle",
   "seoDescription",
   "brochure",
@@ -59,6 +61,7 @@ export async function productsCsv(): Promise<string> {
         p.unit ?? "",
         p.hidden ? "yes" : "no",
         p.availability ?? "",
+        p.hsn ?? "",
         p.seoTitle ?? "",
         p.seoDescription ?? "",
         p.brochure ?? "",
@@ -147,6 +150,7 @@ export async function importProductsCsv(rows: string[][], userId: number): Promi
     unit: col("unit"),
     hidden: col("hidden"),
     availability: col("availability"),
+    hsn: col("hsn"),
     seoTitle: col("seotitle"),
     seoDescription: col("seodescription"),
     brochure: col("brochure"),
@@ -219,6 +223,14 @@ export async function importProductsCsv(rows: string[][], userId: number): Promi
         continue;
       }
       changed.availability = set.availability;
+    }
+
+    if (scalarCols.hsn >= 0 && at(scalarCols.hsn) !== "") {
+      if (!HSN_RE.test(at(scalarCols.hsn))) {
+        summary.skipped.push({ row: rowNo, reason: `Bad HSN code: "${at(scalarCols.hsn)}" (4 to 8 digits).` });
+        continue;
+      }
+      scalar("hsn", scalarCols.hsn);
     }
 
     const catIdx = header.indexOf("category");

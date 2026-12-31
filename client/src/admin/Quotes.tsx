@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { trpc } from "@/lib/trpc";
-import { formatInr, greetingName, lineTotal, parsePrice, quoteTotals, type QuoteLine } from "@shared/quote";
+import { bankRows, formatInr, greetingName, lineTotal, parsePrice, quoteTotals, type QuoteLine } from "@shared/quote";
 import { quantityNumber, quoteItems } from "@shared/enquiry";
 import { useUi } from "./ui";
 import { useLeaveGuard } from "./Products";
@@ -57,9 +57,12 @@ export function QuoteList() {
           <p className="adm-muted">Price quotes sent to customers. Start one from an enquiry to fill in the customer.</p>
         </div>
         <div className="adm-head-actions">
+          <Link href="/admin/quotes/details" className="adm-btn adm-btn-ghost">GST and bank details</Link>
           <Link href="/admin/quotes/new" className="adm-btn">New quote</Link>
         </div>
       </div>
+
+      <QuoteFollowUps />
 
       <div className="adm-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={!status} className={!status ? "on" : ""} onClick={() => set({ status: undefined })}>All</button>
@@ -137,6 +140,72 @@ export function QuoteList() {
   );
 }
 
+// ------------------------------------------------------------- follow-up
+
+const daysSince = (d: Date | string) => Math.floor((Date.now() - new Date(d).getTime()) / 86_400_000);
+
+/** Sent quotes nobody has answered, with a one-click reminder. Shows nothing when there are none. */
+export function QuoteFollowUps() {
+  const { toast, confirm } = useUi();
+  const utils = trpc.useUtils();
+  const q = trpc.quotes.followUps.useQuery();
+  const remind = trpc.quotes.remind.useMutation({
+    onSuccess: r => {
+      void utils.quotes.invalidate();
+      toast(`Reminder sent to ${r.email}.`);
+    },
+    onError: e => toast(e.message, "error"),
+  });
+  if (!q.data?.length) return null;
+  return (
+    <section className="adm-card">
+      <h2>Quotes to follow up</h2>
+      <p className="adm-muted adm-card-sub">Sent, but no answer for 3 days or more.</p>
+      <ul className="adm-follow">
+        {q.data.map(r => {
+          const expired = Boolean(r.validUntil && new Date(r.validUntil) < new Date());
+          const days = daysSince(r.sentAt!);
+          return (
+            <li key={r.id}>
+              <div>
+                <Link href={`/admin/quotes/${r.id}`}><b>{r.customerCompany || r.customerName}</b></Link>
+                <span className="adm-muted adm-small">
+                  {[
+                    r.number,
+                    formatInr(r.totals.total),
+                    `sent ${days} day${days === 1 ? "" : "s"} ago`,
+                    r.lastReminderAt && `reminded ${fmt(r.lastReminderAt)}`,
+                    expired && `expired ${fmt(r.validUntil)}`,
+                  ].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+              {r.customerEmail && !expired ? (
+                <button
+                  type="button"
+                  className="adm-btn adm-btn-sm"
+                  disabled={remind.isPending}
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: "Send a reminder?",
+                      body: `${r.customerEmail} gets quotation ${r.number} again, with a short note asking whether they would like to go ahead.`,
+                      confirmLabel: "Send reminder",
+                    });
+                    if (ok) remind.mutate({ id: r.id });
+                  }}
+                >
+                  {remind.isPending && remind.variables.id === r.id ? "Sending…" : "Send reminder"}
+                </button>
+              ) : (
+                <Link href={`/admin/quotes/${r.id}`} className="adm-btn adm-btn-sm adm-btn-ghost">{expired ? "Make a new version" : "Open: no email"}</Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------- editor
 
 type Form = {
@@ -145,6 +214,7 @@ type Form = {
   customerCompany: string;
   customerEmail: string;
   customerPhone: string;
+  customerGstin: string;
   items: QuoteLine[];
   gstPct: number;
   validUntil: string;
@@ -157,6 +227,7 @@ const emptyForm = (): Form => ({
   customerCompany: "",
   customerEmail: "",
   customerPhone: "",
+  customerGstin: "",
   items: [],
   gstPct: 18,
   validUntil: inDays(30),
@@ -172,8 +243,8 @@ function ProductPicker({ onPick }: { onPick: (line: QuoteLine) => void }) {
     return () => clearTimeout(t);
   }, [q]);
   const results = trpc.quotes.productSearch.useQuery({ q: debounced }, { enabled: debounced.length >= 2 });
-  const pick = (p: { id?: number; name: string; price?: string | null; unit?: string | null }) => {
-    onPick({ productId: p.id, name: p.name, qty: 1, unit: p.unit || "", unitPrice: parsePrice(p.price), discountPct: 0 });
+  const pick = (p: { id?: number; name: string; price?: string | null; unit?: string | null; hsn?: string | null }) => {
+    onPick({ productId: p.id, name: p.name, qty: 1, unit: p.unit || "", unitPrice: parsePrice(p.price), discountPct: 0, hsn: p.hsn || "" });
     setQ("");
     setOpen(false);
   };
@@ -223,8 +294,8 @@ function ProductPicker({ onPick }: { onPick: (line: QuoteLine) => void }) {
 /** Where this quote stands, what to do next and what the customer sees. */
 const NEXT_STEP: Record<"new" | "draft" | "sent" | "accepted" | "lost", string> = {
   new: "Fill in the items and save. Saving makes a draft; the customer does not see it yet.",
-  draft: "Only your team can see this draft. Send it with “Send by email”: the customer gets the full quotation in their inbox. If you give it by WhatsApp or as a PDF instead, press “Mark as sent” afterwards.",
-  sent: "The customer has the quotation and replies by email, phone or WhatsApp. When they decide, press “Mark won” or “Mark lost” at the bottom of this page. If they ask for a change, press “Copy as new version” and send that.",
+  draft: "Only your team can see this draft. Send it with “Send by email”: the customer gets the full quotation in their inbox, with a button to accept it online. If you give it by WhatsApp or as a PDF instead, press “Mark as sent” afterwards.",
+  sent: "The customer has the quotation. If they accept it online, it is marked won by itself and you get an email. If they answer by email, phone or WhatsApp, press “Mark won” or “Mark lost” at the bottom of this page. If they ask for a change, press “Copy as new version” and send that.",
   accepted: "The customer accepted. Arrange the payment and delivery with them.",
   lost: "The customer did not go ahead. Use “Copy as new version” if they come back.",
 };
@@ -279,6 +350,7 @@ export function QuoteEdit({ id }: { id: string }) {
         customerCompany: d.customerCompany ?? "",
         customerEmail: d.customerEmail ?? "",
         customerPhone: d.customerPhone ?? "",
+        customerGstin: d.customerGstin ?? "",
         items: d.items,
         gstPct: d.gstPct,
         validUntil: toDateInput(d.validUntil),
@@ -296,7 +368,7 @@ export function QuoteEdit({ id }: { id: string }) {
     const items: QuoteLine[] = requested.map(({ name, qty }) => {
       const match = productMatch.data?.find(p => p.name.trim().toLowerCase() === name.trim().toLowerCase());
       return match
-        ? { productId: match.id, name: match.name, qty, unit: match.unit || "", unitPrice: parsePrice(match.price), discountPct: 0 }
+        ? { productId: match.id, name: match.name, qty, unit: match.unit || "", unitPrice: parsePrice(match.price), discountPct: 0, hsn: match.hsn || "" }
         : { name, qty, unit: "", unitPrice: 0, discountPct: 0 };
     });
     const next: Form = {
@@ -312,6 +384,19 @@ export function QuoteEdit({ id }: { id: string }) {
     setForm(next);
     setBaseline(JSON.stringify(emptyForm()));
   }, [isNew, fromEnquiry, enquiry.data, requested, productMatch.isLoading, productMatch.data]);
+
+  // The usual terms start off every new quote.
+  const details = trpc.quotes.details.useQuery();
+  const termsFilled = useRef(false);
+  useEffect(() => {
+    const terms = details.data?.terms;
+    if (!isNew || !terms || termsFilled.current) return;
+    if (fromEnquiry && enquiry.isLoading) return;
+    if (fromEnquiry && enquiry.data && loaded.current !== `e${fromEnquiry}`) return;
+    termsFilled.current = true;
+    setForm(f => (f.notes ? f : { ...f, notes: terms }));
+    setBaseline(b => JSON.stringify({ ...JSON.parse(b), notes: terms }));
+  }, [isNew, details.data, fromEnquiry, enquiry.isLoading, enquiry.data, form]);
 
   const editable = isNew || quote.data?.status === "draft";
   const dirty = editable && JSON.stringify(form) !== baseline;
@@ -392,6 +477,7 @@ export function QuoteEdit({ id }: { id: string }) {
     customerCompany: form.customerCompany,
     customerEmail: form.customerEmail,
     customerPhone: form.customerPhone,
+    customerGstin: form.customerGstin.trim().toUpperCase(),
     items: form.items.map(l => ({ ...l, qty: Number(l.qty) || 0, unitPrice: Number(l.unitPrice) || 0, discountPct: Number(l.discountPct) || 0 })),
     gstPct: Number(form.gstPct) || 0,
     notes: form.notes,
@@ -429,6 +515,7 @@ export function QuoteEdit({ id }: { id: string }) {
       `GST ${form.gstPct}%: ${formatInr(totals.gst)}`,
       `Total: ${formatInr(totals.total)}`,
       form.validUntil ? `Valid until ${fmt(form.validUntil)}` : "",
+      quote.data?.link ? `View and accept online: ${quote.data.link}` : "",
     ]
       .filter(l => l !== "")
       .join("\n");
@@ -472,6 +559,19 @@ export function QuoteEdit({ id }: { id: string }) {
         {d && (
           <div className="adm-head-actions">
             <a className="adm-btn adm-btn-ghost" href={`/admin/quotes/${d.id}/print`} target="_blank" rel="noopener">Print / PDF</a>
+            {d.link && d.status === "sent" && (
+              <button
+                className="adm-btn adm-btn-ghost"
+                type="button"
+                title="The page where the customer reads and accepts this quote"
+                onClick={() => {
+                  const copied = navigator.clipboard?.writeText(d.link) ?? Promise.reject();
+                  copied.then(() => toast("Customer link copied."), () => toast(d.link, "info"));
+                }}
+              >
+                Copy customer link
+              </button>
+            )}
             {form.customerPhone && <button className="adm-btn adm-btn-ghost" type="button" onClick={whatsappShare}>WhatsApp</button>}
             {d.status !== "accepted" && d.status !== "lost" && (
               <button className="adm-btn" type="button" disabled={dirty} title={dirty ? "Save the draft first" : undefined} onClick={() => setSending(s => !s)}>
@@ -509,6 +609,18 @@ export function QuoteEdit({ id }: { id: string }) {
         </div>
       )}
 
+      {d?.acceptedAt && (
+        <section className="adm-card">
+          <h2>Accepted online</h2>
+          <dl className="adm-dl">
+            <dt>By</dt><dd>{d.acceptedBy}</dd>
+            <dt>On</dt><dd>{fmt(d.acceptedAt)}</dd>
+            {d.acceptedPo && (<><dt>Purchase order</dt><dd>{d.acceptedPo}</dd></>)}
+            {d.acceptedNote && (<><dt>Note</dt><dd style={{ whiteSpace: "pre-wrap" }}>{d.acceptedNote}</dd></>)}
+          </dl>
+        </section>
+      )}
+
       <NextStep status={d ? d.status : "new"} fromEnquiry={Boolean(form.enquiryId)} />
 
       <form onSubmit={onSave} className="adm-stack">
@@ -531,6 +643,10 @@ export function QuoteEdit({ id }: { id: string }) {
               <span>Phone</span>
               <input className="adm-input" maxLength={40} value={form.customerPhone} disabled={!editable} onChange={e => setForm({ ...form, customerPhone: e.target.value })} />
             </label>
+            <label className="adm-field">
+              <span>GSTIN (optional)</span>
+              <input className="adm-input" maxLength={15} value={form.customerGstin} disabled={!editable} onChange={e => setForm({ ...form, customerGstin: e.target.value.toUpperCase().replace(/\s/g, "") })} />
+            </label>
           </div>
         </section>
 
@@ -545,6 +661,7 @@ export function QuoteEdit({ id }: { id: string }) {
                 <thead>
                   <tr>
                     <th>Item</th>
+                    <th>HSN</th>
                     <th className="adm-num">Qty</th>
                     <th>Unit</th>
                     <th className="adm-num">Rate (Rs)</th>
@@ -558,6 +675,9 @@ export function QuoteEdit({ id }: { id: string }) {
                     <tr key={i}>
                       <td>
                         <input className="adm-input adm-input-sm" value={l.name} disabled={!editable} maxLength={300} onChange={e => setLine(i, { name: e.target.value })} aria-label={`Item ${i + 1} name`} />
+                      </td>
+                      <td>
+                        <input className="adm-input adm-input-sm adm-q-unit" value={l.hsn ?? ""} disabled={!editable} maxLength={8} inputMode="numeric" pattern="\d{4,8}" title="4 to 8 digits" onChange={e => setLine(i, { hsn: e.target.value.replace(/\D/g, "") })} aria-label={`Item ${i + 1} HSN code`} />
                       </td>
                       <td className="adm-num">
                         <input className="adm-input adm-input-sm adm-q-num" type="number" min={0} step="any" value={l.qty} disabled={!editable} onChange={e => setLine(i, { qty: Number(e.target.value) })} aria-label={`Item ${i + 1} quantity`} />
@@ -582,12 +702,12 @@ export function QuoteEdit({ id }: { id: string }) {
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td colSpan={5} className="adm-num">Subtotal</td>
+                    <td colSpan={6} className="adm-num">Subtotal</td>
                     <td className="adm-num">{formatInr(totals.subtotal)}</td>
                     {editable && <td></td>}
                   </tr>
                   <tr>
-                    <td colSpan={5} className="adm-num">
+                    <td colSpan={6} className="adm-num">
                       GST{" "}
                       <input className="adm-input adm-input-sm adm-q-pct" type="number" min={0} max={100} step="any" value={form.gstPct} disabled={!editable} onChange={e => setForm({ ...form, gstPct: Number(e.target.value) })} aria-label="GST percent" />{" "}
                       %
@@ -596,7 +716,7 @@ export function QuoteEdit({ id }: { id: string }) {
                     {editable && <td></td>}
                   </tr>
                   <tr>
-                    <td colSpan={5} className="adm-num"><b>Total</b></td>
+                    <td colSpan={6} className="adm-num"><b>Total</b></td>
                     <td className="adm-num"><b>{formatInr(totals.total)}</b></td>
                     {editable && <td></td>}
                   </tr>
@@ -663,6 +783,7 @@ export function QuoteEdit({ id }: { id: string }) {
 export function QuotePrint({ id }: { id: number }) {
   const q = trpc.quotes.get.useQuery({ id }, { retry: false });
   const settings = trpc.content.settings.get.useQuery();
+  const details = trpc.quotes.details.useQuery();
   useEffect(() => {
     document.body.classList.add("adm-printing");
     return () => document.body.classList.remove("adm-printing");
@@ -671,6 +792,9 @@ export function QuotePrint({ id }: { id: number }) {
   if (!q.data) return <p className="adm-error">{q.error?.message || "Quote not found."}</p>;
   const d = q.data;
   const s = settings.data;
+  const bank = details.data ? bankRows(details.data) : [];
+  const withHsn = d.items.some(l => l.hsn);
+  const span = withHsn ? 6 : 5;
   return (
     <div className="adm-print">
       <div className="adm-print-bar">
@@ -686,6 +810,7 @@ export function QuotePrint({ id }: { id: number }) {
                 {s.address.join(" ")}
                 <br />
                 {[s.phone, s.email].filter(Boolean).join(" · ")}
+                {details.data?.gstin && (<><br />GSTIN: {details.data.gstin}</>)}
               </p>
             )}
           </div>
@@ -709,12 +834,14 @@ export function QuotePrint({ id }: { id: number }) {
           <b>{d.customerName}</b>
           {d.customerCompany && <div>{d.customerCompany}</div>}
           <div>{[d.customerEmail, d.customerPhone].filter(Boolean).join(" · ")}</div>
+          {d.customerGstin && <div>GSTIN: {d.customerGstin}</div>}
         </section>
         <table className="adm-print-table">
           <thead>
             <tr>
               <th>#</th>
               <th>Item</th>
+              {withHsn && <th>HSN</th>}
               <th className="adm-num">Qty</th>
               <th className="adm-num">Rate</th>
               <th className="adm-num">Discount</th>
@@ -726,6 +853,7 @@ export function QuotePrint({ id }: { id: number }) {
               <tr key={i}>
                 <td>{i + 1}</td>
                 <td>{l.name}</td>
+                {withHsn && <td>{l.hsn || "—"}</td>}
                 <td className="adm-num">{l.qty} {l.unit}</td>
                 <td className="adm-num">{formatInr(l.unitPrice)}</td>
                 <td className="adm-num">{l.discountPct ? `${l.discountPct}%` : "—"}</td>
@@ -734,15 +862,21 @@ export function QuotePrint({ id }: { id: number }) {
             ))}
           </tbody>
           <tfoot>
-            <tr><td colSpan={5} className="adm-num">Subtotal</td><td className="adm-num">{formatInr(d.totals.subtotal)}</td></tr>
-            <tr><td colSpan={5} className="adm-num">GST {d.gstPct}%</td><td className="adm-num">{formatInr(d.totals.gst)}</td></tr>
-            <tr className="is-total"><td colSpan={5} className="adm-num">Total</td><td className="adm-num">{formatInr(d.totals.total)}</td></tr>
+            <tr><td colSpan={span} className="adm-num">Subtotal</td><td className="adm-num">{formatInr(d.totals.subtotal)}</td></tr>
+            <tr><td colSpan={span} className="adm-num">GST {d.gstPct}%</td><td className="adm-num">{formatInr(d.totals.gst)}</td></tr>
+            <tr className="is-total"><td colSpan={span} className="adm-num">Total</td><td className="adm-num">{formatInr(d.totals.total)}</td></tr>
           </tfoot>
         </table>
         {d.notes && (
           <section className="adm-print-notes">
             <b>Terms</b>
             <p>{d.notes}</p>
+          </section>
+        )}
+        {bank.length > 0 && (
+          <section className="adm-print-notes">
+            <b>Bank details</b>
+            <p>{bank.map(([k, v]) => `${k}: ${v}`).join("\n")}</p>
           </section>
         )}
         <footer className="adm-print-foot">Thank you for your enquiry. For any questions, reply to our email or call us.</footer>
