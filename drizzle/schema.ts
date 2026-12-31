@@ -551,3 +551,27 @@ export type CatalogueSnapshotEntry = {
   seoTitle?: string;
   seoDescription?: string;
 };
+
+/**
+ * What visitors do on the website, for Admin → Analytics. `visitor` is a
+ * keyed hash that changes every day; no address or cookie is kept.
+ */
+export const siteEvents = pgTable(
+  "site_events",
+  {
+    id: serial("id").primaryKey(),
+    // view | missing | search | quote | brochure | whatsapp | call | request
+    type: varchar("type", { length: 12 }).notNull(),
+    visitor: varchar("visitor", { length: 22 }).notNull(),
+    // Without query; for a request, one row per product asked for.
+    path: varchar("path", { length: 300 }).notNull(),
+    // Only on the first page of a visit.
+    source: varchar("source", { length: 60 }),
+    device: varchar("device", { length: 10 }).notNull(),
+    place: varchar("place", { length: 60 }),
+    term: varchar("term", { length: 100 }),
+    results: integer("results"),
+    createdAt: createdAt(),
+  },
+  table => [index("site_events_created_idx").on(table.createdAt)],
+);

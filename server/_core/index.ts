@@ -11,6 +11,8 @@ import { enquiryRoutes } from "../enquiries/http";
 import { quoteRoutes } from "../quotes/http";
 import { emailCodeRoutes } from "../enquiries/emailCodeHttp";
 import { startEmailRetries } from "../enquiries/retry";
+import { visitRoutes } from "../analytics/http";
+import { startVisitCleanup } from "../analytics/store";
 import { productImageRoutes } from "../products/http";
 import { contentImageRoutes } from "../content/http";
 import { backupRoutes } from "../backup/http";
@@ -32,6 +34,8 @@ async function startServer() {
   startInboxReader();
   // Enquiry emails that failed are sent again (live server only).
   startEmailRetries();
+  // Website visits older than a year are removed.
+  startVisitCleanup();
   const app = express();
   const server = createServer(app);
   app.disable("x-powered-by");
@@ -61,6 +65,8 @@ async function startServer() {
   app.use(quoteRoutes);
   // Emailed codes: confirming an address, and the Track your request page.
   app.use(emailCodeRoutes);
+  // Website visits, for Admin → Analytics.
+  app.use(visitRoutes);
   // Staff product photo uploads.
   app.use(productImageRoutes);
   app.use(contentImageRoutes);

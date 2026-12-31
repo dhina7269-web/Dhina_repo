@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Download } from "lucide-react";
+import { visitBrochure } from "@/lib/visits";
 import { shows } from "@/lib/settings";
 import { ownBrochure, type Product } from "@/lib/catalogueCore";
 
@@ -13,13 +14,14 @@ export function BrochureButton({ product, photo }: { product: Product; photo?: s
   if (!shows("brochure")) return null;
   if (link) {
     return (
-      <a className="text-link brochure" href={link} target="_blank" rel="noreferrer">
+      <a className="text-link brochure" href={link} target="_blank" rel="noreferrer" onClick={visitBrochure}>
         View brochure <ArrowUpRight size={15} />
       </a>
     );
   }
   const download = async () => {
     setState("busy");
+    visitBrochure();
     try {
       const { downloadBrochure } = await import("@/lib/brochure");
       await downloadBrochure(product, photo);

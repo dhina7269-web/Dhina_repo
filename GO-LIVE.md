@@ -28,6 +28,10 @@ Pudhu feature panna panna inga serthutte varuvom. Live-la pannadhum tick pannung
 | [ ] | Customer options | Admin → Site content → **Customer options** paarunga: mail code, tracking page, status mail, brochure ellaame ON-la iruku. Venaamnaa OFF pannitu **Publish**. |
 | [ ] | Contact email | Site settings-la unmaiyaana email podunga. Customer-ku pora mail-layum brochure-layum adhu dhaan theriyum. |
 | [ ] | Alert email | Dashboard-la "alert address illa"-nu vandhaa, Site settings-la illa `.env` `ALERT_TO`-la podunga. |
+| [ ] | Website visitors / Analytics (31 Dec 2026) | `pnpm db:migrate` run pannunga (`0016`). Apram Admin → **Analytics**. Live-la pottadhula irundhu dhaan count aagum. |
+| [ ] | Analytics | nginx pinnaadi irundha `.env`-la `TRUST_PROXY=1` kandippaa venum. Illana ella visitors-um ore aal-aa count aagalaam. |
+| [ ] | Analytics | Live-la oru private window-la website-a thirandhu, Admin → Analytics → **Today**-la 1 visitor varudhaa paarunga. Admin sign-in panna browser count aagaadhu. |
+| [ ] | Terms page | "Enquiry information" pakkathula "enquiries save aagaadhu"-nu pazhaya vari iruku, ippo adhu thappu. Sariyaana privacy vaarthai kudunga. |
 | [ ] | Gmail password | Chat-la share pannadhaala pazhaya app password-a delete pannitu, live-ku pudhusu create pannunga. |
 
 ---

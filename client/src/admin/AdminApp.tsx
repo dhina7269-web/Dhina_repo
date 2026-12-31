@@ -1,9 +1,10 @@
 import React, { useEffect, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link, Route, Switch, useLocation, useSearch } from "wouter";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { Analytics } from "./Analytics";
 import {
   ArrowLeft, ArrowRight, Briefcase, Contact, ExternalLink, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
-  ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon,
+  ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon, ChartLine
 } from "lucide-react";
 import { ChangePassword } from "./Account";
 import { Backup, Devices, TextCodes, TwoFactor } from "./Security";
@@ -453,6 +454,7 @@ const PAGES: { base: string; area: string; group?: string; title: string; icon: 
   { base: "/admin/products", area: "catalogue", group: "Catalogue", title: "Products", icon: Package },
   { base: "/admin/categories", area: "catalogue", group: "Catalogue", title: "Categories", icon: FolderTree },
   { base: "/admin/media", area: "catalogue", group: "Catalogue", title: "Media", icon: Images },
+  { base: "/admin/analytics", area: "website", group: "Website", title: "Analytics", icon: ChartLine },
   { base: "/admin/content", area: "website", group: "Website", title: "Site content", icon: LayoutTemplate },
   { base: "/admin/users", area: "team", group: "Team", title: "Logins", icon: UserCog },
   { base: "/admin/activity", area: "team", group: "Team", title: "Activity", icon: History },
@@ -554,6 +556,7 @@ function Shell({ children }: { children: ReactNode }) {
           <NavLink href="/admin/media" icon={Images} match={under("/admin/media")}>Media</NavLink>
 
           <div className="adm-nav-group">Website</div>
+          <NavLink href="/admin/analytics" icon={ChartLine} match={under("/admin/analytics")}>Analytics</NavLink>
           <NavLink href="/admin/content" icon={LayoutTemplate} match={under("/admin/content")}>Site content</NavLink>
 
           {user.role === "admin" && (
@@ -692,6 +695,7 @@ export default function AdminApp() {
             <Route path="/admin/customers" component={CustomerList} />
             <Route path="/admin/customers/:key">{p => <CustomerDetail customerKey={safeDecode(p.key)} />}</Route>
             <Route path="/admin/media" component={Media} />
+            <Route path="/admin/analytics" component={Analytics} />
             <Route path="/admin/content" component={ContentIndex} />
             <Route path="/admin/content/settings" component={ContentSettings} />
             <Route path="/admin/content/customer-options" component={CustomerOptionsPage} />

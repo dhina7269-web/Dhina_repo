@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { meta } from "@/lib/meta";
+import { visitMissing } from "@/lib/visits";
 import "./NotFound.css";
 
 export function NotFound() {
@@ -9,6 +10,11 @@ export function NotFound() {
     "Page not found",
     "The requested Oprl Biosciences page could not be found."
   );
+  // After the page itself is noted, which happens in Shell.
+  useEffect(() => {
+    const t = window.setTimeout(visitMissing, 50);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     // Keep missing pages out of search engines. 404.html already has this tag.
     let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');

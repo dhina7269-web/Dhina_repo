@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import { quoteList, useQuoteList } from "@/lib/quoteList";
+import { visitRequest } from "@/lib/visits";
 import { orCall } from "@/lib/settings";
 import { EmailCode } from "./EmailCode";
 import { ProductPicker, type ProductPickerHandle } from "./ProductPicker";
@@ -59,7 +60,10 @@ export function ContactForm({ job = false, positions = [] }: { job?: boolean; po
       if (r.ok && data.ok) {
         f.reset();
         if (typeof data.verify === "string") setVerify({ ticket: data.verify, email: String(fd.get("email") || "").trim().toLowerCase() });
-        if (!job) quoteList.clear();
+        if (!job) {
+          visitRequest(products.map(i => i.path));
+          quoteList.clear();
+        }
         setMessage(
           job
             ? "Thank you. Your application has been sent."

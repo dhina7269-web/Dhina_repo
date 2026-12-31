@@ -113,6 +113,13 @@
       "when": 1798702048217,
       "tag": "0015_quotes-and-replies",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798718954372,
+      "tag": "0016_site-events",
+      "breakpoints": true
     }
   ]
 }
