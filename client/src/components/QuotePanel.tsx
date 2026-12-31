@@ -26,6 +26,7 @@ import {
   sku,
 } from "@/lib/catalog";
 import { EmailCode } from "@/components/EmailCode";
+import { visitRequest } from "@/lib/visits";
 import { orCall, siteSettings } from "@/lib/settings";
 import { flyToRow, rememberPhoto } from "@/lib/motion/quoteFly";
 import { isRequestQuoteLink, quoteLinkProduct } from "@/lib/quoteLinks";
@@ -217,6 +218,7 @@ export function QuotePanel() {
       const r = await fetch("/api/enquiries", { method: "POST", body: fd });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.ok) {
+        visitRequest(list.map(i => i.path));
         const email = String(fd.get("email") || "").trim().toLowerCase();
         try {
           localStorage.setItem(

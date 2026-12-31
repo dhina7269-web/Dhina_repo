@@ -1,3 +1,5 @@
+import type { PublicOrder } from "./order";
+
 /**
  * Quotation maths, shared by the server (emails) and the admin panel (editor,
  * print view) so every place shows the same totals.
@@ -90,4 +92,5 @@ export type PublicQuote = {
   /** open: it can be accepted. replaced: a newer version was sent. */
   state: "open" | "accepted" | "expired" | "replaced" | "closed";
   acceptedAt: string | null;
+  order: (PublicOrder & { paid: number; balance: number }) | null;
 };

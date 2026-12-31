@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { visitQuote } from "./visits";
 
 /**
  * The visitor's quote list: products they want prices for, kept on this
@@ -70,6 +71,7 @@ export const quoteList = {
     if (list.some(i => i.name === item.name)) return true;
     if (list.length >= MAX_ITEMS) return false;
     write([...list, { ...item, quantity: "" }]);
+    if (item.path) visitQuote(item.path);
     return true;
   },
   setQuantity(name: string, quantity: string) {

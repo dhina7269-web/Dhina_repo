@@ -3,7 +3,7 @@ import { emailLog, enquiries, users } from "../../drizzle/schema";
 import { requireDb } from "../db";
 import { siteUrl } from "../_core/siteUrl";
 import { mailConfigured, sendMail } from "../enquiries/notify";
-import { SITE_TZ } from "../time";
+import { siteDay, siteHour, SITE_TZ } from "../time";
 
 /**
  * Daily follow-up digest: each login with digest emails on gets a list of
@@ -13,9 +13,6 @@ import { SITE_TZ } from "../time";
 
 /** Hour of the day (site time) the digest goes out. */
 const DIGEST_HOUR = Math.min(23, Math.max(0, Number(process.env.DIGEST_HOUR ?? 9) || 9));
-
-const siteHour = (d = new Date()) =>
-  Number(new Intl.DateTimeFormat("en-GB", { timeZone: SITE_TZ, hour: "2-digit", hourCycle: "h23" }).format(d));
 
 const fmt = (d: Date) =>
   d.toLocaleString("en-IN", { timeZone: SITE_TZ, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -87,7 +84,6 @@ export async function sendFollowUpDigests(onlyUserId?: number): Promise<number> 
 let timer: NodeJS.Timeout | null = null;
 /** The site-time day already handled by this process. */
 let checkedDay = "";
-const siteDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: SITE_TZ }).format(d);
 
 /**
  * Check every 10 minutes; send once a day after DIGEST_HOUR (site time).

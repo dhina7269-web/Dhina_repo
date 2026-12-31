@@ -29,6 +29,13 @@ export function LegalPage() {
         <p>
           The static preview does not transmit or store enquiry submissions.
         </p>
+        <h2>Website statistics</h2>
+        <p>
+          We count visits, pages viewed, product searches and the site that led
+          here, to improve this website. We do this ourselves, without cookies
+          and without storing your IP address, and it is switched off when your
+          browser asks not to be tracked.
+        </p>
         <p>Disclaimer: No drug is sold without a valid prescription.</p>
       </section>
     </main>

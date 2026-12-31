@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowRight, FlaskConical } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { searchProducts, searchWords } from "@/lib/productSearch";
+import { visitSearch } from "@/lib/visits";
 import "./SearchSuggest.css";
 
 type Catalogue = typeof import("@/lib/catalog");
@@ -46,6 +47,9 @@ export function useSearchSuggest(
   const last = rows.length; // the "See all" row
 
   useEffect(() => setActive(-1), [term]);
+  useEffect(() => {
+    if (show) visitSearch(term, found.length);
+  }, [show, term, found.length]);
 
   // The box sits at the end of <body>: the hero cuts off what sticks out of it.
   useLayoutEffect(() => {

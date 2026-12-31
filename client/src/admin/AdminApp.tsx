@@ -1,12 +1,14 @@
 import React, { useEffect, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link, Route, Switch, useLocation, useSearch } from "wouter";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { Analytics } from "./Analytics";
+import { Backups } from "./Backups";
 import {
   ArrowLeft, ArrowRight, Briefcase, Contact, ExternalLink, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, FileText, FolderTree, History, Images, Inbox, LayoutDashboard,
-  ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon,
+  ChevronRight, LayoutTemplate, LogOut, Menu, Package, Trophy, UserCog, X, type LucideIcon, ChartLine, DatabaseBackup, Truck
 } from "lucide-react";
 import { ChangePassword } from "./Account";
-import { Backup, Devices, TextCodes, TwoFactor } from "./Security";
+import { Devices, TextCodes, TwoFactor } from "./Security";
 import Activity from "./Activity";
 import Categories from "./Categories";
 import Dashboard from "./Dashboard";
@@ -20,6 +22,7 @@ import { ContentGallery, ContentHome } from "./ContentHome";
 import { Media } from "./Media";
 import { QuoteEdit, QuoteList, QuotePrint } from "./Quotes";
 import { QuoteDetailsPage } from "./QuoteDetails";
+import { OrderDetail, OrderList } from "./Orders";
 import { SavedReplies } from "./SavedReplies";
 import { CustomerDetail, CustomerList } from "./Customers";
 import { UiProvider, initials, useUi } from "./ui";
@@ -449,13 +452,16 @@ const PAGES: { base: string; area: string; group?: string; title: string; icon: 
   { base: "/admin/enquiries", area: "sales", group: "Sales", title: "Enquiries", icon: Inbox },
   { base: "/admin/applications", area: "team", group: "Hiring", title: "Job applications", icon: Briefcase },
   { base: "/admin/quotes", area: "sales", group: "Sales", title: "Quotes", icon: FileText },
+  { base: "/admin/orders", area: "sales", group: "Sales", title: "Orders", icon: Truck },
   { base: "/admin/customers", area: "sales", group: "Sales", title: "Customers", icon: Contact },
   { base: "/admin/products", area: "catalogue", group: "Catalogue", title: "Products", icon: Package },
   { base: "/admin/categories", area: "catalogue", group: "Catalogue", title: "Categories", icon: FolderTree },
   { base: "/admin/media", area: "catalogue", group: "Catalogue", title: "Media", icon: Images },
+  { base: "/admin/analytics", area: "website", group: "Website", title: "Analytics", icon: ChartLine },
   { base: "/admin/content", area: "website", group: "Website", title: "Site content", icon: LayoutTemplate },
   { base: "/admin/users", area: "team", group: "Team", title: "Logins", icon: UserCog },
   { base: "/admin/activity", area: "team", group: "Team", title: "Activity", icon: History },
+  { base: "/admin/backups", area: "team", group: "Team", title: "Backups", icon: DatabaseBackup },
   { base: "/admin/account", area: "team", title: "Account", icon: KeyRound },
 ];
 const HOME_PAGE = { base: "/admin", area: "home", group: undefined, title: "Dashboard", icon: LayoutDashboard };
@@ -541,6 +547,7 @@ function Shell({ children }: { children: ReactNode }) {
           <div className="adm-nav-group">Sales</div>
           <NavLink href="/admin/enquiries" icon={Inbox} match={under("/admin/enquiries")} count={newCount}>Enquiries</NavLink>
           <NavLink href="/admin/quotes" icon={FileText} match={under("/admin/quotes")}>Quotes</NavLink>
+          <NavLink href="/admin/orders" icon={Truck} match={under("/admin/orders")}>Orders</NavLink>
           <NavLink href="/admin/customers" icon={Contact} match={under("/admin/customers")}>Customers</NavLink>
 
           <div className="adm-nav-group">Hiring</div>
@@ -554,6 +561,7 @@ function Shell({ children }: { children: ReactNode }) {
           <NavLink href="/admin/media" icon={Images} match={under("/admin/media")}>Media</NavLink>
 
           <div className="adm-nav-group">Website</div>
+          <NavLink href="/admin/analytics" icon={ChartLine} match={under("/admin/analytics")}>Analytics</NavLink>
           <NavLink href="/admin/content" icon={LayoutTemplate} match={under("/admin/content")}>Site content</NavLink>
 
           {user.role === "admin" && (
@@ -561,6 +569,7 @@ function Shell({ children }: { children: ReactNode }) {
               <div className="adm-nav-group">Team</div>
               <NavLink href="/admin/users" icon={UserCog} match={under("/admin/users")}>Logins</NavLink>
               <NavLink href="/admin/activity" icon={History} match={under("/admin/activity")}>Activity</NavLink>
+              <NavLink href="/admin/backups" icon={DatabaseBackup} match={under("/admin/backups")}>Backups</NavLink>
             </>
           )}
         </nav>
@@ -658,7 +667,6 @@ function AccountPage() {
       <TwoFactor />
       <TextCodes />
       <Devices />
-      {me.data?.role === "admin" && <Backup />}
       </div>
     </>
   );
@@ -684,6 +692,8 @@ export default function AdminApp() {
             <Route path="/admin/products/new">{() => <ProductEdit id="new" />}</Route>
             <Route path="/admin/products">{() => <ProductList />}</Route>
             <Route path="/admin/products/:id">{p => <ProductEdit id={p.id} />}</Route>
+            <Route path="/admin/orders" component={OrderList} />
+            <Route path="/admin/orders/:id">{p => <OrderDetail key={p.id} id={Number(p.id)} />}</Route>
             <Route path="/admin/quotes" component={QuoteList} />
             <Route path="/admin/quotes/details" component={QuoteDetailsPage} />
             <Route path="/admin/quotes/new">{() => <QuoteEdit id="new" />}</Route>
@@ -692,6 +702,7 @@ export default function AdminApp() {
             <Route path="/admin/customers" component={CustomerList} />
             <Route path="/admin/customers/:key">{p => <CustomerDetail customerKey={safeDecode(p.key)} />}</Route>
             <Route path="/admin/media" component={Media} />
+            <Route path="/admin/analytics" component={Analytics} />
             <Route path="/admin/content" component={ContentIndex} />
             <Route path="/admin/content/settings" component={ContentSettings} />
             <Route path="/admin/content/customer-options" component={CustomerOptionsPage} />
@@ -701,6 +712,7 @@ export default function AdminApp() {
             <Route path="/admin/content/reviews" component={ContentReviews} />
             <Route path="/admin/categories" component={Categories} />
             <Route path="/admin/activity" component={Activity} />
+            <Route path="/admin/backups" component={Backups} />
             <Route path="/admin/users" component={UsersPage} />
             <Route path="/admin/account" component={AccountPage} />
             <Route>

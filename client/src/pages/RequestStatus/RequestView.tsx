@@ -5,6 +5,8 @@ import type { ListedRequest, OwnRequest } from "@/lib/ownRequests";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { STATUS_STEPS, type StatusStep } from "@shared/enquiry";
 import { CancelRequest } from "./CancelRequest";
+import { ORDER_LABEL, ORDER_STEPS } from "@shared/order";
+import { DeliveryFacts, ORDER_TEXT } from "@/components/OrderDelivery";
 import "./RequestStatusPage.css";
 
 /** The parts of a visitor's request pages: the list, one request, and whom to ask. */
@@ -19,6 +21,26 @@ const STEP_TEXT: Record<StatusStep, string> = {
   Closed: "This request has been closed. Contact us if you still need help.",
   Cancelled: "You cancelled this request. Contact us if you change your mind.",
 };
+
+/** Where a request is: its own steps until it is ordered, then those of the order. */
+function progress(r: OwnRequest) {
+  if (r.order)
+    return {
+      title: ORDER_LABEL[r.order.status],
+      say: ORDER_TEXT[r.order.status],
+      steps: r.order.status === "cancelled" ? [] : ORDER_STEPS.map(s => ({ label: ORDER_LABEL[s], date: r.order!.dates[s] })),
+      now: ORDER_STEPS.findIndex(s => s === r.order!.status),
+      finished: r.order.status === "delivered",
+    };
+  const dates: Partial<Record<StatusStep, string>> = { Received: r.received, "Quotation sent": r.quote?.sentAt };
+  return {
+    title: r.step,
+    say: STEP_TEXT[r.step],
+    steps: r.step === "Closed" || r.step === "Cancelled" ? [] : STATUS_STEPS.map(s => ({ label: s as string, date: dates[s] })),
+    now: STATUS_STEPS.findIndex(s => s === r.step),
+    finished: false,
+  };
+}
 
 /** Photo and page of a product by name. The product list is large, so it comes after the page itself. */
 type Known = Map<string, { photo: string; path: string }>;
@@ -45,24 +67,23 @@ const names = (r: OwnRequest) => (r.items.length ? r.items : r.subject ? [{ name
 
 type DetailProps = { request: OwnRequest; link: string; known: Known | null; onChange: (r: OwnRequest) => void };
 function Detail({ request: r, link, known, onChange }: DetailProps) {
+  const { title, say, steps, now, finished } = progress(r);
   const ended = r.step === "Closed" || r.step === "Cancelled";
-  const now = STATUS_STEPS.findIndex(s => s === r.step);
-  const dates: Partial<Record<StatusStep, string>> = { Received: r.received, "Quotation sent": r.quote?.sentAt };
   const products = names(r);
   return (
     <article className="rs-detail" aria-labelledby="rs-ref">
       <header className="rs-band">
         <p className="rs-ref" id="rs-ref">{r.reference}</p>
-        <h2>{r.step}</h2>
-        <p className="rs-say">{STEP_TEXT[r.step]}</p>
-        {!ended && (
+        <h2>{title}</h2>
+        <p className="rs-say">{say}</p>
+        {steps.length > 0 && (
           <ol className="rs-steps">
-            {STATUS_STEPS.map((label, i) => (
-              <li key={label} className={i < now ? "is-done" : i === now ? "is-now" : ""} aria-current={i === now ? "step" : undefined}>
-                <span className="rs-dot">{i < now && <Check size={14} strokeWidth={3} aria-hidden="true" />}</span>
+            {steps.map(({ label, date }, i) => (
+              <li key={label} className={i < now || finished ? "is-done" : i === now ? "is-now" : ""} aria-current={i === now ? "step" : undefined}>
+                <span className="rs-dot">{(i < now || finished) && <Check size={14} strokeWidth={3} aria-hidden="true" />}</span>
                 <span className="rs-label">
                   {label}
-                  {i <= now && dates[label] && <small>{fmtDate(dates[label]!)}</small>}
+                  {i <= now && date && <small>{fmtDate(date)}</small>}
                 </span>
               </li>
             ))}
@@ -75,6 +96,7 @@ function Detail({ request: r, link, known, onChange }: DetailProps) {
             Cancelled on {fmtDate(r.cancelled.at)}.{r.cancelled.reason && <> Your reason: <b>{r.cancelled.reason}</b></>}
           </p>
         )}
+        {r.order && <DeliveryFacts order={r.order} />}
         {r.quote && (
           <p className="rs-quote">
             Quotation <b>{r.quote.number}</b> was sent on {fmtDate(r.quote.sentAt)}.
@@ -189,7 +211,7 @@ export function RequestBoard({ requests: loaded, first, children }: { requests: 
                     {r.items.length > 1 && `and ${r.items.length - 1} more, `}
                     {fmtDate(r.received)}
                   </small>
-                  <span className="rs-pill" data-step={r.step}>{r.step}</span>
+                  <span className="rs-pill" data-step={r.order?.status === "cancelled" ? "Closed" : r.step}>{progress(r).title}</span>
                 </span>
                 <ChevronRight size={18} aria-hidden="true" />
               </button>

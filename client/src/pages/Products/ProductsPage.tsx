@@ -25,6 +25,7 @@ import { meta } from "@/lib/meta";
 import { matchesSearch, refineOptions } from "@/lib/productSearch";
 import { PAGE_SEO, categorySeo } from "@shared/seo.mjs";
 import { saveListState, savedListState } from "@/lib/scrollMemory";
+import { visitSearch } from "@/lib/visits";
 import { PriceRange, type PriceLimits } from "./PriceRange";
 import "./ProductsPage.css";
 
@@ -152,6 +153,10 @@ export function ProductsPage({
   // The counts say what a click would show, so they respect the price too.
   const refine = refineOptions(priced ? products.filter(inPrice) : products, qNorm, cat, br);
   const searchFound = refine.found > 0 || products.some(p => matchesSearch(p, qNorm));
+  // What the search finds on its own, whatever the other filters are.
+  useEffect(() => {
+    if (qNorm) visitSearch(qNorm, products.filter(p => matchesSearch(p, qNorm)).length);
+  }, [qNorm]);
   const refineCats = cats.filter(c => refine.categories.has(c.name));
   const brands = [...refine.brands.keys()].sort();
   let list = products.filter(

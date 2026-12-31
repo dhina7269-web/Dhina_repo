@@ -119,3 +119,6 @@ client/public/__manus__/version.json
 
 # Uploaded CVs (stored on the server only)
 /uploads/
+
+# Backups (customer data: never in git)
+/backups/

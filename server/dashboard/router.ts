@@ -20,6 +20,8 @@ import { missingImagesSql, missingPriceSql, weakSeoSql } from "../products/store
 import { quoteTotals } from "@shared/quote";
 import { SITE_TZ } from "../time";
 import { inboxHealth } from "../inbox/sync";
+import { backupHealth } from "../backup/run";
+import { cancelledOrder, orderStats } from "../orders/store";
 
 const DAY = 24 * 60 * 60_000;
 
@@ -198,26 +200,27 @@ async function enquirySources() {
 async function quoteStats() {
   const db = await requireDb();
   const rows = await db
-    .select({ status: quotes.status, items: quotes.items, gstPct: quotes.gstPct, sentAt: quotes.sentAt, updatedAt: quotes.updatedAt })
+    .select({ status: quotes.status, items: quotes.items, gstPct: quotes.gstPct, sentAt: quotes.sentAt, updatedAt: quotes.updatedAt, cancelled: cancelledOrder })
     .from(quotes)
     .where(sql`${quotes.createdAt} >= now() - interval '30 days' or ${quotes.status} in ('draft', 'sent')`);
   const recent = (d: Date | null) => d !== null && Date.now() - d.getTime() <= 30 * DAY;
+  const won = rows.filter(r => r.status === "accepted" && !r.cancelled && recent(r.updatedAt));
   const value = (r: (typeof rows)[number]) => quoteTotals(r.items, Number(r.gstPct)).total;
   return {
     drafts: rows.filter(r => r.status === "draft").length,
     awaiting: rows.filter(r => r.status === "sent").length,
     awaitingValue: rows.filter(r => r.status === "sent").reduce((s, r) => s + value(r), 0),
     sent30d: rows.filter(r => recent(r.sentAt)).length,
-    won30d: rows.filter(r => r.status === "accepted" && recent(r.updatedAt)).length,
-    wonValue30d: rows.filter(r => r.status === "accepted" && recent(r.updatedAt)).reduce((s, r) => s + value(r), 0),
+    won30d: won.length,
+    wonValue30d: won.reduce((s, r) => s + value(r), 0),
   };
 }
 
 export const dashboardRouter = router({
-  overview: protectedProcedure.query(async () => {
+  overview: protectedProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
 
-    const [enquiryStats, trend, topProducts, health, recent, pending, email, sources, sales] = await Promise.all([
+    const [enquiryStats, trend, topProducts, health, recent, pending, email, sources, sales, backup, orders] = await Promise.all([
       enquiryCounts(),
       enquiryTrend(),
       db
@@ -262,6 +265,8 @@ export const dashboardRouter = router({
       emailHealth(),
       enquirySources(),
       quoteStats(),
+      ctx.user.role === "admin" ? backupHealth() : null,
+      orderStats(),
     ]);
 
     const h = health[0];
@@ -277,9 +282,11 @@ export const dashboardRouter = router({
       },
       sources,
       sales,
+      orders,
       pending,
       publishes: recent,
       email,
+      backup,
       timeZone: SITE_TZ,
     };
   }),

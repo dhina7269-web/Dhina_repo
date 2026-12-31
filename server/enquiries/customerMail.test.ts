@@ -15,6 +15,7 @@ vi.mock("nodemailer", () => ({
 }));
 vi.mock("./store", () => ({ getEnquiry: async (id: number) => (fake.enquiry?.id === id ? fake.enquiry : undefined) }));
 vi.mock("../content/store", () => ({ getSettings: async () => ({ phone: "123", email: "office@oprl.example" }), getCustomerOptions: async () => customerOptions(fake.options), alertRecipient: async () => "staff@oprl.example" }));
+vi.mock("../orders/store", () => ({ orderOfQuotes: async () => null }));
 vi.mock("../db", () => ({
   requireDb: async () => ({
     insert: () => ({ values: async (v: any) => void fake.log.push(v) }),

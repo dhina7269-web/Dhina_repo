@@ -3,6 +3,8 @@ import { Link } from "wouter";
 import { meta } from "@/lib/meta";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { bankRows, formatInr, lineTotal, type PublicQuote } from "@shared/quote";
+import { ORDER_LABEL } from "@shared/order";
+import { DeliveryFacts, ORDER_TEXT } from "@/components/OrderDelivery";
 import "./QuotePage.css";
 
 /**
@@ -27,6 +29,7 @@ function AcceptForm({ token, quote, onAnswer }: { token: string; quote: PublicQu
   const [name, setName] = useState(quote.customerName);
   const [po, setPo] = useState("");
   const [note, setNote] = useState("");
+  const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -39,7 +42,7 @@ function AcceptForm({ token, quote, onAnswer }: { token: string; quote: PublicQu
       const r = await fetch(`/api/quote/${encodeURIComponent(token)}/accept`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, po, note }),
+        body: JSON.stringify({ name, po, note, address }),
       });
       const d = await r.json();
       if (d.quote) onAnswer(d.quote);
@@ -61,6 +64,10 @@ function AcceptForm({ token, quote, onAnswer }: { token: string; quote: PublicQu
         <label>
           Purchase order number (optional)
           <input maxLength={80} value={po} onChange={e => setPo(e.target.value)} />
+        </label>
+        <label className="qt-wide">
+          Delivery address (optional)
+          <textarea rows={3} maxLength={1000} autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} />
         </label>
         <label className="qt-wide">
           Note for our team (optional)
@@ -138,13 +145,24 @@ export function QuotePage({ token }: { token: string }) {
             <div role="status">
               {q.state === "accepted" ? (
                 <p className="qt-state is-ok">
-                  You accepted this quotation{q.acceptedAt && ` on ${fmtDate(q.acceptedAt)}`}. Thank you. Our team will contact you about payment and delivery.
+                  You accepted this quotation{q.acceptedAt && ` on ${fmtDate(q.acceptedAt)}`}. Thank you.{!q.order && " Our team will contact you about payment and delivery."}
                 </p>
               ) : (
                 q.state !== "open" && <p className="qt-state">{STATE_TEXT[q.state]}</p>
               )}
             </div>
           </header>
+
+          {q.order && (
+            <section aria-label="Your order">
+              <h2>Order {q.order.number}: {ORDER_LABEL[q.order.status]}</h2>
+              <p>{ORDER_TEXT[q.order.status]}</p>
+              <DeliveryFacts
+                order={q.order}
+                money={q.order.status === "cancelled" ? undefined : [["Paid", formatInr(q.order.paid)], ["Still to pay", q.order.balance ? formatInr(q.order.balance) : "Nothing, thank you"]]}
+              />
+            </section>
+          )}
 
           <section aria-label="Items">
             <ul className="qt-items">

@@ -15,6 +15,8 @@ import { getEnquiry, updateEnquiry } from "../enquiries/store";
 import { formatInr, quoteNumber, quoteTotals, type PublicQuote } from "@shared/quote";
 import { getQuoteDetails } from "./details";
 import { replaced } from "./followUp";
+import { createOrder, orderOfQuotes } from "../orders/store";
+import { balanceOf } from "@shared/order";
 
 /**
  * A quotation's own page, /quote/<id>-<signature>, linked in the quote email:
@@ -31,8 +33,9 @@ async function publicQuote(id: number): Promise<PublicQuote | null> {
   const [row] = await db.select({ quote: quotes, replaced }).from(quotes).where(eq(quotes.id, id));
   if (!row || row.quote.status === "draft") return null;
   const q = row.quote;
-  const [settings, details] = await Promise.all([getSettings(), getQuoteDetails()]);
+  const [settings, details, order] = await Promise.all([getSettings(), getQuoteDetails(), q.status === "accepted" ? orderOfQuotes([q.id]) : null]);
   const gstPct = Number(q.gstPct);
+  const totals = quoteTotals(q.items, gstPct);
   return {
     number: quoteNumber(q.id, q.createdAt),
     date: (q.sentAt ?? q.createdAt).toISOString(),
@@ -42,12 +45,13 @@ async function publicQuote(id: number): Promise<PublicQuote | null> {
     customerGstin: q.customerGstin ?? "",
     items: q.items.map(({ name, qty, unit, unitPrice, discountPct, hsn }) => ({ name, qty, unit, unitPrice, discountPct, hsn })),
     gstPct,
-    totals: quoteTotals(q.items, gstPct),
+    totals,
     notes: q.notes ?? "",
     company: { phone: settings.phone, email: settings.email, address: settings.address ?? [], details: { ...details, terms: "" } },
     state:
       q.status === "accepted" ? "accepted" : q.status === "lost" ? "closed" : row.replaced ? "replaced" : q.validUntil && q.validUntil < new Date() ? "expired" : "open",
     acceptedAt: q.acceptedAt?.toISOString() ?? null,
+    order: order && { ...order.order, paid: order.paid, balance: order.order.status === "cancelled" ? 0 : balanceOf(totals.total, order.paid) },
   };
 }
 
@@ -79,6 +83,7 @@ const acceptance = z.object({
   name: z.string().trim().min(1).max(160),
   po: z.string().trim().max(80).default(""),
   note: z.string().trim().max(1000).default(""),
+  address: z.string().trim().max(1000).default(""),
 });
 
 /** A separate POST, never the link itself: mail scanners open every link they see. */
@@ -102,20 +107,24 @@ quoteRoutes.post("/api/quote/:token/accept", async (req: Request, res: Response)
   }
   try {
     const db = await requireDb();
-    const { name, po, note } = input.data;
+    const { name, po, note, address } = input.data;
     // All conditions in the update itself, so a second click or a staff change in between cannot slip through.
-    const [q] = await db
-      .update(quotes)
-      .set({ status: "accepted", acceptedAt: new Date(), acceptedBy: name, acceptedPo: po || null, acceptedNote: note || null })
-      .where(and(eq(quotes.id, id), eq(quotes.status, "sent"), or(isNull(quotes.validUntil), gt(quotes.validUntil, new Date())), sql`not ${replaced}`))
-      .returning();
+    const q = await db.transaction(async tx => {
+      const [row] = await tx
+        .update(quotes)
+        .set({ status: "accepted", acceptedAt: new Date(), acceptedBy: name, acceptedPo: po || null, acceptedNote: note || null })
+        .where(and(eq(quotes.id, id), eq(quotes.status, "sent"), or(isNull(quotes.validUntil), gt(quotes.validUntil, new Date())), sql`not ${replaced}`))
+        .returning();
+      if (row) await createOrder(tx, row, { address });
+      return row;
+    });
     if (!q) {
       // Already accepted, expired or replaced meanwhile: the page shows which.
       res.status(409).json({ ok: false, message: "This quotation can no longer be accepted here.", quote: await publicQuote(id) });
       return;
     }
     res.json({ ok: true, quote: await publicQuote(id) });
-    void afterAccept(q);
+    void afterAccept(q, address);
   } catch (error) {
     console.error("[Quotes] Could not accept a quote:", (error as Error).message);
     if (!res.headersSent) res.status(500).json({ ok: false, message: "Your answer could not be saved. Please try again or call us." });
@@ -123,7 +132,7 @@ quoteRoutes.post("/api/quote/:token/accept", async (req: Request, res: Response)
 });
 
 /** Settle the enquiry, record it and tell the team. Never throws: the acceptance is already saved. */
-async function afterAccept(q: typeof quotes.$inferSelect) {
+async function afterAccept(q: typeof quotes.$inferSelect, address: string) {
   try {
     const number = quoteNumber(q.id, q.createdAt);
     // User 0: done by the customer, not by a login.
@@ -154,6 +163,7 @@ async function afterAccept(q: typeof quotes.$inferSelect) {
         `Phone:    ${q.customerPhone || "-"}`,
         `Email:    ${q.customerEmail || "-"}`,
         ...(q.acceptedPo ? [`PO no.:   ${q.acceptedPo}`] : []),
+        ...(address ? ["", "Deliver to:", address] : []),
         ...(q.acceptedNote ? ["", "Note:", q.acceptedNote] : []),
         ...(site ? ["", `Open in the admin panel: ${site}/admin/quotes/${q.id}`] : []),
       ].join("\n"),

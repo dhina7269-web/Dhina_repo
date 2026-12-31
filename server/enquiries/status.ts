@@ -5,6 +5,8 @@ import { requireDb } from "../db";
 import { getCustomerOptions } from "../content/store";
 import { siteUrl } from "../_core/siteUrl";
 import { getEnquiry } from "./store";
+import { orderOfQuotes } from "../orders/store";
+import type { PublicOrder } from "@shared/order";
 import { enquiryRef, itemsSummary, quoteItems, type QuoteItem, type StatusStep } from "@shared/enquiry";
 import { quoteNumber } from "@shared/quote";
 
@@ -73,6 +75,8 @@ export type PublicStatus = {
   cancelled: { at: string; reason: string } | null;
   /** The customer may still cancel it on this page. */
   canCancel: boolean;
+  /** Once a quote is accepted. */
+  order: PublicOrder | null;
 };
 
 /** Where an enquiry stands, from its status and any quotes made from it. */
@@ -110,5 +114,6 @@ export async function publicStatus(id: number): Promise<PublicStatus | null> {
     quote: sent ? { number: quoteNumber(sent.id, sent.createdAt), sentAt: sent.sentAt!.toISOString() } : null,
     cancelled: step === "Cancelled" ? { at: e.cancelledAt!.toISOString(), reason: e.cancelReason ?? "" } : null,
     canCancel: e.kind === "quote" && e.status !== "closed" && !e.cancelledAt && step !== "Order confirmed" && (await getCustomerOptions()).cancel,
+    order: (await orderOfQuotes(qs.filter(q => q.status === "accepted").map(q => q.id)))?.order ?? null,
   };
 }

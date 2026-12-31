@@ -1,14 +1,15 @@
-import { bigint, boolean, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import type { HomeContent, StoredHome } from "../shared/homeContent";
 import type { QuoteDetails } from "../shared/quote";
 import type { CustomerOptions, HideablePart } from "../shared/customerOptions";
+import type { OrderStatus } from "../shared/order";
 
 export const userRoleEnum = pgEnum("user_role", ["admin", "staff"]);
 export const enquiryKindEnum = pgEnum("enquiry_kind", ["quote", "contact", "job"]);
 export const enquirySourceEnum = pgEnum("enquiry_source", ["website", "indiamart"]);
 export const enquiryStatusEnum = pgEnum("enquiry_status", ["new", "contacted", "closed", "spam"]);
 export const activityActionEnum = pgEnum("activity_action", ["created", "updated", "deleted", "status_changed", "published", "rollback", "login", "password_reset", "backup"]);
-export const activityEntityEnum = pgEnum("activity_entity", ["product", "enquiry", "user", "category", "publish", "content", "system", "quote"]);
+export const activityEntityEnum = pgEnum("activity_entity", ["product", "enquiry", "user", "category", "publish", "content", "system", "quote", "order"]);
 export const quoteStatusEnum = pgEnum("quote_status", ["draft", "sent", "accepted", "lost"]);
 
 const createdAt = () => timestamp("createdAt", { withTimezone: true }).defaultNow().notNull();
@@ -256,6 +257,50 @@ export const quotes = pgTable(
     updatedAt: updatedAt(),
   },
   table => [index("quotes_enquiry_idx").on(table.enquiryId), index("quotes_created_idx").on(table.createdAt)],
+);
+
+/** One per accepted quote: what happens after the customer says yes. Customer and items stay on the quote. */
+export const orders = pgTable(
+  "orders",
+  {
+    id: serial("id").primaryKey(),
+    quoteId: integer("quoteId").notNull().unique().references(() => quotes.id),
+    status: varchar("status", { length: 20 }).$type<OrderStatus>().default("confirmed").notNull(),
+    total: numeric("total", { precision: 14, scale: 2 }).notNull(),
+    poNumber: varchar("poNumber", { length: 80 }),
+    address: varchar("address", { length: 1000 }),
+    expectedOn: date("expectedOn"),
+    courier: varchar("courier", { length: 120 }),
+    trackingNo: varchar("trackingNo", { length: 120 }),
+    trackingUrl: varchar("trackingUrl", { length: 500 }),
+    // For the team only.
+    notes: text("notes"),
+    packedAt: timestamp("packedAt", { withTimezone: true }),
+    dispatchedAt: timestamp("dispatchedAt", { withTimezone: true }),
+    deliveredAt: timestamp("deliveredAt", { withTimezone: true }),
+    cancelledAt: timestamp("cancelledAt", { withTimezone: true }),
+    // Null when the customer accepted it online.
+    createdBy: integer("createdBy"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index("orders_status_idx").on(table.status)],
+);
+export type Order = typeof orders.$inferSelect;
+
+export const orderPayments = pgTable(
+  "order_payments",
+  {
+    id: serial("id").primaryKey(),
+    orderId: integer("orderId").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+    receivedOn: date("receivedOn").notNull(),
+    method: varchar("method", { length: 40 }).notNull(),
+    reference: varchar("reference", { length: 120 }),
+    createdBy: integer("createdBy").notNull(),
+    createdAt: createdAt(),
+  },
+  table => [index("order_payments_order_idx").on(table.orderId)],
 );
 
 /** Ready-made answers for the "Reply by email" box on an enquiry. */
@@ -554,3 +599,44 @@ export type CatalogueSnapshotEntry = {
   seoTitle?: string;
   seoDescription?: string;
 };
+
+/**
+ * What visitors do on the website, for Admin → Analytics. `visitor` is a
+ * keyed hash that changes every day; no address or cookie is kept.
+ */
+export const siteEvents = pgTable(
+  "site_events",
+  {
+    id: serial("id").primaryKey(),
+    // view | missing | search | quote | brochure | whatsapp | call | request
+    type: varchar("type", { length: 12 }).notNull(),
+    visitor: varchar("visitor", { length: 22 }).notNull(),
+    // Without query; for a request, one row per product asked for.
+    path: varchar("path", { length: 300 }).notNull(),
+    // Only on the first page of a visit.
+    source: varchar("source", { length: 60 }),
+    device: varchar("device", { length: 10 }).notNull(),
+    place: varchar("place", { length: 60 }),
+    term: varchar("term", { length: 100 }),
+    results: integer("results"),
+    createdAt: createdAt(),
+  },
+  table => [index("site_events_created_idx").on(table.createdAt)],
+);
+
+/** One row per backup, by itself at night (userId null) or started by an admin. */
+export const backups = pgTable("backups", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId"),
+  startedAt: timestamp("startedAt", { withTimezone: true }).defaultNow().notNull(),
+  finishedAt: timestamp("finishedAt", { withTimezone: true }),
+  // null while it runs
+  ok: boolean("ok"),
+  file: varchar("file", { length: 80 }),
+  bytes: bigint("bytes", { mode: "number" }),
+  // Uploaded files that are in it.
+  files: integer("files"),
+  // The copy away from this server; null when none is set up.
+  awayOk: boolean("awayOk"),
+  error: text("error"),
+});
