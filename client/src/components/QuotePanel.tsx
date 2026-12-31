@@ -25,6 +25,7 @@ import {
   products,
   sku,
 } from "@/lib/catalog";
+import { EmailCode } from "@/components/EmailCode";
 import { orCall, siteSettings } from "@/lib/settings";
 import { flyToRow, rememberPhoto } from "@/lib/motion/quoteFly";
 import { isRequestQuoteLink, quoteLinkProduct } from "@/lib/quoteLinks";
@@ -49,6 +50,8 @@ type Sent = {
   status?: string;
   email: string;
   confirmation: boolean;
+  /** Set when the address still has to be confirmed with the emailed code. */
+  verify?: string;
   count: number;
 };
 
@@ -214,7 +217,7 @@ export function QuotePanel() {
       const r = await fetch("/api/enquiries", { method: "POST", body: fd });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.ok) {
-        const email = String(fd.get("email") || "");
+        const email = String(fd.get("email") || "").trim().toLowerCase();
         try {
           localStorage.setItem(
             CONTACT_KEY,
@@ -232,6 +235,7 @@ export function QuotePanel() {
           status: typeof data.status === "string" ? data.status : undefined,
           email,
           confirmation: Boolean(data.confirmation),
+          verify: typeof data.verify === "string" ? data.verify : undefined,
           count: list.length,
         });
         quoteList.clear();
@@ -508,7 +512,7 @@ export function QuotePanel() {
           )}
 
           {sent && (
-            <div className="qp-body qp-done" role="status">
+            <div className="qp-body qp-done">
               <CheckCircle2 className="qp-done-icon" aria-hidden="true" />
               <SheetTitle className="qp-title">Quote request sent</SheetTitle>
               <SheetDescription className="qp-lead">
@@ -522,11 +526,15 @@ export function QuotePanel() {
                   <b>{sent.reference}</b>
                 </div>
               )}
-              <p className="qp-note">
-                {sent.confirmation
-                  ? `A confirmation has been emailed to ${sent.email}.`
-                  : `Please note the reference if you call us${siteSettings.phone && ` on ${siteSettings.phone}`}.`}
-              </p>
+              {sent.verify ? (
+                <EmailCode ticket={sent.verify} email={sent.email} />
+              ) : (
+                <p className="qp-note">
+                  {sent.confirmation
+                    ? `A confirmation has been emailed to ${sent.email}.`
+                    : `Please note the reference if you call us${siteSettings.phone && ` on ${siteSettings.phone}`}.`}
+                </p>
+              )}
               {sent.status && (
                 <Link
                   href={sent.status}

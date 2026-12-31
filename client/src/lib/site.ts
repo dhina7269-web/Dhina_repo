@@ -1,3 +1,5 @@
+import { shows } from "./settings";
+
 export const company = "Oprl Biosciences Pvt. Ltd.";
 export const facts = [
   "Established 2012",
@@ -15,4 +17,5 @@ export const extraNavItems: [string, string][] = [
   ["/photos", "Photos"],
   ["/reviews", "Reviews"],
   ["/careers", "Careers"],
+  ...(shows("track") ? [["/track", "Track your request"] as [string, string]] : []),
 ];

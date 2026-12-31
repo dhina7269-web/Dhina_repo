@@ -22,6 +22,8 @@ export type EnquiryFilter = {
   status?: Enquiry["status"];
   assignedTo?: number;
   followUp?: boolean;
+  /** Only those whose customer did not enter the emailed code. */
+  unverified?: boolean;
   q?: string;
 };
 
@@ -43,6 +45,7 @@ function where(f: EnquiryFilter, withStatus = true): SQL | undefined {
     // Closed and spam ones need no follow-up any more (same rule as the dashboard).
     parts.push(isNotNull(enquiries.followUpDate), lt(enquiries.followUpDate, new Date()), inArray(enquiries.status, ["new", "contacted"]));
   }
+  if (f.unverified) parts.push(eq(enquiries.emailVerified, false));
   const q = f.q?.trim();
   if (q) {
     const pat = `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%`;
@@ -80,6 +83,7 @@ export async function getEnquiry(id: number): Promise<(Enquiry & { assignedToNam
       name: enquiries.name,
       email: enquiries.email,
       phone: enquiries.phone,
+      emailVerified: enquiries.emailVerified,
       company: enquiries.company,
       product: enquiries.product,
       position: enquiries.position,
@@ -120,6 +124,7 @@ export async function listEnquiries(f: EnquiryFilter, page: number, pageSize: nu
         name: enquiries.name,
         email: enquiries.email,
         phone: enquiries.phone,
+        emailVerified: enquiries.emailVerified,
         company: enquiries.company,
         product: enquiries.product,
         position: enquiries.position,
@@ -282,6 +287,55 @@ export async function listEnquiryReplies(enquiryId: number) {
     .where(and(eq(emailLog.enquiryId, enquiryId), eq(emailLog.kind, "enquiry_reply")))
     .orderBy(desc(emailLog.createdAt))
     .limit(50);
+}
+
+const hasEmail = (email: string) => sql`lower(trim(${enquiries.email})) = ${email.trim().toLowerCase()}`;
+/** Requests a visitor may see themselves: from this website, not job applications. */
+const ownRequest = (email: string) => and(hasEmail(email), eq(enquiries.source, "website"), ne(enquiries.kind, "job"));
+
+/** The newest requests sent with an address. */
+export async function requestIdsByEmail(email: string, limit = 20): Promise<number[]> {
+  const db = await requireDb();
+  const rows = await db.select({ id: enquiries.id }).from(enquiries).where(ownRequest(email)).orderBy(desc(enquiries.id)).limit(limit);
+  return rows.map(r => r.id);
+}
+
+/** An earlier request proved that this address works, so no code is needed again. */
+export async function emailKnown(email: string): Promise<boolean> {
+  const db = await requireDb();
+  const rows = await db.select({ id: enquiries.id }).from(enquiries).where(and(ownRequest(email), eq(enquiries.emailVerified, true))).limit(1);
+  return rows.length > 0;
+}
+
+/** The visitor typed the code sent to this address: for one request, or all of theirs. Returns how many. */
+export async function markEmailVerified(email: string, id?: number): Promise<number> {
+  const db = await requireDb();
+  const rows = await db
+    .update(enquiries)
+    .set({ emailVerified: true })
+    .where(and(ownRequest(email), id ? eq(enquiries.id, id) : undefined))
+    .returning({ id: enquiries.id });
+  return rows.length;
+}
+
+/** The visitor corrects their address, only while it is unproven. */
+export async function correctEmail(id: number, from: string, to: string): Promise<boolean> {
+  const db = await requireDb();
+  const rows = await db
+    .update(enquiries)
+    .set({ email: to })
+    .where(and(eq(enquiries.id, id), ownRequest(from), eq(enquiries.emailVerified, false)))
+    .returning({ id: enquiries.id });
+  return rows.length > 0;
+}
+
+/** Staff correct a customer's address or confirm it themselves, e.g. after a call. */
+export async function setCustomerEmail(id: number, patch: { email?: string; emailVerified: boolean | null }, userId: number) {
+  const db = await requireDb();
+  const [row] = await db.update(enquiries).set(patch).where(and(eq(enquiries.id, id), ne(enquiries.kind, "job"))).returning({ id: enquiries.id });
+  if (!row) return undefined;
+  await logActivity({ action: "updated", entityType: "enquiry", entityId: id, userId, changes: patch.email ? { email: patch.email } : { emailVerified: patch.emailVerified } });
+  return getEnquiry(id);
 }
 
 export async function markEnquirySeen(id: number) {

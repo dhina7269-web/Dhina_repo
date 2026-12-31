@@ -525,3 +525,7 @@ html body main.contact-page > .contact-support-band {
     mask-composite: intersect;
   }
 }
+
+/* The way to a request sent earlier. */
+.contact-layout .contact-form-panel > p.contact-track a { color: #0d4779; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.contact-layout .contact-form-panel > p.contact-track a:hover { color: #d96b27; }

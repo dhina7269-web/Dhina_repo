@@ -2,12 +2,14 @@ import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import { quoteList, useQuoteList } from "@/lib/quoteList";
 import { orCall } from "@/lib/settings";
+import { EmailCode } from "./EmailCode";
 import { ProductPicker, type ProductPickerHandle } from "./ProductPicker";
 import "./ContactForm.css";
 
 export function ContactForm({ job = false, positions = [] }: { job?: boolean; positions?: string[] }) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const [verify, setVerify] = useState<{ ticket: string; email: string } | null>(null);
   const picker = useRef<ProductPickerHandle>(null);
   const products = useQuoteList();
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -50,11 +52,13 @@ export function ContactForm({ job = false, positions = [] }: { job?: boolean; po
     fd.set("pageUrl", window.location.pathname + window.location.search);
     setSending(true);
     setMessage("");
+    setVerify(null);
     try {
       const r = await fetch("/api/enquiries", { method: "POST", body: fd });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.ok) {
         f.reset();
+        if (typeof data.verify === "string") setVerify({ ticket: data.verify, email: String(fd.get("email") || "").trim().toLowerCase() });
         if (!job) quoteList.clear();
         setMessage(
           job
@@ -75,6 +79,7 @@ export function ContactForm({ job = false, positions = [] }: { job?: boolean; po
     }
   }
   return (
+    <>
     <form
       className="enquiry-form"
       onSubmit={submit}
@@ -165,5 +170,7 @@ export function ContactForm({ job = false, positions = [] }: { job?: boolean; po
         </p>
       )}
     </form>
+    {verify && <EmailCode key={verify.ticket} {...verify} />}
+    </>
   );
 }

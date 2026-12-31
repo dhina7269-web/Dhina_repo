@@ -243,6 +243,11 @@ export default function Dashboard() {
       </div>
 
       {emailProblem && <p className="adm-banner" role="alert">{emailProblem}</p>}
+      {email.configured && !email.hasAlertRecipient && (
+        <p className="adm-banner" role="alert">
+          Nobody is emailed about new enquiries: no alert address is set. <Link href="/admin/content/settings">Add one in Site settings</Link>
+        </p>
+      )}
       {email.configured && !email.lastFailure && email.lastSuccessAt === null && (
         <p className="adm-muted adm-small">No email has been sent yet — the first enquiry alert will confirm SMTP works.</p>
       )}

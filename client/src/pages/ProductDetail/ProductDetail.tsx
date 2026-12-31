@@ -26,6 +26,7 @@ import { meta } from "@/lib/meta";
 import { productSeo } from "@shared/seo.mjs";
 import { phoneHref, siteSettings } from "@/lib/settings";
 import { NotFound } from "@/pages/NotFound/NotFound";
+import { BrochureButton } from "./BrochureButton";
 import { ZoomPhoto } from "./ZoomPhoto";
 import "./ProductDetail.css";
 
@@ -188,16 +189,7 @@ export function ProductDetail({ slug: routeSlug }: { slug: string }) {
               </a>
             )}
           </div>
-          {product.brochure && (
-            <a
-              className="text-link brochure"
-              href={product.brochure}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View brochure <ArrowUpRight size={15} />
-            </a>
-          )}
+          <BrochureButton key={product.id} product={product} photo={images[0]} />
           {(product.description?.length > 0 ||
             product.additional?.length > 0) && (
             <div className="detail-accordions">

@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { shows } from "@/lib/settings";
 import { PageIntro } from "@/components/PageIntro";
 import { products, cats, catPath } from "@/lib/catalog";
 import { meta } from "@/lib/meta";
@@ -26,6 +27,7 @@ export function SiteMap() {
         <Link href="/reviews">Reviews</Link>
         <Link href="/careers">Careers</Link>
         <Link href="/contact">Contact</Link>
+        {shows("track") && <Link href="/track">Track your request</Link>}
         <Link href="/terms">Terms & Privacy policy</Link>
       </section>
     </main>

@@ -1,5 +1,6 @@
 import { boolean, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import type { HomeContent, StoredHome } from "../shared/homeContent";
+import type { CustomerOptions, HideablePart } from "../shared/customerOptions";
 
 export const userRoleEnum = pgEnum("user_role", ["admin", "staff"]);
 export const enquiryKindEnum = pgEnum("enquiry_kind", ["quote", "contact", "job"]);
@@ -108,6 +109,9 @@ export const enquiries = pgTable(
     externalId: varchar("externalId", { length: 64 }).unique(),
     name: varchar("name", { length: 160 }).notNull(),
     email: varchar("email", { length: 320 }),
+    // The visitor typed the code emailed to them: true. Asked but not done yet: false.
+    // Never asked (job applications, imported leads, before this existed): null.
+    emailVerified: boolean("emailVerified"),
     phone: varchar("phone", { length: 40 }),
     company: varchar("company", { length: 200 }),
     product: varchar("product", { length: 300 }),
@@ -284,6 +288,8 @@ export type SiteSettingsJson = {
   alertTo?: string;
   /** Banner across the top of the site; absent or empty = none. */
   announcement?: string;
+  /** Parts of the site switched off in Customer options; absent = none. */
+  hide?: HideablePart[];
 };
 export type JobJson = {
   title: string;
@@ -319,6 +325,8 @@ export const siteSettings = pgTable("site_settings", {
   announcement: varchar("announcement", { length: 300 }),
   // What was changed on the home page, desktop and mobile apart; null = the page as designed.
   homeContent: jsonb("homeContent").$type<StoredHome>(),
+  // Admin → Site content → Customer options; null = everything on.
+  customerOptions: jsonb("customerOptions").$type<Partial<CustomerOptions>>(),
   updatedAt: updatedAt(),
 });
 

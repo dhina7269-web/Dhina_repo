@@ -92,6 +92,20 @@
       "when": 1798528553160,
       "tag": "0012_job-hold-home-content",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798700449598,
+      "tag": "0013_email-verified",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798700860026,
+      "tag": "0014_customer-options",
+      "breakpoints": true
     }
   ]
 }

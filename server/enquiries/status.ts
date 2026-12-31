@@ -13,12 +13,12 @@ import { quoteNumber } from "@shared/quote";
  * DATABASE_URL, which is secret on every install. Changing either key
  * retires old links.
  */
-function key(): Buffer {
+export function linkKey(): Buffer {
   const secret = process.env.LINK_SECRET || `oprl-links:${process.env.DATABASE_URL || ""}`;
   return createHash("sha256").update(secret).digest();
 }
 
-const sign = (id: number) => createHmac("sha256", key()).update(`enquiry-status:${id}`).digest("base64url").slice(0, 22);
+const sign = (id: number) => createHmac("sha256", linkKey()).update(`enquiry-status:${id}`).digest("base64url").slice(0, 22);
 
 export const statusToken = (id: number) => `${id}-${sign(id)}`;
 
@@ -30,6 +30,22 @@ export function tokenId(token: string): number | null {
   const want = Buffer.from(sign(id));
   const got = Buffer.from(m[2]);
   return want.length === got.length && timingSafeEqual(want, got) ? id : null;
+}
+
+/** The enquiry number in a typed reference ("enq 2026 0142"), or null. */
+export function parseReference(raw: string): { id: number; year: number } | null {
+  const m = /^(?:ENQ)?[\s-]*(\d{4})[\s-]+0*([1-9]\d{0,8})$/i.exec(raw.trim().replace(/[\u2010-\u2015]/g, "-"));
+  return m ? { year: Number(m[1]), id: Number(m[2]) } : null;
+}
+
+/** The private link of a request, for someone who knows both its reference and its email. */
+export async function findRequest(reference: string, email: string): Promise<string | null> {
+  const ref = parseReference(reference);
+  if (!ref) return null;
+  const e = await getEnquiry(ref.id);
+  if (!e?.email || e.source !== "website" || e.kind === "job") return null;
+  if (e.createdAt.getFullYear() !== ref.year || e.email.trim().toLowerCase() !== email.trim().toLowerCase()) return null;
+  return `/request/${statusToken(e.id)}`;
 }
 
 /** Absolute link for emails, or "" when SITE_URL is not set. */

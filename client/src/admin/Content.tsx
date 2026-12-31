@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
-import { BriefcaseBusiness, House, Images, Monitor, Settings, Smartphone, Star } from "lucide-react";
+import { BriefcaseBusiness, House, Images, MailCheck, Monitor, Settings, Smartphone, Star } from "lucide-react";
 import { DEVICE_NAME, DeviceSwitch, useEditDevice, withDevice } from "./DeviceSwitch";
 import { useUi } from "./ui";
 
@@ -112,6 +112,7 @@ export function OrderButtons({ i, n, onMove, disabled }: { i: number; n: number;
 /** The same facts and lists on every screen; the home page has a version per screen. */
 const SHARED_SECTIONS = [
   { href: "/admin/content/settings", icon: Settings, title: "Site settings", where: "Every page", text: "Phone, email, address and alerts, and the announcement bar (one for desktop, one for mobile)." },
+  { href: "/admin/content/customer-options", icon: MailCheck, title: "Customer options", where: "Quote form, Track page, products and emails", text: "Email code, Track your request, status emails and product brochures: switch each on or off." },
   { href: "/admin/content/gallery", icon: Images, title: "Photo gallery", where: "Photos", text: "Which product pictures appear on the Photos page." },
   { href: "/admin/content/jobs", icon: BriefcaseBusiness, title: "Job openings", where: "Careers", text: "Vacancies with their requirements; open, on hold or hidden." },
   { href: "/admin/content/reviews", icon: Star, title: "Customer reviews", where: "Reviews and Home", text: "Reviews from the site; hide or reorder them here." },

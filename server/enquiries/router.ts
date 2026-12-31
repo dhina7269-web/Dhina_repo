@@ -12,9 +12,12 @@ import {
   listEnquiries,
   listEnquiryReplies,
   markEnquirySeen,
+  setCustomerEmail,
   updateEnquiry,
 } from "./store";
-import { KIND_LABEL, mailConfigured, sendMail } from "./notify";
+import { KIND_LABEL, mailConfigured, sendEnquiryConfirmation, sendMail } from "./notify";
+import { statusToken } from "./status";
+import { currentStep, mailStatusChanges } from "./statusMail";
 import { logActivity } from "../activity/store";
 
 const kind = z.enum(["quote", "contact", "job"]);
@@ -28,6 +31,7 @@ const filterInput = z.object({
   // -1 means "unassigned"
   assignedTo: z.number().int().min(-1).optional(),
   followUp: z.boolean().optional(),
+  unverified: z.boolean().optional(),
 });
 const idInput = z.object({ id: z.number().int().positive() });
 
@@ -136,6 +140,38 @@ export const enquiriesRouter = router({
       return { success: true } as const;
     }),
 
+  /** The step this customer sees, and their private tracking page (a path on the website). */
+  tracking: protectedProcedure.input(idInput).query(async ({ input }) => {
+    const step = await currentStep(input.id);
+    return step && { step, path: `/request/${statusToken(input.id)}` };
+  }),
+
+  /** Correct the customer's address. The new one is not proven yet. */
+  setEmail: protectedProcedure
+    .input(idInput.extend({ email: z.string().trim().toLowerCase().max(320).email() }))
+    .mutation(async ({ ctx, input }) => {
+      const e = await setCustomerEmail(input.id, { email: input.email, emailVerified: null }, ctx.user.id);
+      if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Enquiry not found." });
+      return forStaff(e);
+    }),
+
+  /** Staff checked the address themselves, so the customer is not asked for a code again. */
+  confirmEmail: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    const e = await setCustomerEmail(input.id, { emailVerified: true }, ctx.user.id);
+    if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Enquiry not found." });
+    return forStaff(e);
+  }),
+
+  /** The confirmation email once more, with the tracking link. */
+  resendConfirmation: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    const e = await getEnquiry(input.id);
+    if (!e || e.kind === "job" || !e.email) throw new TRPCError({ code: "BAD_REQUEST", message: "This enquiry has no customer email address." });
+    if (!mailConfigured()) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Email is not set up on the server (SMTP_HOST is empty)." });
+    if (!(await sendEnquiryConfirmation(e))) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The email could not be sent. Try again in a few minutes, or send the link on WhatsApp." });
+    await logActivity({ action: "updated", entityType: "enquiry", entityId: e.id, userId: ctx.user.id, changes: { confirmationSentTo: e.email } });
+    return { to: e.email };
+  }),
+
   /** Opening an enquiry marks it as read; its status is left alone. */
   markSeen: protectedProcedure.input(idInput).mutation(async ({ input }) => {
     await markEnquirySeen(input.id);
@@ -156,8 +192,11 @@ export const enquiriesRouter = router({
       const { id, followUpDate, ...rest } = input;
       const patch: Parameters<typeof updateEnquiry>[1] = { ...rest };
       if (followUpDate !== undefined) patch.followUpDate = followUpDate ? new Date(followUpDate) : null;
+      const before = new Map([[id, patch.status ? await currentStep(id) : null]]);
       const e = await updateEnquiry(id, patch, ctx.user.id);
       if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Enquiry not found." });
+      // The customer hears about it by email; the panel does not wait for that.
+      void mailStatusChanges(before);
       return forStaff(e);
     }),
 
@@ -168,13 +207,19 @@ export const enquiriesRouter = router({
         status: status.optional(),
         assignedTo: z.number().int().positive().nullable().optional(),
         followUpDate: z.string().datetime().nullable().optional(),
+        /** Also email each customer about the new status. */
+        emailCustomers: z.boolean().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const { ids, followUpDate, ...rest } = input;
+      const { ids, followUpDate, emailCustomers, ...rest } = input;
       const patch: Parameters<typeof bulkUpdateEnquiries>[1] = { ...rest };
       if (followUpDate !== undefined) patch.followUpDate = followUpDate ? new Date(followUpDate) : null;
-      return bulkUpdateEnquiries(ids, patch, ctx.user.id);
+      const before = new Map<number, Awaited<ReturnType<typeof currentStep>>>();
+      if (emailCustomers && patch.status) for (const id of ids) before.set(id, await currentStep(id));
+      const result = await bulkUpdateEnquiries(ids, patch, ctx.user.id);
+      void mailStatusChanges(before);
+      return result;
     }),
 
   // Deleting is permanent (and removes the CV), so only admins may do it.

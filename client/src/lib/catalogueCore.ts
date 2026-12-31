@@ -60,6 +60,11 @@ export const price = (p: Product) =>
   p.price?.trim()
     ? `Approx. Rs ${p.price} / ${p.unit || "unit"}`
     : "Ask for Price";
+/** The brochure link set in the admin panel. Old IndiaMART links do not count: the site makes its own. */
+export const ownBrochure = (p: { brochure?: string }) => {
+  const link = p.brochure?.trim() ?? "";
+  return /(indiamart|imimg)\.com/i.test(link) ? "" : link;
+};
 export const catPath = (name: string) => `/category/${slug(name)}`;
 export const productPath = (p: Product) => `/products/${p.slug}`;
 export const nameWords = (s: string) =>

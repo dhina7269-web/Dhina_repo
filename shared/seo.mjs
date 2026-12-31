@@ -19,6 +19,7 @@ export const PAGE_SEO = {
   "/reviews": { title: `Ratings & reviews | ${BRAND}`, description: "Customer ratings and reviews of Oprl Biosciences from our IndiaMART listing." },
   "/careers": { title: `Careers | ${BRAND}`, description: "Careers and job applications at Oprl Biosciences Pvt. Ltd., Chennai." },
   "/contact": { title: `Contact ${BRAND} | Chennai`, description: "Contact Oprl Biosciences in Chennai to request product information or a quotation." },
+  "/track": { title: `Track your request | ${BRAND}`, description: "Check the progress of your Oprl Biosciences quote request with your email address." },
   "/site-map": { title: `Site map | ${BRAND}`, description: "All Oprl Biosciences company pages and product categories." },
   "/terms": { title: `Terms & Privacy policy | ${BRAND}`, description: "Terms and privacy information for the Oprl Biosciences product enquiry website." },
 };

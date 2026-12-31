@@ -867,7 +867,7 @@ export function ProductEdit({ id }: { id: string }) {
             <Field label="Unit (e.g. Kit, Piece)">
               <input className="adm-input" value={form.unit} onChange={e => set("unit", e.target.value)} maxLength={40} />
             </Field>
-            <Field label="Brochure link" hint="External PDF URL">
+            <Field label="Brochure link" hint="Leave empty: the website makes the brochure from these details. Add a link only for your own PDF. IndiaMART links are not shown.">
               <input className="adm-input" value={form.brochure} onChange={e => set("brochure", e.target.value)} maxLength={500} type="url" />
             </Field>
             <Field label="Source URL" hint="Original catalogue page">
