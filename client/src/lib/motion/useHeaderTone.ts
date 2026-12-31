@@ -30,35 +30,62 @@ export function useHeaderTone(pageKey: string) {
     // Home sits on dark blue, every other page on a light background.
     const base = hero ? "dark" : "light";
     const isLight = LIGHT.join(",");
-    let frame = 0;
+    // Zones now behind the header, and how wide each one was on arriving.
+    const behind = new Map<Element, number>();
+    let wide = 0;
     const update = () => {
-      frame = 0;
-      // The bar's resting place: it may be sliding out of or into view.
-      const y = parseFloat(getComputedStyle(header).top) + header.offsetHeight / 2;
-      // 1360: the width of the page content; on PC the header is wider.
-      const wide = Math.min(header.offsetWidth, 1360) * 0.75;
       let over = base;
       // Later sections slide over earlier ones, so the last match counts.
       for (const zone of zones) {
-        const r = zone.getBoundingClientRect();
+        const width = behind.get(zone);
         // A narrow card (half the screen on desktop) does not set the colour.
-        if (r.top > y || r.bottom <= y || r.width < wide) continue;
+        if (width === undefined || width < wide) continue;
         over = zone.matches(isLight) || (zone === hero && hero.dataset.tone === "light") ? "light" : "dark";
       }
       if (header.dataset.over !== over) header.dataset.over = over;
     };
-    const schedule = () => {
-      frame ||= requestAnimationFrame(update);
+    // The browser reports which zones cross a line through the middle of the
+    // header. Measuring them all on every scrolled frame slowed the scroll.
+    let io: IntersectionObserver | null = null;
+    const watch = () => {
+      io?.disconnect();
+      behind.clear();
+      // The bar's resting place: it may be sliding out of or into view.
+      const y = Math.round(parseFloat(getComputedStyle(header).top) + header.offsetHeight / 2);
+      // 1360: the width of the page content; on PC the header is wider.
+      wide = Math.min(header.offsetWidth, 1360) * 0.75;
+      for (const zone of zones) {
+        const r = zone.getBoundingClientRect();
+        if (r.top <= y && r.bottom > y) behind.set(zone, r.width);
+      }
+      update();
+      io = new IntersectionObserver(
+        entries => {
+          for (const e of entries) {
+            if (e.isIntersecting) behind.set(e.target, e.boundingClientRect.width);
+            else behind.delete(e.target);
+          }
+          update();
+        },
+        { rootMargin: `${-y}px 0px ${-(window.innerHeight - y - 1)}px 0px` }
+      );
+      zones.forEach(zone => io?.observe(zone));
     };
-    update();
+    let frame = 0;
+    const schedule = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        watch();
+      });
+    };
+    watch();
     // The hero slides can be dark or light.
-    const mo = new MutationObserver(schedule);
+    const mo = new MutationObserver(update);
     if (hero) mo.observe(hero, { attributes: true, attributeFilter: ["data-tone"] });
-    window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
       mo.disconnect();
-      window.removeEventListener("scroll", schedule);
+      io?.disconnect();
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);
     };

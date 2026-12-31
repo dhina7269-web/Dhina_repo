@@ -1,6 +1,7 @@
 import cardImagesData from "@/data/card-images.json";
 import legacyRedirectsData from "@/data/legacy-redirects.json";
 import rawProducts from "@/data/products.json";
+import { sharedNames } from "@shared/seo.mjs";
 import {
   groupByCategory,
   ownImages,
@@ -31,6 +32,8 @@ export const cardImage = (p: {
 // hidden or renamed.
 export const products = withSlugs(sourceProducts);
 export const cats = groupByCategory(products);
+/** Names that more than one page has; those get a longer title (shared/seo.mjs). */
+export const takenNames = sharedNames(products);
 export const bySlug = new Map(products.map(p => [p.slug, p]));
 // Old product URLs (name-position or an earlier slug) → current slug path,
 // accumulated by "Publish changes". Used for client-side redirects.

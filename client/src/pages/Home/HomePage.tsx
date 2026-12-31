@@ -17,6 +17,7 @@ import { Words } from "@/components/Words";
 import { WelcomeLogo } from "./sections/WelcomeLogo";
 import { DotField, MoleculeField } from "@/lib/dotField";
 import { meta } from "@/lib/meta";
+import { PAGE_SEO } from "@shared/seo.mjs";
 import { useHomeScrollEffects } from "@/lib/motion/useHomeScrollEffects";
 import { usePrefersReducedMotion } from "@/lib/motion/usePrefersReducedMotion";
 import { useDevice, useHome, type Home } from "@/lib/homeContent";
@@ -64,11 +65,7 @@ function HomeVersion() {
   const { device, ht, isOriginal, order, shows, spaceCss } = home;
   const heroSlides = useMemo(() => heroSlidesFor(device), [device]);
   const videos = useMemo(() => videosOf(home), [home]);
-  meta(
-    "Oprl Biosciences",
-    "Browse biotech kits, ELISA kits, reagents and electrophoresis equipment from Oprl Biosciences, Chennai.",
-    true
-  );
+  meta(PAGE_SEO["/"].title, PAGE_SEO["/"].description, true);
   const reduced = usePrefersReducedMotion();
   const [slide, setSlide] = useState(0);
   const [sweepOnce, setSweepOnce] = useState(true);

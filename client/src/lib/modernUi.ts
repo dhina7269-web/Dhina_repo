@@ -1,5 +1,6 @@
 // Small UI behaviours for the modern layer: scroll-reveal, header shrink, back-to-top visibility.
 import { useEffect, useState } from "react";
+import { scrollPos } from "./motion/scrollPos";
 
 const REVEAL_SELECTOR = [
   ".section-head", ".fact", ".category-tile", ".showcase-grid figure", ".video-card", ".why-grid > div",
@@ -43,8 +44,8 @@ export function useReveal(pageKey: string) {
 export function useScrolledPast(offset: number) {
   const [past, setPast] = useState(false);
   useEffect(() => {
-    const onScroll = () => setPast(window.scrollY > offset);
-    onScroll();
+    const onScroll = () => setPast(scrollPos() > offset);
+    setPast(window.scrollY > offset);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [offset]);

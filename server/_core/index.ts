@@ -77,7 +77,8 @@ async function startServer() {
       }
       const to = redirectsCache.map[req.path];
       if (to) {
-        res.redirect(301, to);
+        const mark = req.originalUrl.indexOf("?");
+        res.redirect(301, mark < 0 ? to : to + req.originalUrl.slice(mark));
         return;
       }
     } catch {

@@ -16,6 +16,7 @@ import { ContactForm } from "@/components/ContactForm";
 import { PageIntro } from "@/components/PageIntro";
 import { phoneHref, siteSettings, whatsappHref } from "@/lib/settings";
 import { meta } from "@/lib/meta";
+import { PAGE_SEO } from "@shared/seo.mjs";
 import { ContactMap } from "./ContactMap";
 import "./ContactPage.css";
 
@@ -28,10 +29,7 @@ const CREDENTIALS = [
 ] as const;
 
 export function ContactPage() {
-  meta(
-    "Contact",
-    "Contact Oprl Biosciences in Chennai to request a product quotation or share requirements."
-  );
+  meta(PAGE_SEO["/contact"].title, PAGE_SEO["/contact"].description, true);
 
   return (
     <main className="contact-page">

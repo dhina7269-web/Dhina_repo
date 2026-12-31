@@ -1,16 +1,14 @@
 import { ThumbsUp } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
+import { PAGE_SEO } from "@shared/seo.mjs";
 import { CountUpValue } from "@/lib/motion/CountUpValue";
 import { MOTION } from "@/lib/motion/tokens";
 import { reviewRows, satisfaction } from "@/lib/reviews";
 import "./ReviewsPage.css";
 
 export function ReviewsPage() {
-  meta(
-    "Ratings and reviews",
-    "Ratings from Oprl Biosciences' IndiaMART listing: 4.9 out of 5 from 40 users."
-  );
+  meta(PAGE_SEO["/reviews"].title, PAGE_SEO["/reviews"].description, true);
   return (
     <main className="reviews-page">
       <PageIntro

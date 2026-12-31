@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Menu, Search, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useHeaderScroll } from "@/lib/motion/useHeaderScroll";
+import { useHeaderResize } from "@/lib/motion/useHeaderResize";
 import { navItems, extraNavItems } from "@/lib/site";
 import { useSearchSuggest } from "@/components/SearchSuggest";
 import { useQuoteList } from "@/lib/quoteList";
@@ -24,6 +25,7 @@ export function Header() {
   const suggest = useSearchSuggest(mobileInputRef, q);
   const [location, go] = useLocation();
   const { scrolled, compact, hidden } = useHeaderScroll(headerRef, open || searchOpen);
+  useHeaderResize(headerRef, scrolled);
   const current = (href: string) =>
     (
       href === "/"
@@ -73,14 +75,6 @@ export function Header() {
             aria-label="Oprl Biosciences Home"
           >
             <img src="/images/oprl-logo-v3.png" alt="Oprl Biosciences" />
-          </Link>
-          <Link
-            href="/"
-            className="brand-center"
-            aria-hidden="true"
-            tabIndex={-1}
-          >
-            OPRL <b>BIOSCIENCES</b>
           </Link>
           {/* has-pill: the sliding highlight (navPill.ts). Set here too, or
               opening the phone menu would drop it. */}

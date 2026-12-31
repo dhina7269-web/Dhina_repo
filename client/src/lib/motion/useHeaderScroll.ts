@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { scrollPos } from "./scrollPos";
 import { prefersReducedMotion } from "./usePrefersReducedMotion";
 
 /**
@@ -18,6 +19,8 @@ export function useHeaderScroll(
     hidden: false,
   }));
 
+  const stateRef = useRef(state);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     lastYRef.current = window.scrollY;
@@ -26,40 +29,38 @@ export function useHeaderScroll(
     const phoneMq = window.matchMedia("(max-width: 640px)");
     let frame = 0;
 
-    const update = () => {
+    const update = (y = scrollPos()) => {
       frame = 0;
-      const y = window.scrollY;
       const isPhone = phoneMq.matches;
       const reduced = prefersReducedMotion();
       const delta = y - lastYRef.current;
 
-      setState(prev => {
-        const scrolled = y > 10;
-        const compact = !suspended && y > 80;
-        let hidden = prev.hidden;
+      const prev = stateRef.current;
+      const scrolled = y > 10;
+      const compact = !suspended && y > 80;
+      let hidden = prev.hidden;
 
-        if (suspended || isPhone || reduced || y <= 160) {
-          hidden = false;
-          lastYRef.current = y;
-        } else if (delta > 6) {
-          hidden = true;
-          lastYRef.current = y;
-        } else if (delta < -6) {
-          hidden = false;
-          lastYRef.current = y;
-        }
+      if (suspended || isPhone || reduced || y <= 160) {
+        hidden = false;
+        lastYRef.current = y;
+      } else if (delta > 6) {
+        hidden = true;
+        lastYRef.current = y;
+      } else if (delta < -6) {
+        hidden = false;
+        lastYRef.current = y;
+      }
 
-        if (prev.scrolled === scrolled && prev.compact === compact && prev.hidden === hidden) {
-          return prev;
-        }
-        return { scrolled, compact, hidden };
-      });
+      // React only hears about real changes, not every frame of the scroll.
+      if (prev.scrolled === scrolled && prev.compact === compact && prev.hidden === hidden) return;
+      stateRef.current = { scrolled, compact, hidden };
+      setState(stateRef.current);
     };
 
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (!frame) frame = requestAnimationFrame(() => update());
     };
-    update();
+    update(window.scrollY);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule, { passive: true });
     return () => {

@@ -1,13 +1,11 @@
 import { PageIntro } from "@/components/PageIntro";
 import { meta } from "@/lib/meta";
+import { PAGE_SEO } from "@shared/seo.mjs";
 import "./LegalPage.css";
 
 /** Terms of use and privacy policy, on one page. */
 export function LegalPage() {
-  meta(
-    "Terms & Privacy policy",
-    "Terms and privacy information for the Oprl Biosciences product enquiry website."
-  );
+  meta(PAGE_SEO["/terms"].title, PAGE_SEO["/terms"].description, true);
   return (
     <main>
       <PageIntro

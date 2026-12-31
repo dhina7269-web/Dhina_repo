@@ -164,11 +164,24 @@ export function SourceBackdrop() {
         if (inCircle !== m.hasAttribute("data-sb-in")) m.toggleAttribute("data-sb-in", inCircle);
       });
     };
+    // Far from the screen there is nothing to work out, and measuring here
+    // would slow the scroll of every other section.
+    let near = true;
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (near && !frame) frame = requestAnimationFrame(update);
     };
 
     update();
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        near = entry.isIntersecting;
+        if (near) schedule();
+        else rest();
+      },
+      { rootMargin: "60% 0px" }
+    );
+    const watched = find();
+    if (watched) io.observe(watched);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     document.addEventListener("animationend", schedule, true);
@@ -181,6 +194,7 @@ export function SourceBackdrop() {
     ro.observe(document.body);
     return () => {
       cancelAnimationFrame(frame);
+      io.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       document.removeEventListener("animationend", schedule, true);

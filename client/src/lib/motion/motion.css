@@ -1317,7 +1317,11 @@ html body .why-section {
    the tiles so it never touches them) and settle together at 1.
    `translate` (not `transform`) so it stacks with the words' entrance
    animations instead of replacing them.
+   Neither is inherited: every word and letter inside would be restyled on
+   each frame of the scroll. The script sets them on the lines themselves.
    ===================================================================== */
+@property --hero-tp { syntax: "*"; inherits: false; }
+@property --cat-tp { syntax: "*"; inherits: false; }
 html.js-motion .home-hero .hero-center {
   --tp-scale: 1;
 }

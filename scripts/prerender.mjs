@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import 'dotenv/config';
+import { PAGE_SEO, categorySeo, oldPageRedirects, productSeo, sharedNames } from '../shared/seo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // "Publish changes" builds into a side folder and swaps it in when done, so
@@ -27,26 +28,28 @@ const categories = [...new Map(products.map((product) => [product.category, prod
   .map(([name, product]) => ({ name, slug: slug(name), description: product.categoryDescription || `Browse ${name} products from Oprl Biosciences.`, items: products.filter((item) => item.category === name) }));
 const categoryPath = (category) => `/category/${slug(category)}`;
 
+// Titles and descriptions: shared/seo.mjs, the same ones the site sets in the browser.
 const pages = [
-  { path: '/', title: 'Oprl Biosciences', description: 'Biotech kits, ELISA kits, reagents and laboratory equipment from Oprl Biosciences, Chennai.', kind: 'home' },
-  { path: '/about', title: 'About Oprl Biosciences | Chennai', description: 'Company profile, facility, quality and manufacturing information for Oprl Biosciences Pvt. Ltd.', kind: 'about' },
-  { path: '/products', title: 'Product catalogue | Oprl Biosciences', description: 'Search 554 biotech, ELISA, teaching kit, reagent and laboratory equipment entries.', kind: 'catalogue' },
-  { path: '/photos', title: 'Photos | Oprl Biosciences', description: 'Product photo gallery from Oprl Biosciences.', kind: 'photos' },
-  { path: '/reviews', title: 'Ratings & reviews | Oprl Biosciences', description: 'Ratings from our IndiaMART listing: 4.9 out of 5 from 40 users.', kind: 'reviews' },
-  { path: '/careers', title: 'Careers | Oprl Biosciences', description: 'Current Marketing Executive opening at Oprl Biosciences Pvt. Ltd.', kind: 'careers' },
-  { path: '/contact', title: 'Contact Oprl Biosciences | Chennai', description: 'Contact Oprl Biosciences in Chennai to request product information or a quotation.', kind: 'contact' },
-  { path: '/site-map', title: 'Site map | Oprl Biosciences', description: 'Navigate Oprl Biosciences company pages, product categories and product entries.', kind: 'site-map' },
-  { path: '/terms', title: 'Terms & Privacy policy | Oprl Biosciences', description: 'Terms and privacy information for the Oprl Biosciences product enquiry website.', kind: 'terms' },
+  { path: '/', ...PAGE_SEO['/'], kind: 'home' },
+  { path: '/about', ...PAGE_SEO['/about'], kind: 'about' },
+  { path: '/products', ...PAGE_SEO['/products'], kind: 'catalogue' },
+  { path: '/photos', ...PAGE_SEO['/photos'], kind: 'photos' },
+  { path: '/reviews', ...PAGE_SEO['/reviews'], kind: 'reviews' },
+  { path: '/careers', ...PAGE_SEO['/careers'], kind: 'careers' },
+  { path: '/contact', ...PAGE_SEO['/contact'], kind: 'contact' },
+  { path: '/site-map', ...PAGE_SEO['/site-map'], kind: 'site-map' },
+  { path: '/terms', ...PAGE_SEO['/terms'], kind: 'terms' },
 ];
+const sku = (product) => product.additional?.find((item) => /item code/i.test(item))?.split(':').slice(1).join(':').trim() || product.specs?.find(([key]) => /model name|catalog|cat\.\s*no/i.test(key))?.[1] || '';
+const takenNames = sharedNames(products);
 
 const routeRecords = [
   ...pages,
-  ...categories.map((category) => ({ path: categoryPath(category.name), title: `${category.name} | Oprl Biosciences`, description: category.description, kind: 'category', category })),
+  ...categories.map((category) => ({ path: categoryPath(category.name), ...categorySeo(category.name, category.description), kind: 'category', category })),
   ...products.map((product, index) => ({
     path: productPath(product, index),
     // Admin-editable SEO overrides win; otherwise the usual generated values.
-    title: product.seoTitle?.trim() || `${product.name} | Oprl Biosciences`,
-    description: product.seoDescription?.trim() || `${product.name} from Oprl Biosciences. View supplied product information and request a quotation.`,
+    ...productSeo(product, sku(product), takenNames),
     kind: 'product', product, index,
   })),
 ];
@@ -63,7 +66,6 @@ const ownImages = (product) => product.images?.length ? product.images : (produc
 const cardImage = (product) => { const pick = cardImages[String(product.id ?? products.indexOf(product) + 1)]; return pick && ownImages(product).includes(pick) ? pick : product.mainImage; };
 const sourceImages = (product) => { const own = ownImages(product); const first = cardImage(product); return first && own.includes(first) ? [first, ...own.filter((img) => img !== first)] : own; };
 const brand = (product) => product.specs?.find(([key]) => /brand/i.test(key))?.[1] || '';
-const sku = (product) => product.additional?.find((item) => /item code/i.test(item))?.split(':').slice(1).join(':').trim() || product.specs?.find(([key]) => /model name|catalog|cat\.\s*no/i.test(key))?.[1] || '';
 const price = (product) => product.price?.trim() ? `Approx. Rs ${product.price} / ${product.unit || 'unit'}` : 'Ask for Price';
 const productCard = (product, index) => `<article class="product-card"><a class="product-visual" href="${productPath(product, index)}">${cardImage(product) ? `<img src="${imageUrl(cardImage(product))}" alt="${esc(product.name)}" loading="lazy">` : '<span class="product-placeholder">Image available on request</span>'}<span class="tag">${esc(product.category)}</span></a><div class="product-copy">${brand(product) ? `<div class="product-brand">${esc(brand(product))}</div>` : ''}<a class="product-name" href="${productPath(product, index)}">${esc(product.name)}</a><div class="product-meta">${sku(product) ? `<span>${esc(sku(product))}</span>` : ''}<span>${esc(price(product))}</span></div><a class="text-link" href="${productPath(product, index)}">View product</a></div></article>`;
 const categoryLinks = () => `<div class="category-links">${categories.map((category) => `<a href="${categoryPath(category.name)}">${esc(category.name)} <span>${category.items.length}</span></a>`).join('')}</div>`;
@@ -107,9 +109,22 @@ function productBody(product, index) {
   const description = (product.description || []).map((text) => `<p>${esc(text)}</p>`).join('');
   const extra = (product.extraTables || []).map((table) => `<section><h3>${esc(table[0]?.join(' · ') || 'Additional product table')}</h3><div class="spec-table">${table.slice(1).map((row) => `<div class="spec-row"><b>${esc(row[0])}</b><span>${esc(row.slice(1).join(' · '))}</span></div>`).join('')}</div></section>`).join('');
   const additional = (product.additional || []).map((text) => `<p>${esc(text)}</p>`).join('');
-  const offerPrice = product.price?.replace(/,/g, '');
-  const productLd = { '@context': 'https://schema.org', '@type': 'Product', name: product.name, description: product.description?.join(' ').slice(0, 500) || `${product.name} from Oprl Biosciences.`, image: pictures.map(imageUrl), ...(brand(product) ? { brand: { '@type': 'Brand', name: brand(product) } } : {}), category: product.category, ...(offerPrice ? { offers: { '@type': 'Offer', url: `${origin}${productPath(product, index)}`, priceCurrency: 'INR', price: offerPrice, ...(stockLd[product.availability] ? { availability: `https://schema.org/${stockLd[product.availability]}` } : {}), seller: { '@type': 'Organization', name: 'Oprl Biosciences Pvt. Ltd.' } } } : {}) };
-  return `<main><div class="wrap breadcrumbs"><a href="/">Home</a> / <a href="${categoryPath(product.category)}">${esc(product.category)}</a> / ${esc(product.name)}</div><section class="wrap detail-layout"><div class="detail-gallery"><div class="detail-main-image">${pictures[0] ? `<img src="${imageUrl(pictures[0])}" alt="${esc(product.name)}">` : '<div class="product-placeholder">Image available on request</div>'}</div>${pictures.length > 1 ? `<div class="thumb-row">${pictures.map((picture, imageIndex) => `<img src="${imageUrl(picture)}" alt="${esc(product.name)} image ${imageIndex + 1}" loading="lazy">`).join('')}</div>` : ''}</div><div class="detail-info"><div class="eyebrow"><span></span>${esc(product.category)}</div><h1>${esc(product.name)}</h1>${brand(product) || sku(product) ? `<div class="detail-brand">${esc([brand(product), sku(product)].filter(Boolean).join(' · '))}</div>` : ''}<div class="detail-price">${esc(price(product))}</div><p>Product information is shown as supplied. Confirm availability and request a quotation.</p><div class="detail-actions"><a class="button" href="/contact?product=${encodeURIComponent(product.name)}#enquiry">Get best quote</a>${settings.phone ? `<a href="${telHref}">Call ${esc(settings.phone)}</a>` : ''}</div>${product.brochure ? `<p><a class="text-link" href="${esc(product.brochure)}" target="_blank" rel="noreferrer">View brochure</a></p>` : ''}</div></section><section class="wrap detail-content"><div class="detail-main"><h2>Specifications</h2><div class="spec-table">${doubtfulFields}</div>${description ? `<section><h2>About this product</h2>${description}</section>` : ''}${extra}${additional ? `<section><h2>Additional information</h2>${additional}</section>` : ''}${product.youtube?.length ? `<section><h2>Product videos</h2>${product.youtube.map((id) => `<p><a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noreferrer">Watch product video</a></p>`).join('')}</section>` : ''}</div></section><script type="application/ld+json">${JSON.stringify(productLd).replace(/</g, '\\u003c')}</script></main>`;
+  return `<main><div class="wrap breadcrumbs"><a href="/">Home</a> / <a href="${categoryPath(product.category)}">${esc(product.category)}</a> / ${esc(product.name)}</div><section class="wrap detail-layout"><div class="detail-gallery"><div class="detail-main-image">${pictures[0] ? `<img src="${imageUrl(pictures[0])}" alt="${esc(product.name)}">` : '<div class="product-placeholder">Image available on request</div>'}</div>${pictures.length > 1 ? `<div class="thumb-row">${pictures.map((picture, imageIndex) => `<img src="${imageUrl(picture)}" alt="${esc(product.name)} image ${imageIndex + 1}" loading="lazy">`).join('')}</div>` : ''}</div><div class="detail-info"><div class="eyebrow"><span></span>${esc(product.category)}</div><h1>${esc(product.name)}</h1>${brand(product) || sku(product) ? `<div class="detail-brand">${esc([brand(product), sku(product)].filter(Boolean).join(' · '))}</div>` : ''}<div class="detail-price">${esc(price(product))}</div><p>Product information is shown as supplied. Confirm availability and request a quotation.</p><div class="detail-actions"><a class="button" href="/contact?product=${encodeURIComponent(product.name)}#enquiry">Get best quote</a>${settings.phone ? `<a href="${telHref}">Call ${esc(settings.phone)}</a>` : ''}</div>${product.brochure ? `<p><a class="text-link" href="${esc(product.brochure)}" target="_blank" rel="noreferrer">View brochure</a></p>` : ''}</div></section><section class="wrap detail-content"><div class="detail-main"><h2>Specifications</h2><div class="spec-table">${doubtfulFields}</div>${description ? `<section><h2>About this product</h2>${description}</section>` : ''}${extra}${additional ? `<section><h2>Additional information</h2>${additional}</section>` : ''}${product.youtube?.length ? `<section><h2>Product videos</h2>${product.youtube.map((id) => `<p><a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noreferrer">Watch product video</a></p>`).join('')}</section>` : ''}</div></section></main>`;
+}
+/** Product details for search engines. Only facts we have: no availability unless staff set it. */
+function productLd(product, index) {
+  const pictures = sourceImages(product).map((name) => `${origin}${imageUrl(name)}`);
+  const offerPrice = product.price?.replace(/,/g, '').trim();
+  const url = `${origin}${productPath(product, index)}`;
+  return {
+    '@context': 'https://schema.org', '@type': 'Product', name: product.name, url,
+    description: product.description?.join(' ').slice(0, 500) || `${product.name} from Oprl Biosciences.`,
+    ...(pictures.length ? { image: pictures } : {}),
+    ...(sku(product) ? { sku: sku(product) } : {}),
+    ...(brand(product) ? { brand: { '@type': 'Brand', name: brand(product) } } : {}),
+    category: product.category,
+    ...(offerPrice ? { offers: { '@type': 'Offer', url, priceCurrency: 'INR', price: offerPrice, ...(stockLd[product.availability] ? { availability: `https://schema.org/${stockLd[product.availability]}` } : {}), seller: { '@type': 'Organization', name: 'Oprl Biosciences Pvt. Ltd.' } } } : {}),
+  };
 }
 function reviewsBody() {
   const reviewHtml = reviews.map(([name, location, date, stars, product, comment, tags], index) => `<article class="review-row"><span>${String(index + 1).padStart(2, '0')}</span><div><b>${esc(name)}</b><p>${esc(location)} · ${esc(product || '')}${comment ? ` · ${esc(comment)}` : ''}</p>${tags ? `<p>${esc(tags.split('/').join(' · '))}</p>` : ''}</div><span>${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span><time>${esc(date)}</time></article>`).join('');
@@ -127,22 +142,24 @@ function genericBody(page) {
     case 'careers': return `${intro('CAREERS', 'Work with Oprl Biosciences.', 'Current openings at Oprl Biosciences Pvt. Ltd.')}<section class="wrap career-layout"><article>${jobs.map((job) => `<h2>${esc(job.title)}</h2>${job.onHold ? '<p>On hold: not taking applications right now.</p>' : ''}${job.location ? `<p>${esc(job.location)}</p>` : ''}<ol>${(job.points || []).map((point) => `<li>${esc(point)}</li>`).join('')}</ol>${job.requirements?.length ? `<h3>Requirements</h3><ul>${job.requirements.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}`).join('')}</article><article><h2>Job Application Form</h2><p>Only jpg,jpeg,bmp,gif,png,txt,doc,docx,pdf,xls,odt,xlsx formats are allowed</p>${quoteForm(true)}</article></section>`;
     case 'contact': return `${intro('CONTACT', 'Tell us what you are looking for.', 'Contact Oprl Biosciences for product information and quotation requests.')}<section class="wrap contact-layout"><div class="contact-info"><h2>Oprl Biosciences Pvt. Ltd.</h2><p>Nagajothi · Manager</p><p>${esc(settings.address.join(' '))}</p><p>${phoneLink}</p>${settings.email ? `<p><a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a></p>` : ''}<p>90% Response Rate</p><p>12.9703, 80.18997 · <a href="https://www.google.com/maps?q=12.9703,80.18997">View map and directions</a></p><h3>Other Contact Details</h3><p><b>Branch Office</b> · Vijay · 29A, Drowpathy Amman Koil Street, Madipakkam, India</p><p><b>Branch Office</b> · Vijay · 25, Mas Castle, Drowpathy amman Koil street, Ullagaram, Chennai, India</p></div><div><h2>Contact Us</h2><p><b>To Get Best QUOTES Describe Your Requirements in Detail Like:</b></p><ul><li>What Are You Looking For</li><li>Features / Specifications</li><li>Application / Usage</li><li>Minimum Order Quantity, etc</li></ul>${quoteForm()}</div></section>`;
     case 'site-map': return `${intro('SITE MAP', 'Explore Oprl Biosciences', 'Browse company information, product categories and contact options.')}<section class="wrap sitemap"><a href="/">Home</a><a href="/about">About</a><a href="/products">All products (${products.length})</a>${categories.map((category) => `<a href="${categoryPath(category.name)}">${esc(category.name)} (${category.items.length})</a>`).join('')}<a href="/photos">Photos</a><a href="/reviews">Reviews</a><a href="/careers">Careers</a><a href="/contact">Contact</a><a href="/terms">Terms &amp; Privacy policy</a></section>`;
+    case 'not-found': return `<main class="not-found wrap"><div class="eyebrow"><span></span>404</div><h1>We couldn't find that page.</h1><a class="button" href="/products">Browse products</a></main>`;
     case 'terms': return `${intro('COMPANY INFORMATION', 'Terms of use & Privacy policy', page.description)}<section class="wrap legal-copy"><h2>Product information</h2><p>Product information is supplied from the company catalogue. Confirm availability, price and specifications with Oprl Biosciences before ordering.</p><p>Research Use Only items are identified where marked in the source data.</p><p>Disclaimer: No drug is sold without a valid prescription.</p></section>`;
     default: return `${intro('OPRL BIOSCIENCES', page.title, page.description)}`;
   }
 }
 
+// No rating here: Google does not accept a business's own rating, or one taken from another site.
 const localBusiness = {
   '@context': 'https://schema.org', '@type': 'LocalBusiness', name: 'Oprl Biosciences Pvt. Ltd.', alternateName: 'Orange', url: origin, telephone: settings.phoneIntl || settings.phone,
   address: { '@type': 'PostalAddress', streetAddress: '2nd, 3/5, 3rd Cross Street, Vigneshwara Nagar, Ullagaram, Madipakkam', addressLocality: 'Chennai', postalCode: '600091', addressRegion: 'Tamil Nadu', addressCountry: 'IN' },
-  geo: { '@type': 'GeoCoordinates', latitude: 12.9703, longitude: 80.18997 }, aggregateRating: { '@type': 'AggregateRating', ratingValue: '4.9', reviewCount: '40' },
+  geo: { '@type': 'GeoCoordinates', latitude: 12.9703, longitude: 80.18997 },
 };
 const base = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
 
 // Data files a page needs (server/products/siteData.ts), fetched together with its scripts.
 const SITE_WIDE_DATA = ['settings', 'home-catalogue', 'hero-slides', 'home-featured', 'home-images', 'home-content', 'reviews', 'jobs'];
 const CATALOGUE_DATA = ['products', 'card-images', 'legacy-redirects'];
-const CATALOGUE_KINDS = ['catalogue', 'category', 'product', 'site-map', 'photos'];
+const CATALOGUE_KINDS = ['catalogue', 'category', 'product', 'site-map', 'photos', 'not-found'];
 const preloads = (kind) => [...SITE_WIDE_DATA, ...(CATALOGUE_KINDS.includes(kind) ? CATALOGUE_DATA : []), ...(kind === 'photos' ? ['photos'] : [])]
   .map((name) => `<link rel="modulepreload" href="/site-data/${name}.js"/>`).join('');
 
@@ -150,26 +167,33 @@ function writePage(route) {
   const canonical = `${origin}${route.path}`;
   const heroImage = route.product && cardImage(route.product) ? `${origin}${imageUrl(cardImage(route.product))}` : `${origin}/images/facility-building.webp`;
   const htmlTitle = route.title;
-  const ld = JSON.stringify(localBusiness).replace(/</g, '\\u003c');
+  const jsonLd = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
+  // In the head, because React replaces the body. lib/meta.ts removes it when the visitor moves on.
+  const productData = route.product ? `<script type="application/ld+json" data-page="${esc(route.path)}">${jsonLd(productLd(route.product, route.index))}</script>` : '';
+  const address = route.kind === 'not-found' ? '<meta name="robots" content="noindex"/>' : `<link rel="canonical" href="${esc(canonical)}"/>`;
   const openGraphType = route.product ? 'product' : 'website';
   let html = base
     .replace(/<title>.*?<\/title>/s, `<title>${esc(htmlTitle)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(route.description)}" />`)
     .replace('<body>', route.kind === 'about' ? '<body class="on-about">' : '<body>')
-    .replace('<div id="root"></div>', `<div id="root">${genericBody(route)}</div>`)
-    .replace('</head>', `${preloads(route.kind)}<link rel="canonical" href="${esc(canonical)}"/><meta property="og:type" content="${openGraphType}"/><meta property="og:title" content="${esc(htmlTitle)}"/><meta property="og:description" content="${esc(route.description)}"/><meta property="og:url" content="${esc(canonical)}"/><meta property="og:site_name" content="Oprl Biosciences"/><meta property="og:image" content="${esc(heroImage)}"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="${esc(htmlTitle)}"/><meta name="twitter:description" content="${esc(route.description)}"/><meta name="twitter:image" content="${esc(heroImage)}"/><script type="application/ld+json">${ld}</script></head>`);
-  const destination = path.join(out, route.path.replace(/^\//, ''), 'index.html');
+    .replace('<div id="root"></div>', () => `<div id="root">${genericBody(route)}</div>`)
+    .replace('</head>', () => `${preloads(route.kind)}${address}<meta property="og:type" content="${openGraphType}"/><meta property="og:title" content="${esc(htmlTitle)}"/><meta property="og:description" content="${esc(route.description)}"/><meta property="og:url" content="${esc(canonical)}"/><meta property="og:site_name" content="Oprl Biosciences"/><meta property="og:image" content="${esc(heroImage)}"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="${esc(htmlTitle)}"/><meta name="twitter:description" content="${esc(route.description)}"/><meta name="twitter:image" content="${esc(heroImage)}"/><script type="application/ld+json">${jsonLd(localBusiness)}</script>${productData}</head>`);
+  const destination = route.kind === 'not-found' ? path.join(out, '404.html') : path.join(out, route.path.replace(/^\//, ''), 'index.html');
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.writeFileSync(destination, html);
 }
 
 routeRecords.forEach(writePage);
+// Sent with a 404 status for addresses that do not exist (server/_core/staticSite.ts; Netlify does the same).
+writePage({ path: '/404', title: 'Page not found | Oprl Biosciences', description: 'The requested Oprl Biosciences page could not be found.', kind: 'not-found' });
 
-// Old product URLs → current slugs. _redirects gives real 301s on Netlify;
+// Old product URLs → current slugs, and the old site's .html pages. _redirects
+// gives real 301s from our own server (server/_core/staticSite.ts) and on
+// Netlify ("!" = even where a stub page exists);
 // the stub pages cover hosts without redirect support (and no-JS crawlers).
 const redirectEntries = Object.entries({ ...legacyRedirects, '/privacy-policy': '/terms' });
 if (redirectEntries.length) {
-  fs.writeFileSync(path.join(out, '_redirects'), redirectEntries.map(([from, to]) => `${from} ${to} 301`).join('\n') + '\n');
+  fs.writeFileSync(path.join(out, '_redirects'), [...redirectEntries, ...Object.entries(oldPageRedirects(categories))].map(([from, to]) => `${from} ${to} 301!`).join('\n') + '\n');
   for (const [from, to] of redirectEntries) {
     const destination = path.join(out, from.replace(/^\//, ''), 'index.html');
     if (fs.existsSync(destination)) continue; // a real page already owns this path

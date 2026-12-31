@@ -28,6 +28,7 @@ import { Link } from "wouter";
 import { PageIntro } from "@/components/PageIntro";
 import { WelcomeSection } from "@/components/WelcomeSection";
 import { meta } from "@/lib/meta";
+import { PAGE_SEO } from "@shared/seo.mjs";
 import { useAboutParallax } from "@/lib/motion/useAboutParallax";
 import "./AboutPage.css";
 
@@ -50,10 +51,7 @@ const team: [string, LucideIcon][] = [
 
 export function AboutPage() {
   useAboutParallax();
-  meta(
-    "About",
-    "Company profile, facilities, quality assurance and manufacturing information for Oprl Biosciences Pvt. Ltd."
-  );
+  meta(PAGE_SEO["/about"].title, PAGE_SEO["/about"].description, true);
   const profile: [string, string, LucideIcon][] = [
     ["Additional business", "Factory / Manufacturing", Factory],
     ["Company CEO", "Nagajothi Jothi", UserRound],
